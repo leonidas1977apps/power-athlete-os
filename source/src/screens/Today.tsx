@@ -37,7 +37,7 @@ export default function Today() {
     <>
       <header>
         <p className="text-sm text-muted">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="text-2xl font-black">Today's Plan</h1>
+        <h1 className="text-3xl font-black tracking-tight">Today's Plan</h1>
       </header>
 
       <PhaseTracks plan={plan} />
@@ -134,7 +134,7 @@ function ReadinessCard({ ready }: { ready: Readiness }) {
       {(ready.level === 'amber' || ready.level === 'red') && ready.reasons.some((r) => r.startsWith('Sleep')) && (
         <p className="mt-2 text-sm text-muted">Short on sleep: do not force an early redline session.</p>
       )}
-      {!ready.checkedIn && <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">30-second check-in</a>}
+      {!ready.checkedIn && <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">30-second check-in</a>}
     </Card>
   );
 }

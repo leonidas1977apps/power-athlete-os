@@ -8,6 +8,7 @@ import { AREAS } from '../components/Rehab';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
+import { getTheme, setTheme } from '../lib/theme';
 import { shapeError } from '../engine/shape';
 import { addDays, diffDays, fmtDate, mondayOf } from '../engine/dates';
 import type { DayMode, DietBreakEvent, Exercise, Nutrition, Protocol, Slot, SupplementItem } from '../types';
@@ -22,8 +23,9 @@ export default function Settings() {
       <Backups />
       <Card title="Your profile and goals" info="dailyGoal">
         <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
-        <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">Run setup again</a>
+        <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
       </Card>
+      <Appearance />
       <Calendar />
       <Schedule />
       <Sessions />
@@ -35,6 +37,15 @@ export default function Settings() {
       <PhotoSettings />
       <Advanced />
     </>
+  );
+}
+
+function Appearance() {
+  const [theme, choose] = useState(getTheme);
+  return (
+    <Card title="Appearance">
+      <Segmented label="Appearance" options={[{ value: 'auto', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
+    </Card>
   );
 }
 

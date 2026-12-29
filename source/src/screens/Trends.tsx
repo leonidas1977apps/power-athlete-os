@@ -5,7 +5,7 @@ import { Card, Segmented } from '../components/ui';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
 import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
 
-const BLUE = '#338ced', ORANGE = '#e76624', AQUA = '#00a888', MUTED = '#9fabbd', GRID = '#2b3544', WARN = '#fbb315', INK = '#f3f6fa';
+const BLUE = 'var(--color-s1)', ORANGE = 'var(--color-s2)', AQUA = 'var(--color-s3)', MUTED = 'var(--color-muted)', GRID = 'var(--color-line)', WARN = 'var(--color-warn)', INK = 'var(--color-ink)';
 const RANGES = [{ value: 28, label: '4 wk' }, { value: 90, label: '12 wk' }, { value: 365, label: '1 yr' }, { value: 0, label: 'All' }] as const;
 const LOADS = ['', 'L', 'M', 'H'];
 
@@ -67,10 +67,10 @@ export default function Trends() {
         <Chart rows={rows} height={260} domain={yWeight} unit=" kg">
           {band && <ReferenceArea y1={athlete.gravityWell.lowKg} y2={athlete.gravityWell.highKg} fill={WARN} fillOpacity={0.16} />}
           {phase !== goal && <ReferenceLine y={phase} stroke={INK} strokeDasharray="6 4" label={refLabel(`Phase ${phase}`)} />}
-          <ReferenceLine y={athlete.target.weightKg} stroke="#c8f135" label={refLabel(`Goal ${athlete.target.weightKg}`)} />
+          <ReferenceLine y={athlete.target.weightKg} stroke="var(--color-volt)" label={refLabel(`Goal ${athlete.target.weightKg}`)} />
           <Line dataKey="weight" name="Hume daily" stroke="none" dot={{ r: 3, fill: INK, stroke: 'none' }} isAnimationActive={false} />
           <Line dataKey="ma" name="7-day average" stroke={BLUE} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-          <Line dataKey="bio" name="BioAge" stroke="none" dot={{ r: 5, fill: ORANGE, stroke: '#141a22', strokeWidth: 2 }} isAnimationActive={false} />
+          <Line dataKey="bio" name="BioAge" stroke="none" dot={{ r: 5, fill: ORANGE, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
         </Chart>
         <DataTable rows={rows} columns={[{ key: 'weight', label: 'Hume kg' }, { key: 'ma', label: '7-day' }, { key: 'bio', label: 'BioAge kg' }]} />
       </Card>
@@ -78,7 +78,7 @@ export default function Trends() {
       <Card title="Body composition and hydration" info="compositionChart">
         <Panel title={`Body fat % (goal ${athlete.target.bodyFatPct}%, Hume)`}>
           <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.bodyFatPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.bodyFatPct + 5) + 1)]} unit="%">
-            <ReferenceLine y={athlete.target.bodyFatPct} stroke="#c8f135" />
+            <ReferenceLine y={athlete.target.bodyFatPct} stroke="var(--color-volt)" />
             <Line dataKey="bf" name="Body fat" stroke={BLUE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
@@ -90,7 +90,7 @@ export default function Trends() {
         </Panel>
         <Panel title={`Body water % (alert below ${athlete.hydration.alertBelowPct}, optimal ${athlete.hydration.optimalLowPct} to ${athlete.hydration.optimalHighPct})`}>
           <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.hydration.alertBelowPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.hydration.optimalHighPct) + 1)]} unit="%">
-            <ReferenceArea y1={athlete.hydration.optimalLowPct} y2={athlete.hydration.optimalHighPct} fill="#0aac23" fillOpacity={0.16} />
+            <ReferenceArea y1={athlete.hydration.optimalLowPct} y2={athlete.hydration.optimalHighPct} fill="var(--color-good)" fillOpacity={0.16} />
             <ReferenceLine y={athlete.hydration.alertBelowPct} stroke={WARN} strokeDasharray="4 3" />
             <Line dataKey="water" name="Body water" stroke={ORANGE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
@@ -101,14 +101,14 @@ export default function Trends() {
       <Card title="HRV vs sleep and training" info="recoveryChart">
         <Panel title={`HRV ms (green ${protocol.readiness.greenHrvMs}+, red under ${protocol.readiness.redHrvBelowMs})`}>
           <Chart rows={rows} syncId="recovery" domain={[(min: number) => Math.floor(Math.min(min, protocol.readiness.redHrvBelowMs) - 4), (max: number) => Math.ceil(Math.max(max, protocol.readiness.greenHrvMs) + 4)]} unit=" ms">
-            <ReferenceLine y={protocol.readiness.greenHrvMs} stroke="#0aac23" strokeDasharray="4 3" />
-            <ReferenceLine y={protocol.readiness.redHrvBelowMs} stroke="#dc3c3d" strokeDasharray="4 3" />
+            <ReferenceLine y={protocol.readiness.greenHrvMs} stroke="var(--color-good)" strokeDasharray="4 3" />
+            <ReferenceLine y={protocol.readiness.redHrvBelowMs} stroke="var(--color-critical)" strokeDasharray="4 3" />
             <Line dataKey="hrv" name="HRV" stroke={AQUA} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <Panel title="Sleep hours">
           <Chart rows={rows} syncId="recovery" domain={[0, (max: number) => Math.ceil(Math.max(max, 9))]} format={(n) => fmtSleep(Math.round(n * 60))} tick={(n) => `${n}h`}>
-            <ReferenceLine y={protocol.readiness.greenSleepMin / 60} stroke="#0aac23" strokeDasharray="4 3" />
+            <ReferenceLine y={protocol.readiness.greenSleepMin / 60} stroke="var(--color-good)" strokeDasharray="4 3" />
             <Area dataKey="sleep" name="Sleep" stroke={BLUE} fill={BLUE} fillOpacity={0.15} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
@@ -207,7 +207,7 @@ function Chart({ rows, children, height = 150, domain, unit = '', format, tick =
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { day: 'numeric', month: 'short' })} stroke={MUTED} fontSize={11} minTickGap={32} tickLine={false} />
         <YAxis width={44} domain={domain} ticks={ticks} allowDataOverflow={false} stroke={MUTED} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(n) => (tick ? tick(n) : String(n))} />
-        <Tooltip contentStyle={{ background: '#1d2530', border: `1px solid ${GRID}`, borderRadius: 10, color: INK, fontSize: 12 }} itemStyle={{ color: INK }}
+        <Tooltip contentStyle={{ background: 'var(--color-raised)', border: `1px solid ${GRID}`, borderRadius: 10, color: INK, fontSize: 12 }} itemStyle={{ color: INK }}
           labelFormatter={(d) => fmtDate(String(d))} formatter={(v) => show(Number(v))} />
         {children}
       </ComposedChart>

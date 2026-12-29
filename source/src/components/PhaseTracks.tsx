@@ -19,7 +19,7 @@ function Chevrons({ steps, onSelect }: { steps: Step[]; onSelect?: () => void })
       {steps.map((s, i) => {
         const props = {
           style: { clipPath: shape(i === 0, i === steps.length - 1) },
-          className: `flex h-10 w-full items-center justify-center px-3 text-xs font-bold whitespace-nowrap focus-visible:underline ${s.current ? 'bg-volt text-black' : s.done ? 'bg-volt/30 text-ink' : 'bg-raised text-muted'}`,
+          className: `flex h-10 w-full items-center justify-center px-3 text-xs font-bold whitespace-nowrap focus-visible:underline ${s.current ? 'bg-volt text-on-volt' : s.done ? 'bg-volt/30 text-ink' : 'bg-raised text-muted'}`,
         };
         const label = <>{s.done && <span aria-label="done">✓ </span>}{s.label}</>;
         return (
@@ -77,7 +77,7 @@ export default function PhaseTracks({ plan }: { plan: DayPlan }) {
   const item = (key: Section) => ({ open: section === key, onToggle: () => setSection(section === key ? null : key) });
 
   return (
-    <section aria-label="Where you are" className="rounded-2xl border border-line bg-surface px-4 pt-4">
+    <section aria-label="Where you are" className="card rounded-3xl border border-line bg-surface px-4 pt-4">
       <Chevrons steps={block} onSelect={() => { setOpen(true); setSection('block'); }} />
       {soon && <p className="mt-2 text-xs text-muted">{foodStatus} {diet.reason}.</p>}
       {open && (

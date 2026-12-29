@@ -21,27 +21,29 @@ export function useGoal(date: string): { t: Targets; fasting: boolean } | null {
 
 interface Row { key: string; label: string; value: number; extra: number; goal?: number; kind: 'limit' | 'aim' | 'info'; unit: string }
 
+const MACRO_COLOUR: Record<string, string> = { protein: 'bg-protein', carbs: 'bg-carbs', fat: 'bg-fat' };
+
 function Bar({ r, small }: { r: Row; small?: boolean }) {
   const after = r.value + r.extra;
   const scale = Math.max(r.goal ?? after, after, 1);
   const over = r.kind === 'limit' && r.goal != null && after > r.goal;
   const met = r.kind === 'aim' && r.goal != null && after >= r.goal;
-  const colour = over ? 'bg-critical' : met ? 'bg-good' : 'bg-volt';
+  const colour = over ? 'bg-critical' : (MACRO_COLOUR[r.key] ?? 'bg-volt');
   const fmt = (n: number) => (r.unit === 'kcal' ? Math.round(n).toLocaleString('en-GB') : Math.round(n * 10) / 10);
-  const note = r.goal == null ? '' : over ? `${fmt(after - r.goal)} ${r.unit} over` : met ? '✓ reached' : r.kind === 'aim' ? `${fmt(r.goal - after)} ${r.unit} to go` : '';
+  const note = r.goal == null ? '' : over ? `${fmt(after - r.goal)} ${r.unit} over` : met ? '✓ reached' : `${fmt(r.goal - after)} ${r.unit} ${r.kind === 'aim' ? 'to go' : 'left'}`;
   return (
     <div>
       <div className={`flex items-baseline justify-between gap-2 ${small ? 'text-xs' : 'text-sm'}`}>
         <span className="font-semibold">{r.label}</span>
-        <span className="text-right tabular-nums">
-          {note && <span className={`mr-2 text-xs font-bold ${over ? 'text-critical' : 'text-muted'}`}>{over ? '■ ' : ''}{note}</span>}
-          {fmt(after)}{r.goal != null && <span className="text-muted"> / {fmt(r.goal)}</span>} {r.unit}
-        </span>
+        {note
+          ? <span className={`text-right font-bold tabular-nums ${over ? 'text-critical' : ''}`}>{over ? '■ ' : ''}{note}</span>
+          : <span className="text-right tabular-nums">{fmt(after)} {r.unit}</span>}
       </div>
       <div aria-hidden className={`mt-1 flex overflow-hidden rounded-full bg-raised ${small ? 'h-1.5' : 'h-2.5'}`}>
         <div className={colour} style={{ width: `${(r.value / scale) * 100}%` }} />
         {r.extra > 0 && <div className={`${colour} opacity-45`} style={{ width: `${(r.extra / scale) * 100}%` }} />}
       </div>
+      {r.goal != null && <p className="mt-0.5 text-xs text-muted tabular-nums">{fmt(after)} of {fmt(r.goal)} {r.unit} eaten{r.extra > 0 ? ' with this' : ''}</p>}
     </div>
   );
 }
@@ -60,8 +62,14 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
   return (
     <div className="space-y-3">
       {fasting && <p className="text-sm font-semibold text-warn">Today is a planned fast day. These are your usual targets.</p>}
-      <p aria-live="polite"><span className={`text-3xl font-black tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}{extra.length > 0 ? ' after this' : ''}</span></p>
-      <Bar r={row('kcal', 'Calories', t.kcal, 'limit', 'kcal')} />
+      <div aria-live="polite" className="flex items-end justify-between gap-3">
+        <p><span className={`text-5xl font-black tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}{extra.length > 0 ? ' after this' : ''}</span></p>
+        <p className="text-right text-sm text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} eaten<br />{t.kcal.toLocaleString('en-GB')} target</p>
+      </div>
+      <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-raised">
+        <div className={left < 0 ? 'bg-critical' : 'bg-volt'} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
+        {add.kcal > 0 && <div className={`opacity-45 ${left < 0 ? 'bg-critical' : 'bg-volt'}`} style={{ width: `${Math.max(0, Math.min(100 - (now.kcal / t.kcal) * 100, (add.kcal / t.kcal) * 100))}%` }} />}
+      </div>
       <Bar r={row('protein', 'Protein', t.protein, 'aim')} />
       <Bar r={row('carbs', 'Carbs', t.carbs, 'limit')} />
       <Bar r={row('fat', 'Fat', t.fat, 'limit')} />
@@ -90,7 +98,7 @@ export function GoalCard({ date }: { date: string }) {
     return (
       <Card title="Today's food" info="dailyGoal">
         <p className="text-sm">Answer a few questions to get daily calorie and nutrient targets.</p>
-        <a href="#setup" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">Set my goal</a>
+        <a href="#setup" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Set my goal</a>
       </Card>
     );
   }
@@ -99,7 +107,7 @@ export function GoalCard({ date }: { date: string }) {
     <Card title="Today's food" info="dailyGoal">
       <Meter date={date} entries={entries} />
       <p className="mt-1 text-xs text-muted">Target {goal.t.kcal.toLocaleString('en-GB')} = {goal.t.resting.toLocaleString('en-GB')} at rest + {goal.t.daily} daily life + {goal.t.exercise} exercise {goal.t.adjustment < 0 ? '−' : '+'} {Math.abs(goal.t.adjustment)} for your goal.</p>
-      <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">Add food</a>
+      <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Add food</a>
     </Card>
   );
 }

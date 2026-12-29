@@ -6,8 +6,14 @@
   --color-raised: #1d2530;
   --color-line: #2b3544;
   --color-ink: #f3f6fa;
-  --color-muted: #9fabbd;
+  --color-muted: #b2bdce;
   --color-volt: #c8f135;
+  --color-on-volt: #0a0d12;
+  --color-protein: #3d8fd6;
+  --color-carbs: #d96a3a;
+  --color-fat: #b863c9;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
   --color-good: #0aac23;
   --color-warn: #fbb315;
   --color-critical: #dc3c3d;
@@ -17,6 +23,29 @@
 }
 
 :root { color-scheme: dark; }
+
+/* The daylight look. lib/theme.ts sets data-theme from the setting or the phone. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f5f2ec;
+  --color-surface: #ffffff;
+  --color-raised: #ece8df;
+  --color-line: #ddd7ca;
+  --color-ink: #1c1b19;
+  --color-muted: #575349;
+  --color-volt: #1f5c46;
+  --color-on-volt: #ffffff;
+  --color-good: #1c7a33;
+  --color-warn: #855400;
+  --color-critical: #b3261e;
+  --color-s1: #2a6fb0;
+  --color-s2: #c4641a;
+  --color-s3: #00806a;
+  --color-protein: #2a6fb0;
+  --color-carbs: #c4641a;
+  --color-fat: #7a4fa3;
+}
+:root[data-theme='light'] .card { box-shadow: 0 1px 2px rgb(40 32 20 / 0.06), 0 8px 24px rgb(40 32 20 / 0.05); }
 html { background: var(--color-bg); -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--color-ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 
@@ -40,7 +69,7 @@ input[type='date'] { appearance: none; -webkit-appearance: none; min-height: 44p
 select {
   appearance: none;
   padding-right: 2.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239fabbd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23808a9a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   text-overflow: ellipsis;

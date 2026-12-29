@@ -16,7 +16,7 @@ function WithInfo({ title, info }: { title: ReactNode; info: HelpKey }) {
 
 export function Card({ title, right, info, children, className = '' }: { title?: ReactNode; right?: ReactNode; info?: HelpKey; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-line bg-surface p-4 ${className}`}>
+    <section className={`card rounded-3xl border border-line bg-surface p-5 ${className}`}>
       {(title || right || info) && (
         <header className="mb-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -31,7 +31,7 @@ export function Card({ title, right, info, children, className = '' }: { title?:
 }
 
 const variants = {
-  primary: 'bg-volt text-black',
+  primary: 'bg-volt text-on-volt',
   ghost: 'bg-raised text-ink border border-line',
   danger: 'bg-critical text-white',
 };
@@ -63,7 +63,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
         const on = opt.value === value;
         return (
           <button key={String(opt.value)} type="button" role="radio" aria-checked={on} onClick={() => onChange(opt.value)}
-            className={`min-h-9 flex-1 rounded-lg px-2 text-sm font-semibold ${on ? 'bg-volt text-black' : 'text-muted'}`}>
+            className={`min-h-9 flex-1 rounded-lg px-2 text-sm font-semibold ${on ? 'bg-volt text-on-volt' : 'text-muted'}`}>
             {opt.label}
           </button>
         );
@@ -75,7 +75,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${on ? 'border-volt bg-volt text-black' : 'border-line bg-raised'}`}>
+      className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${on ? 'border-volt bg-volt text-on-volt' : 'border-line bg-raised'}`}>
       {children}
     </button>
   );
@@ -144,7 +144,7 @@ export function Modal({ title, children, actions }: { title: string; children: R
 export function Collapsible({ title, summary, info, children }: { title: string; summary?: string; info: HelpKey; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="rounded-2xl border border-line bg-surface">
+    <section className="card rounded-3xl border border-line bg-surface">
       <div className="relative flex min-h-14 items-center justify-between gap-3 p-4">
         <button type="button" aria-label={title} aria-expanded={open} onClick={() => setOpen(!open)} className="absolute inset-0 rounded-2xl" />
         <div className="min-w-0">

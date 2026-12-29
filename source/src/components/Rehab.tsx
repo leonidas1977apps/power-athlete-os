@@ -67,7 +67,7 @@ export function RehabButtons() {
           const on = state[AREAS[area].key];
           return (
             <button key={area} type="button" aria-haspopup="dialog" onClick={() => setOpen(area)}
-              className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm font-semibold ${on ? 'border-volt bg-volt text-black' : 'border-line bg-raised'}`}>
+              className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm font-semibold ${on ? 'border-volt bg-volt text-on-volt' : 'border-line bg-raised'}`}>
               <span>{on ? `✓ ${AREAS[area].title}: on` : AREAS[area].button}</span>
               <span aria-hidden>›</span>
             </button>

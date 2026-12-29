@@ -63,7 +63,7 @@ export default function App() {
     <>
       <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <Gate setup={tab === 'setup'}>
-        <main className="mx-auto max-w-xl space-y-3 px-3 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+        <main className="mx-auto max-w-xl space-y-4 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+6rem)]">
           <Recovery key={tab}>
             <Screen />
           </Recovery>
