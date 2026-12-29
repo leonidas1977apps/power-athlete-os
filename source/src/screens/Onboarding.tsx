@@ -58,7 +58,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [age, setAge] = useState(str(old?.age));
   const [sore, setSore] = useState({ lower: state.rehabLower, upper: state.rehabUpper });
   // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
-  const [schedule, setSchedule] = useState(!old && !daily.length && !scans.length);
+  const [schedule, setSchedule] = useState(!old && state.extras === false && !daily.length && !scans.length);
   const [error, setError] = useState('');
   const set = (patch: Partial<Profile>) => { setD((x) => ({ ...x, ...patch })); setError(''); };
   const id = STEPS[step];
@@ -89,7 +89,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     return '';
   };
   const next = () => { const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
-  const skip = () => { void patchState({ profile: state.profile ?? null, ...(state.extras === undefined && !daily.length && !scans.length && { extras: false }) }); onDone(); };
+  const skip = () => { void patchState({ profile: state.profile ?? null }); onDone(); };
   const finish = async () => {
     if (!profile) return;
     try {

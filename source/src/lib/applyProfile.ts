@@ -1,13 +1,11 @@
 // Turns onboarding answers into the settings the rest of the app reads. Logs are never touched.
 import { db, patchState } from '../db';
 import { buildSchedule, caffeineCutoff, guard, targets } from '../engine/targets';
-import type { AppState, Athlete, Profile, Protocol } from '../types';
+import type { Athlete, Profile, Protocol } from '../types';
 
 export async function applyProfile(p: Profile, { sore, schedule }: { sore: { lower: boolean; upper: boolean }; schedule: boolean }) {
-  await db.transaction('rw', [db.config, db.daily, db.scans], async () => {
-    const newcomer = !(await db.daily.count()) && !(await db.scans.count());
+  await db.transaction('rw', db.config, async () => {
     const athlete = (await db.config.get('athlete'))!.value as Athlete;
-    const state = (await db.config.get('state'))?.value as AppState | undefined;
     const protocol = (await db.config.get('protocol'))!.value as Protocol;
     const g = guard(p);
     const target = !g.noDeficit && (p.goal === 'lose' || p.goal === 'muscle') && p.targetKg ? p.targetKg : p.weightKg;
@@ -30,6 +28,6 @@ export async function applyProfile(p: Profile, { sore, schedule }: { sore: { low
         schedule: schedule ? buildSchedule(p, eating === 'programme' ? '18:6' : eating) : protocol.schedule,
       },
     });
-    await patchState({ profile: p, rehabLower: sore.lower, rehabUpper: sore.upper, ...(state?.extras === undefined && newcomer && { extras: false }), ...(g.noFasting && { activeFast: null }) });
+    await patchState({ profile: p, rehabLower: sore.lower, rehabUpper: sore.upper, ...(g.noFasting && { activeFast: null }) });
   });
 }

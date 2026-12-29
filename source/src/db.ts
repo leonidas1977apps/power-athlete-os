@@ -53,7 +53,8 @@ export async function ensureSeeded() {
     for (const [key, next] of Object.entries(seedConfig())) {
       const mine = stored.get(key);
       if (key === 'state') {
-        if (mine === undefined) await db.config.add({ key, value: next });
+        // Only a brand new install starts with athlete tracking off; anyone updating keeps what they had.
+        if (mine === undefined) await db.config.add({ key, value: { ...(next as AppState), extras: false } });
         continue;
       }
       // `seed:<key>` remembers the defaults last applied, so a newer build can update whatever was never edited.
