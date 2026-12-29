@@ -1,0 +1,12 @@
+{
+  "test": "Food guide",
+  "date": "",
+  "ref": "",
+  "disclaimer": "",
+  "tiers": {
+    "redMin": 30,
+    "amberMin": 24,
+    "watchMin": 16
+  },
+  "foods": []
+}

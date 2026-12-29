@@ -1,0 +1,7 @@
+.DS_Store
+.claude/
+source/node_modules/
+source/dist/
+*.backup.json
+*.csv
+my-profile.json

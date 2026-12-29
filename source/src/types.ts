@@ -1,0 +1,90 @@
+import athlete from './seed/athlete.json';
+import foods from './seed/foods.json';
+
+export interface LegacyRow { period: string; weight: string; bodyFat: string; visceral: string; note: string }
+export type Athlete = Omit<typeof athlete, 'legacy' | 'failureAudit'> & { legacy: LegacyRow[]; failureAudit: string[] };
+export interface Trait { id: string; category: string; title: string; result: string; genes: string[]; rule: string }
+export interface Genetics { source: string; sample: string; traits: Trait[] }
+export type FoodDb = Omit<typeof foods, 'foods'> & { foods: Food[] };
+export interface Food { name: string; uml: number; group: string; note?: string; aliases?: string[] }
+
+export type Intensity = 'L' | 'M' | 'H';
+export type Nutrition = '18:6' | '16:8' | 'omad' | 'fast' | 'refeed';
+export type DayMode = 'fed' | 'omad' | 'fast' | 'refeed' | 'deload';
+export type SessionKey = string;
+
+export interface Slot { day: number; session: SessionKey; intensity: Intensity; nutrition: Nutrition }
+export interface Exercise { name: string; sets: number; reps: string; region: 'upper' | 'lower' | 'core'; prehab?: boolean; sub?: string }
+export interface Session { title: string; kind: 'lift' | 'conditioning' | 'aerobic' | 'rest'; summary: string; exercises: Exercise[] }
+
+export interface Protocol {
+  mesocycle: { weeks: number; deloadWeek: number; deloadSetCutPct: number };
+  dietBreak: { deficitWeeks: number; breakDays: number; milestoneStepKg: number; maintenanceKcal: number | null };
+  readiness: { greenSleepMin: number; redSleepBelowMin: number; greenHrvMs: number; redHrvBelowMs: number; hrvDropTolerancePct: number };
+  validation: { caloriesMax: number; sleepMinMinutes: number; sleepMaxMinutes: number; weightSwingKg: number; hrvMin: number; hrvMax: number };
+  protein: { training: number[]; rest: number[]; pulses: number; leucineG: string };
+  windows: Record<'18:6' | '16:8' | 'omad', { start: string; end: string }>;
+  fasting: { targetHours: number; maxHours: number; electrolyteAfterHours: number };
+  caffeineCutoff: string;
+  mealSequence: string[];
+  refeed: { priming: string; firstMeal: string; avoid: string[] };
+  dailyTargets: { label: string; value: string }[];
+  schedule: Slot[];
+  sessions: Record<SessionKey, Session>;
+  rehab: { lowerActivity: string; upperActivity: string; reminders: string[] };
+}
+
+export interface SupplementItem { id: string; name: string; dose: string; modes: DayMode[]; enabled?: boolean; highSweat?: boolean; caffeine?: boolean }
+export interface SupplementBlock { id: string; time: string; title: string; note: string; trainingOnly?: boolean; items: SupplementItem[] }
+export interface Supplements { blocks: SupplementBlock[] }
+
+export interface DietBreakEvent { id: string; start: string; days: number; reason: string; cancelled?: boolean }
+
+export interface AppState {
+  programmeStart: string;
+  rehabLower: boolean;
+  rehabUpper: boolean;
+  dietBreaks: DietBreakEvent[];
+  triggered: string[];
+  extraDeloadWeeks: string[]; // Monday dates of manually added deload weeks
+  activeFast: { startedAt: string; targetHours: number } | null;
+  lastFast: { startedAt: string; endedAt: string } | null;
+  lastBackup: string | null;
+}
+
+export interface Daily {
+  date: string;
+  hrv?: number;
+  sleepMin?: number;
+  sleepScore?: number;
+  rhr?: number;
+  lumen?: number;
+  symptoms?: string[];
+  intensity?: Intensity | 'none';
+  sessionType?: SessionKey;
+  maxHr?: number;
+  saunaMin?: number;
+  pulsio?: boolean;
+  adherence?: 'Yes' | 'Kinda' | 'No';
+  calories?: number;
+  proteinG?: number;
+  highSweat?: boolean;
+  notes?: string;
+  taken?: string[];
+}
+
+export type Device = 'Hume' | 'BioAge';
+export interface Scan {
+  date: string;
+  device: Device;
+  weightKg?: number;
+  bodyFatPct?: number;
+  leanMassKg?: number;
+  bodyWaterPct?: number;
+  visceralFat?: number;
+  postVoid: boolean;
+  preFluid: boolean;
+}
+
+export interface LabMarker { name: string; value: number; unit: string; status?: string; min?: number; max?: number; manualMarkers?: number[]; rangeLabel?: string }
+export interface LabPanel { id: string; lab: string; date: string; dateLabel?: string; markers: LabMarker[] }

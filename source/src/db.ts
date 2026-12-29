@@ -1,0 +1,88 @@
+import Dexie, { type Table } from 'dexie';
+import athlete from './seed/athlete.json';
+import genetics from './seed/genetics.json';
+import foods from './seed/foods.json';
+import labs from './seed/labs.json';
+import supplements from './seed/supplements.json';
+import protocol from './seed/protocol.json';
+import { localDate, mondayOf } from './engine/dates';
+import { isEqual, mergeDefaults } from './engine/merge';
+import type { AppState, Athlete, Daily, FoodDb, Genetics, LabPanel, Protocol, Scan, Supplements } from './types';
+
+export interface Config { athlete: Athlete; genetics: Genetics; foods: FoodDb; supplements: Supplements; protocol: Protocol; state: AppState }
+export type ConfigKey = keyof Config;
+
+export const defaultState = (): AppState => ({
+  programmeStart: mondayOf(localDate()),
+  rehabLower: false,
+  rehabUpper: false,
+  dietBreaks: [],
+  triggered: [],
+  extraDeloadWeeks: [],
+  activeFast: null,
+  lastFast: null,
+  lastBackup: null,
+});
+
+export const seedConfig = (): Config => structuredClone({
+  athlete: athlete as Athlete,
+  genetics: genetics as Genetics,
+  foods: foods as FoodDb,
+  supplements: supplements as unknown as Supplements,
+  protocol: protocol as unknown as Protocol,
+  state: defaultState(),
+});
+
+class AthleteDb extends Dexie {
+  daily!: Table<Daily, string>;
+  scans!: Table<Scan, [string, string]>;
+  labs!: Table<LabPanel, string>;
+  config!: Table<{ key: string; value: unknown }, string>;
+  constructor() {
+    super('power-athlete-os');
+    this.version(1).stores({ daily: 'date', scans: '[date+device], date', labs: 'id, date', config: 'key' });
+  }
+}
+
+export const db = new AthleteDb();
+
+/** Fills only what is missing, so edits made in the app survive every update. */
+export async function ensureSeeded() {
+  await db.transaction('rw', db.config, db.labs, async () => {
+    const stored = new Map((await db.config.toArray()).map((r) => [r.key, r.value]));
+    for (const [key, next] of Object.entries(seedConfig())) {
+      const mine = stored.get(key);
+      if (key === 'state') {
+        if (mine === undefined) await db.config.add({ key, value: next });
+        continue;
+      }
+      // `seed:<key>` remembers the defaults last applied, so a newer build can update whatever was never edited.
+      const base = stored.get(`seed:${key}`);
+      const value = mine === undefined ? next : base === undefined ? mine : mergeDefaults(base, mine, next);
+      if (!isEqual(mine, value)) await db.config.put({ key, value });
+      if (!isEqual(base, next)) await db.config.put({ key: `seed:${key}`, value: next });
+    }
+    if (!stored.has('labsSeeded')) {
+      await db.labs.bulkPut(labs as LabPanel[]);
+      await db.config.add({ key: 'labsSeeded', value: true });
+    }
+  });
+}
+
+export const saveConfig = <K extends ConfigKey>(key: K, value: Config[K]) => db.config.put({ key, value });
+
+export async function patchState(patch: Partial<AppState>) {
+  await db.transaction('rw', db.config, async () => {
+    const row = await db.config.get('state');
+    await db.config.put({ key: 'state', value: { ...defaultState(), ...(row?.value as AppState), ...patch } });
+  });
+}
+
+/** Merge a partial day; an `undefined` value clears that field. */
+export async function saveDaily(date: string, patch: Partial<Daily>) {
+  await db.transaction('rw', db.daily, async () => {
+    const next: Record<string, unknown> = { ...(await db.daily.get(date)), ...patch, date };
+    for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+    await db.daily.put(next as unknown as Daily);
+  });
+}

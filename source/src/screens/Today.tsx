@@ -1,0 +1,307 @@
+import { useState } from 'react';
+import { useApp, useNow } from '../data';
+import { patchState, saveDaily } from '../db';
+import { Badge, Banner, Button, Card, Chip, Field, Modal, Toggle } from '../components/ui';
+import { dayPlan, fastStartWarnings, type DayPlan } from '../engine/plan';
+import { readiness, type Readiness } from '../engine/readiness';
+import { supplementCards } from '../engine/supplements';
+import { hydrationDistortion } from '../engine/trends';
+import { ELECTROLYTE_SYMPTOMS } from '../engine/symptoms';
+import { addDays, atTime, fmtDate, fmtDuration, localDate } from '../engine/dates';
+
+const NUTRITION = { '18:6': '18:6 Fed', '16:8': '16:8 Fed (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
+const LOAD = { L: 'Low', M: 'Medium', H: 'High' };
+const hhmm = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  return `${localDate(d)}T${hhmm(d)}`;
+};
+
+export default function Today() {
+  const app = useApp();
+  const { state, protocol, daily, scans, today } = app;
+  const log = daily.find((d) => d.date === today);
+  const ready = readiness(daily, today, protocol);
+  const plan = dayPlan(today, { state, protocol, today, level: ready.level });
+  const fasting = plan.nutrition === 'fast' || !!state.activeFast;
+  const symptoms = log?.symptoms ?? [];
+  const distortion = [today, addDays(today, -1)].map((d) => hydrationDistortion(scans, d, app.athlete.hydration.alertBelowPct)).find(Boolean);
+
+  return (
+    <>
+      <header>
+        <p className="text-sm text-muted">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <h1 className="text-2xl font-black">Command Centre</h1>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Badge tone={plan.meso.isDeload ? 'warn' : 'volt'}>Week {plan.meso.week} of {protocol.mesocycle.weeks}: {plan.meso.isDeload ? 'Deload' : 'Build'}</Badge>
+          <Badge>Week {plan.meso.abWeek}, day {plan.meso.fortnightDay} of 14</Badge>
+          <Badge tone={plan.diet.inBreak ? 'good' : 'plain'}>
+            {plan.diet.inBreak ? `Diet break: day ${plan.diet.day} of ${plan.diet.length}` : `Diet break in ${plan.diet.daysUntilBreak} days`}
+          </Badge>
+        </div>
+        {(plan.diet.inBreak || plan.diet.daysUntilBreak <= 14) && <p className="mt-1 text-xs text-muted">{plan.diet.reason}. Starts {fmtDate(plan.diet.nextStart)}.</p>}
+      </header>
+
+      <ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} />
+      <ReadinessCard ready={ready} />
+
+      {distortion && (
+        <Banner tone="info" title="Intracellular Dehydration Distortion">
+          <p>Do not panic; rehydrate and re-check after refeed. ({distortion.device}: body water {distortion.bodyWaterPct}%, {fmtDate(distortion.date)}.)</p>
+        </Banner>
+      )}
+      {fasting && symptoms.some((s) => ELECTROLYTE_SYMPTOMS.includes(s)) && (
+        <Banner tone="warn" title="Fasting Electrolyte Alert">
+          <p>Take 1/4 to 1/2 tsp sea salt in 500 ml water, plus an evening Magnesium Glycinate top-up.</p>
+          <p className="font-semibold">If it does not settle, or you feel faint, confused or notice palpitations, end the fast, eat and get medical advice.</p>
+        </Banner>
+      )}
+      {(log?.lumen ?? 0) >= 3 && (
+        <Banner tone="info" title={`Lumen ${log!.lumen} while fasted (dawn phenomenon)`}>
+          <p>Do a 45 to 60 min easy Zone 2 walk to clear cortisol-driven glucose.</p>
+        </Banner>
+      )}
+      {symptoms.includes('niggle') && !(state.rehabLower || state.rehabUpper) && (
+        <Banner tone="warn" title="Niggle logged: respect it">
+          <p>Early pain signals count. Switch on a joint-friendly mode?</p>
+          <div className="flex gap-2">
+            <Button onClick={() => patchState({ rehabLower: true })}>Lower body</Button>
+            <Button onClick={() => patchState({ rehabUpper: true })}>Upper body</Button>
+          </div>
+        </Banner>
+      )}
+
+      <FastingCard plan={plan} />
+      <CaffeineClock />
+      <TrainingCard plan={plan} />
+      <NutritionCard plan={plan} />
+      <Supplements plan={plan} />
+    </>
+  );
+}
+
+function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number | null }) {
+  const { windows } = useApp().protocol;
+  const window = plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad' ? windows[plan.nutrition] : null;
+  return (
+    <div className="rounded-2xl border border-volt bg-volt/10 p-4">
+      <p className="text-xs font-bold tracking-widest text-muted uppercase">Metabolic mode</p>
+      <p className="text-xl font-black">{NUTRITION[plan.nutrition]}</p>
+      <p className="text-sm">
+        {window && `Eating window ${window.start} to ${window.end}. `}
+        {plan.protein ? `Protein ${plan.protein[0]} to ${plan.protein[1]} g.` : 'No food today: water and electrolytes.'}
+      </p>
+      {plan.diet.inBreak && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
+      {plan.meso.isDeload && <p className="mt-1 text-sm font-semibold text-warn">Deload overlay: lifting sets down, cardio capped at Zone 2 / mobility / light padel.</p>}
+    </div>
+  );
+}
+
+const LIGHTS = {
+  green: { label: 'GREEN', text: 'Proceed as planned.', ring: 'bg-good' },
+  amber: { label: 'AMBER', text: 'Auto-regulate: RIR 2 to 3, no HIIT, Zone 2 plus Sauna / Pulsio.', ring: 'bg-warn' },
+  red: { label: 'RED', text: 'CNS protection: Active Recovery / Zone 2 walk and Sleep Rescue.', ring: 'bg-critical' },
+  pending: { label: 'CHECK IN', text: 'Log this morning\'s HRV and sleep to set today\'s light.', ring: 'bg-line' },
+};
+
+function ReadinessCard({ ready }: { ready: Readiness }) {
+  const l = LIGHTS[ready.level];
+  return (
+    <Card title="Readiness">
+      <div className="flex items-center gap-4">
+        <div aria-hidden className={`h-14 w-14 flex-none rounded-full ${l.ring}`} />
+        <div>
+          <p className="text-lg font-black">{l.label}</p>
+          <p className="text-sm">{l.text}</p>
+        </div>
+      </div>
+      {ready.reasons.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm text-muted">{ready.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {ready.level === 'red' && (
+        <div className="mt-3 rounded-xl border border-critical p-3 text-sm">
+          <p className="font-bold">Why not push today?</p>
+          <p>Stacked High days and short nights suppress HRV and break a cut. Leave 48 h between hard sessions. Today's win is a walk and an early night.</p>
+        </div>
+      )}
+      {(ready.level === 'amber' || ready.level === 'red') && ready.reasons.some((r) => r.startsWith('Sleep')) && (
+        <p className="mt-2 text-sm text-muted">Short on sleep: do not force an early redline session.</p>
+      )}
+      {!ready.checkedIn && <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">30-second check-in</a>}
+    </Card>
+  );
+}
+
+function FastingCard({ plan }: { plan: DayPlan }) {
+  const { state, protocol, foods, daily, today } = useApp();
+  const avoid = [...foods.foods.filter((f) => f.uml >= foods.tiers.redMin).map((f) => f.name), ...protocol.refeed.avoid];
+  const now = useNow(15_000);
+  const [confirm, setConfirm] = useState<string[] | null>(null);
+  const fast = state.activeFast;
+
+  const start = () => {
+    setConfirm(null);
+    void patchState({ activeFast: { startedAt: new Date().toISOString(), targetHours: protocol.fasting.targetHours } });
+  };
+  // Always confirm: a stray tap should never start a 36 h fast.
+  const requestStart = () => setConfirm(fastStartWarnings(new Date(), { state, protocol, daily }));
+
+  if (fast) {
+    const started = new Date(fast.startedAt).getTime();
+    const elapsed = now.getTime() - started;
+    const target = started + fast.targetHours * 3_600_000;
+    const priming = target - 30 * 60_000;
+    const hours = elapsed / 3_600_000;
+    return (
+      <Card title="Fast in progress" right={<Badge tone="volt">Target {Number(fast.targetHours.toFixed(1))} h</Badge>}>
+        <p className="text-4xl font-black tabular-nums">{fmtDuration(elapsed)}</p>
+        <p className="text-sm">{now.getTime() < target ? `Re-feed in ${fmtDuration(target - now.getTime())}, at ${hhmm(new Date(target))} on ${fmtDate(localDate(new Date(target)), { weekday: 'short' })}.` : 'Target reached: re-feed now.'}</p>
+        <div className="my-3 h-2 overflow-hidden rounded-full bg-raised"><div className="h-full bg-volt" style={{ width: `${Math.min(100, (elapsed / (target - started)) * 100)}%` }} /></div>
+        {hours >= protocol.fasting.maxHours && <Banner tone="critical" title={`Past the ${protocol.fasting.maxHours} h maximum: break the fast now.`} />}
+        {now.getTime() >= priming
+          ? <Banner tone="good" title="Priming now"><p>{protocol.refeed.priming}</p></Banner>
+          : <p className="text-sm text-muted">Priming at {hhmm(new Date(priming))} (T-30 min).</p>}
+        {hours >= protocol.fasting.electrolyteAfterHours && <p className="mt-2 text-sm text-warn">Over {protocol.fasting.electrolyteAfterHours} h: 1/4 tsp salt / electrolytes every 4 to 6 h. No training beyond an easy walk.</p>}
+        <div className="mt-3">
+          <Field label="Fast started (edit if you forgot to tap Start)">
+            <input type="datetime-local" value={toLocalInput(fast.startedAt)} max={toLocalInput(now.toISOString())}
+              onChange={(e) => e.target.value && patchState({ activeFast: { ...fast, startedAt: new Date(e.target.value).toISOString() } })} />
+          </Field>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => patchState({ activeFast: null, lastFast: { startedAt: fast.startedAt, endedAt: new Date().toISOString() } })}>Break fast now</Button>
+          {now.getTime() < priming && <Button onClick={() => patchState({ activeFast: { ...fast, targetHours: hours + 0.5 } })}>Prime now, eat in 30 min</Button>}
+          <Button onClick={() => patchState({ activeFast: null })}>Discard</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  let title = 'Eating window';
+  let line = '';
+  if (plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad') {
+    const w = protocol.windows[plan.nutrition];
+    const open = atTime(now, w.start).getTime();
+    const close = atTime(now, w.end).getTime();
+    const t = now.getTime();
+    line = t < open ? `Opens in ${fmtDuration(open - t)} (${w.start}).` : t < close ? `Open: closes in ${fmtDuration(close - t)} (${w.end}).` : `Closed. Opens in ${fmtDuration(open + 86_400_000 - t)}.`;
+  } else if (plan.nutrition === 'fast') {
+    title = '36 to 40 h fast scheduled';
+    line = 'Rest or an easy Zone 2 walk only. Start the timer from your last meal.';
+  } else {
+    title = 'Re-Feed protocol';
+  }
+
+  return (
+    <Card title={title}>
+      {line && <p className="text-lg font-bold">{line}</p>}
+      {plan.nutrition === 'refeed' && (
+        <div className="space-y-2 text-sm">
+          <p><strong>1. Priming.</strong> {protocol.refeed.priming}</p>
+          <p><strong>2. First meal.</strong> {protocol.refeed.firstMeal}</p>
+          {avoid.length > 0 && <p className="text-warn"><strong>Avoid:</strong> {avoid.join(', ')}.</p>}
+        </div>
+      )}
+      <Button className="mt-3" variant={plan.nutrition === 'fast' ? 'primary' : 'ghost'} onClick={requestStart}>Start extended fast</Button>
+      {confirm && (
+        <Modal title={`Start a ${protocol.fasting.targetHours} h fast now?`} actions={<><Button variant={confirm.length ? 'primary' : 'ghost'} onClick={() => setConfirm(null)}>Don't start</Button><Button variant={confirm.length ? 'ghost' : 'primary'} onClick={start}>{confirm.length ? 'Start anyway' : 'Start fast'}</Button></>}>
+          {confirm.map((w) => <p key={w}>▲ {w}</p>)}
+          <p className="text-muted">Rest or an easy Zone 2 walk only while fasting.</p>
+        </Modal>
+      )}
+    </Card>
+  );
+}
+
+function CaffeineClock() {
+  const { protocol } = useApp();
+  const now = useNow(30_000);
+  const left = atTime(now, protocol.caffeineCutoff).getTime() - now.getTime();
+  return (
+    <Card title="Caffeine cut-off" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? '✓ Open' : '■ Closed'}</Badge>}>
+      <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${protocol.caffeineCutoff}` : `No more caffeine today (after ${protocol.caffeineCutoff}).`}</p>
+      <p className="text-xs text-muted">Hard cut-off. Daily cap 300 to 400 mg.</p>
+    </Card>
+  );
+}
+
+function TrainingCard({ plan }: { plan: DayPlan }) {
+  const { state, protocol, daily, today } = useApp();
+  const yesterdayHigh = daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H';
+  return (
+    <Card title="Training and prehab" right={<Badge tone={plan.intensity === 'H' ? 'warn' : 'plain'}>{LOAD[plan.intensity]}</Badge>}>
+      <p className="font-bold">{plan.session.title}</p>
+      <p className="text-sm text-muted">{plan.session.summary}</p>
+      {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}
+      {plan.exercises.length > 0 && (
+        <ul className="mt-3 divide-y divide-line">
+          {plan.exercises.map((e) => (
+            <li key={e.name} className="flex items-start justify-between gap-3 py-2 text-sm">
+              <span>
+                <span className="font-semibold">{e.swappedFor ?? e.name}</span>
+                {e.swappedFor && <span className="block text-xs text-muted">Swapped from {e.name}</span>}
+                {e.prehab && <span className="ml-2"><Badge tone="volt">Prehab</Badge></span>}
+              </span>
+              <span className="text-right whitespace-nowrap tabular-nums">{e.plannedSets} × {e.reps}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {plan.notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Chip on={state.rehabLower} onClick={() => patchState({ rehabLower: !state.rehabLower })}>Lower tendon / niggle mode</Chip>
+        <Chip on={state.rehabUpper} onClick={() => patchState({ rehabUpper: !state.rehabUpper })}>Upper joint-friendly mode</Chip>
+      </div>
+      {(state.rehabLower || state.rehabUpper) && <p className="mt-2 text-sm text-muted">Recovery: {protocol.rehab.reminders.join(' · ')}</p>}
+    </Card>
+  );
+}
+
+function NutritionCard({ plan }: { plan: DayPlan }) {
+  const { protocol } = useApp();
+  if (plan.nutrition === 'fast') return null;
+  return (
+    <Card title="Meal sequence">
+      <ol className="list-decimal pl-5 text-sm">{protocol.mealSequence.map((s) => <li key={s}>{s}</li>)}</ol>
+      {plan.protein === protocol.protein.training && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG} g leucine.</p>}
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer font-semibold">Daily targets</summary>
+        <dl className="mt-2 space-y-1">{protocol.dailyTargets.map((t) => <div key={t.label}><dt className="inline font-semibold">{t.label}: </dt><dd className="inline text-muted">{t.value}</dd></div>)}</dl>
+      </details>
+    </Card>
+  );
+}
+
+function Supplements({ plan }: { plan: DayPlan }) {
+  const { supplements, daily, today, protocol } = useApp();
+  const now = useNow(60_000);
+  const log = daily.find((d) => d.date === today);
+  const taken = new Set(log?.taken ?? []);
+  const cards = supplementCards(supplements, plan.mode, plan.trainingDay, !!log?.highSweat);
+  const cutOff = now >= atTime(now, protocol.caffeineCutoff);
+  const toggle = (id: string) => {
+    const next = new Set(taken);
+    if (!next.delete(id)) next.add(id);
+    void saveDaily(today, { taken: [...next] });
+  };
+  return (
+    <Card title="Supplements and hydration" right={<Badge>{{ fed: 'Fed', omad: 'OMAD', fast: 'Fasting Shield', refeed: 'Re-Feed', deload: 'Deload' }[plan.mode]}</Badge>}>
+      <Toggle label="High-sweat session today" hint="Turns on the electrolyte bolus." checked={!!log?.highSweat} onChange={(v) => saveDaily(today, { highSweat: v })} />
+      {cards.map((block) => (
+        <fieldset key={block.id} className="mt-3 border-t border-line pt-3">
+          <legend className="float-left w-full text-sm font-bold"><span className="text-volt">{block.time}</span> {block.title}</legend>
+          {block.note && <p className="clear-both text-xs text-muted">{block.note}</p>}
+          <div className="clear-both">
+            {block.items.map((item) => (
+              <label key={item.id} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" checked={taken.has(item.id)} disabled={item.caffeine && cutOff && !taken.has(item.id)} onChange={() => toggle(item.id)} />
+                <span className={taken.has(item.id) ? 'text-muted line-through' : ''}>
+                  {item.name} <span className="text-muted">· {item.dose}</span>
+                  {item.caffeine && cutOff && <span className="block text-xs text-critical">Past the {protocol.caffeineCutoff} cut-off.</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </Card>
+  );
+}

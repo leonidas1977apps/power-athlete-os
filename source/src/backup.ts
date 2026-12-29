@@ -1,0 +1,88 @@
+import { db, patchState, seedConfig, type ConfigKey } from './db';
+import { toCsv } from './engine/export';
+import { localDate } from './engine/dates';
+import { shapeError } from './engine/shape';
+import type { Daily, LabPanel, Scan } from './types';
+
+const APP = 'power-athlete-os';
+export interface Backup { app: string; version: number; kind?: 'profile'; exportedAt: string; daily: Daily[]; scans: Scan[]; labs: LabPanel[]; config: Record<string, unknown> }
+
+/** The share sheet is the reliable way to save a file from an installed iOS web app; fall back to a download. */
+async function deliver(name: string, type: string, text: string): Promise<boolean> {
+  const file = new File([text], name, { type });
+  if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ files: [file] });
+      return true;
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return false;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  return true;
+}
+
+export async function buildBackup(): Promise<Backup> {
+  const [daily, scans, labs, config] = await Promise.all([db.daily.toArray(), db.scans.toArray(), db.labs.toArray(), db.config.toArray()]);
+  return { app: APP, version: 1, exportedAt: new Date().toISOString(), daily, scans, labs, config: Object.fromEntries(config.map((c) => [c.key, c.value])) };
+}
+
+export async function exportJson() {
+  const backup = await buildBackup();
+  if (await deliver(`power-athlete-os-${localDate()}.backup.json`, 'application/json', JSON.stringify(backup, null, 2))) {
+    await patchState({ lastBackup: localDate() });
+  }
+}
+
+export async function exportCsv() {
+  const [daily, scans] = await Promise.all([db.daily.toArray(), db.scans.toArray()]);
+  await deliver(`power-athlete-os-logs-${localDate()}.csv`, 'text/csv', toCsv(daily, scans));
+}
+
+const isDate = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+
+/** Throws a readable message rather than writing anything half-valid. */
+export function parseBackup(text: string): Backup {
+  let b: Backup;
+  try {
+    b = JSON.parse(text);
+  } catch {
+    throw new Error('That file is not valid JSON.');
+  }
+  if (b?.app !== APP || b.version !== 1) throw new Error('That is not a Power Athlete OS v2 backup.');
+  if (![b.daily, b.scans, b.labs].every(Array.isArray) || typeof b.config !== 'object' || !b.config) throw new Error('The backup is missing sections.');
+  if (!b.daily.every((d) => isDate(d?.date))) throw new Error('A daily log has no valid date.');
+  if (!b.scans.every((s) => isDate(s?.date) && (s.device === 'Hume' || s.device === 'BioAge'))) throw new Error('A scan has no valid date or device.');
+  if (!b.labs.every((l) => typeof l?.id === 'string' && isDate(l.date) && Array.isArray(l.markers))) throw new Error('A lab panel is malformed.');
+  const seed = seedConfig();
+  for (const key of Object.keys(seed) as ConfigKey[]) {
+    if (!(key in b.config)) continue;
+    const problem = shapeError(seed[key], b.config[key], key);
+    if (problem) throw new Error(`Settings in the backup are malformed: ${problem}`);
+  }
+  return b;
+}
+
+export async function restoreBackup(b: Backup) {
+  if (b.kind === 'profile') {
+    await db.transaction('rw', db.labs, db.config, async () => {
+      await db.labs.bulkPut(b.labs);
+      await db.config.bulkPut(Object.entries(b.config).map(([key, value]) => ({ key, value })));
+    });
+    return;
+  }
+  await db.transaction('rw', db.daily, db.scans, db.labs, db.config, async () => {
+    await Promise.all([db.daily.clear(), db.scans.clear(), db.labs.clear(), db.config.clear()]);
+    await db.daily.bulkPut(b.daily);
+    await db.scans.bulkPut(b.scans);
+    await db.labs.bulkPut(b.labs);
+    const seed = seedConfig();
+    await db.config.bulkPut(Object.entries({ ...seed, ...b.config, labsSeeded: true }).map(([key, value]) => ({ key, value })));
+  });
+}

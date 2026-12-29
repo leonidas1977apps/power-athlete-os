@@ -1,0 +1,415 @@
+{
+  "mesocycle": {
+    "weeks": 4,
+    "deloadWeek": 4,
+    "deloadSetCutPct": 45
+  },
+  "dietBreak": {
+    "deficitWeeks": 7,
+    "breakDays": 14,
+    "milestoneStepKg": 5,
+    "maintenanceKcal": null
+  },
+  "readiness": {
+    "greenSleepMin": 390,
+    "redSleepBelowMin": 330,
+    "greenHrvMs": 38,
+    "redHrvBelowMs": 32,
+    "hrvDropTolerancePct": 15
+  },
+  "validation": {
+    "caloriesMax": 6000,
+    "sleepMinMinutes": 120,
+    "sleepMaxMinutes": 840,
+    "weightSwingKg": 4,
+    "hrvMin": 10,
+    "hrvMax": 150
+  },
+  "protein": {
+    "training": [
+      180,
+      200
+    ],
+    "rest": [
+      120,
+      150
+    ],
+    "pulses": 3,
+    "leucineG": "3 to 5"
+  },
+  "windows": {
+    "18:6": {
+      "start": "12:00",
+      "end": "18:00"
+    },
+    "16:8": {
+      "start": "12:00",
+      "end": "20:00"
+    },
+    "omad": {
+      "start": "18:00",
+      "end": "19:00"
+    }
+  },
+  "fasting": {
+    "targetHours": 36,
+    "maxHours": 40,
+    "electrolyteAfterHours": 20
+  },
+  "caffeineCutoff": "16:00",
+  "mealSequence": [
+    "Fibre / cruciferous greens first",
+    "Clean protein (meats, fish, whey isolate, egg yolks)",
+    "Clean low-GI carbs (quinoa, oats, rice, sweet potato)"
+  ],
+  "refeed": {
+    "priming": "T-30 min: 3 to 5 g Leucine + 1 tsp Ceylon Cinnamon + 500 ml Hydrogen Water (5000 ppb).",
+    "firstMeal": "High protein, unsaturated fat, from your safe foods: e.g. salmon or chicken, avocado, cruciferous greens and quinoa or sweet potato, plus fat-soluble supplements.",
+    "avoid": []
+  },
+  "dailyTargets": [
+    {
+      "label": "Carbohydrate",
+      "value": "About 35% of kcal max, lower on rest days. Glycaemic load 60 or less, added sugar 5% max."
+    },
+    {
+      "label": "Saturated fat",
+      "value": "Below 7% of kcal."
+    },
+    {
+      "label": "Salt (fed days)",
+      "value": "About 5.5 g salt (2.2 g sodium). No hidden processed sodium."
+    },
+    {
+      "label": "Omega-3",
+      "value": "3 g/day minimum."
+    },
+    {
+      "label": "Vegetables",
+      "value": "5 to 7 portions, plus 2 to 3 low-GI fruit or berries."
+    },
+    {
+      "label": "Cruciferous",
+      "value": "5 to 7 portions a week, plus daily garlic or onion."
+    },
+    {
+      "label": "Chargrilled / smoked meat",
+      "value": "1 to 2 portions a week max."
+    },
+    {
+      "label": "Antioxidants",
+      "value": "Vit A 1,500 mcg, Vit C over 105 mg, Vit E 150 mg, Selenium 100 mcg."
+    },
+    {
+      "label": "Bone",
+      "value": "Vit D3 800 to 1,000+ IU (+K2), Calcium 1,300 mg."
+    },
+    {
+      "label": "Caffeine",
+      "value": "300 to 400 mg max, none after 16:00."
+    },
+    {
+      "label": "Alcohol",
+      "value": "Minimise."
+    }
+  ],
+  "schedule": [
+    {
+      "day": 1,
+      "session": "A",
+      "intensity": "M",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 2,
+      "session": "padel",
+      "intensity": "H",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 3,
+      "session": "rest",
+      "intensity": "L",
+      "nutrition": "omad"
+    },
+    {
+      "day": 4,
+      "session": "B",
+      "intensity": "H",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 5,
+      "session": "C",
+      "intensity": "M",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 6,
+      "session": "rest",
+      "intensity": "L",
+      "nutrition": "fast"
+    },
+    {
+      "day": 7,
+      "session": "rest",
+      "intensity": "L",
+      "nutrition": "refeed"
+    },
+    {
+      "day": 8,
+      "session": "A",
+      "intensity": "M",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 9,
+      "session": "padel",
+      "intensity": "H",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 10,
+      "session": "zone2",
+      "intensity": "L",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 11,
+      "session": "B",
+      "intensity": "H",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 12,
+      "session": "rest",
+      "intensity": "L",
+      "nutrition": "omad"
+    },
+    {
+      "day": 13,
+      "session": "blaze",
+      "intensity": "H",
+      "nutrition": "18:6"
+    },
+    {
+      "day": 14,
+      "session": "C",
+      "intensity": "M",
+      "nutrition": "18:6"
+    }
+  ],
+  "sessions": {
+    "A": {
+      "title": "Session A: Upper Push / Pull + Rotator Cuff",
+      "kind": "lift",
+      "summary": "Compounds capped at 3 working sets, RIR 1 to 2. No grinding to failure.",
+      "exercises": [
+        {
+          "name": "Incline Dumbbell Press",
+          "sets": 3,
+          "reps": "8 to 10",
+          "region": "upper",
+          "sub": "Neutral-grip machine chest press"
+        },
+        {
+          "name": "Chest-Supported Row",
+          "sets": 3,
+          "reps": "8 to 10",
+          "region": "upper",
+          "sub": "Neutral-grip seated cable row"
+        },
+        {
+          "name": "Seated Dumbbell Shoulder Press",
+          "sets": 3,
+          "reps": "8 to 12",
+          "region": "upper",
+          "sub": "Neutral-grip machine shoulder press, pain-free range"
+        },
+        {
+          "name": "Neutral-Grip Lat Pulldown",
+          "sets": 3,
+          "reps": "8 to 12",
+          "region": "upper"
+        },
+        {
+          "name": "Machine Chest Press",
+          "sets": 3,
+          "reps": "10 to 12",
+          "region": "upper"
+        },
+        {
+          "name": "Cable External Rotation",
+          "sets": 2,
+          "reps": "12 to 15 each side",
+          "region": "upper",
+          "prehab": true
+        },
+        {
+          "name": "Band Pull-Apart",
+          "sets": 2,
+          "reps": "15 to 20",
+          "region": "upper",
+          "prehab": true
+        }
+      ]
+    },
+    "B": {
+      "title": "Session B: Lower Strength + Achilles / Patella",
+      "kind": "lift",
+      "summary": "Controlled tempo, RIR 1 to 2.",
+      "exercises": [
+        {
+          "name": "Tempo Squat (3-1-1)",
+          "sets": 3,
+          "reps": "6 to 8",
+          "region": "lower",
+          "sub": "Sled push (concentric-only)"
+        },
+        {
+          "name": "Leg Press",
+          "sets": 3,
+          "reps": "8 to 12",
+          "region": "lower",
+          "sub": "Resistance bike, high resistance"
+        },
+        {
+          "name": "Leg Extension (patella)",
+          "sets": 3,
+          "reps": "10 to 12",
+          "region": "lower",
+          "prehab": true,
+          "sub": "Incline walk, 10 min"
+        },
+        {
+          "name": "Seated Hamstring Curl",
+          "sets": 3,
+          "reps": "10 to 12",
+          "region": "lower",
+          "sub": "Seated curl, concentric emphasis, pain-free range"
+        },
+        {
+          "name": "Reverse Lunge (patella)",
+          "sets": 2,
+          "reps": "8 each side",
+          "region": "lower",
+          "prehab": true,
+          "sub": "Sled push (concentric-only)"
+        },
+        {
+          "name": "Standing Calf Raise (controlled eccentric)",
+          "sets": 3,
+          "reps": "10 to 12",
+          "region": "lower",
+          "prehab": true,
+          "sub": "Concentric-dominant calf raise, mid-range, two up and two down"
+        },
+        {
+          "name": "Seated Calf Raise",
+          "sets": 3,
+          "reps": "12 to 15",
+          "region": "lower",
+          "prehab": true,
+          "sub": "Seated calf raise, mid-range only"
+        }
+      ]
+    },
+    "C": {
+      "title": "Session C: Full-Body Accessory + Core",
+      "kind": "lift",
+      "summary": "Rear delts, adductors, posterior chain. Moderate volume, RIR 1 to 2.",
+      "exercises": [
+        {
+          "name": "Romanian Deadlift",
+          "sets": 3,
+          "reps": "8 to 10",
+          "region": "lower",
+          "sub": "Cable pull-through, pain-free range"
+        },
+        {
+          "name": "Hip Thrust",
+          "sets": 3,
+          "reps": "8 to 12",
+          "region": "lower"
+        },
+        {
+          "name": "Adductor Machine",
+          "sets": 3,
+          "reps": "10 to 15",
+          "region": "lower"
+        },
+        {
+          "name": "Seated Cable Row",
+          "sets": 3,
+          "reps": "10 to 12",
+          "region": "upper",
+          "prehab": true
+        },
+        {
+          "name": "Rear Delt Fly",
+          "sets": 3,
+          "reps": "12 to 15",
+          "region": "upper"
+        },
+        {
+          "name": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": "12 to 15",
+          "region": "upper",
+          "sub": "Machine lateral raise, pain-free range"
+        },
+        {
+          "name": "Cable Fly",
+          "sets": 2,
+          "reps": "10 to 15",
+          "region": "upper",
+          "sub": "Neutral-grip machine press, short range"
+        },
+        {
+          "name": "Pallof Press",
+          "sets": 3,
+          "reps": "10 each side",
+          "region": "core"
+        }
+      ]
+    },
+    "padel": {
+      "title": "Padel match play",
+      "kind": "conditioning",
+      "summary": "Controlled metabolic conditioning. Warm up calves, Achilles and shoulders.",
+      "exercises": []
+    },
+    "blaze": {
+      "title": "BLAZE class",
+      "kind": "conditioning",
+      "summary": "Once a week, only if HRV and sleep are green.",
+      "exercises": []
+    },
+    "intervals": {
+      "title": "Assault Bike / Rower intervals or Sled Push",
+      "kind": "conditioning",
+      "summary": "Joint-friendly intervals. No maximal sprinting.",
+      "exercises": []
+    },
+    "zone2": {
+      "title": "Zone 2 base",
+      "kind": "aerobic",
+      "summary": "45 to 60 min incline power walk (10 to 12%), Concept2 row or resistance bike. HR 125 to 140 bpm.",
+      "exercises": []
+    },
+    "rest": {
+      "title": "Rest / light walk",
+      "kind": "rest",
+      "summary": "Full rest or an easy walk. Mobility if you like.",
+      "exercises": []
+    }
+  },
+  "rehab": {
+    "lowerActivity": "Incline walk, sled push or resistance bike (no impact, no sprinting)",
+    "upperActivity": "Incline walk or resistance bike (no racquet or overhead load)",
+    "reminders": [
+      "Sauna 15 to 20 min at 80\u00b0C+ with 1 L water",
+      "Pulsio compression flush"
+    ]
+  }
+}

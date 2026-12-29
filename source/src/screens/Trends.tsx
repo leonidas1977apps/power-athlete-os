@@ -1,0 +1,241 @@
+import { useState, type ReactNode } from 'react';
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useApp } from '../data';
+import { Card, Segmented } from '../components/ui';
+import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
+import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
+
+const BLUE = '#338ced', ORANGE = '#e76624', AQUA = '#00a888', MUTED = '#9fabbd', GRID = '#2b3544', WARN = '#fbb315', INK = '#f3f6fa';
+const RANGES = [{ value: 28, label: '4 wk' }, { value: 90, label: '12 wk' }, { value: 365, label: '1 yr' }, { value: 0, label: 'All' }] as const;
+const LOADS = ['', 'L', 'M', 'H'];
+
+type Row = { date: string; weight?: number; ma?: number; bio?: number; bf?: number; lean?: number; water?: number; hrv?: number; sleep?: number; load?: number };
+type Column = { key: keyof Row; label: string; format?: (n: number) => string };
+
+export default function Trends() {
+  const { scans, daily, athlete, protocol, state, today } = useApp();
+  const [range, setRange] = useState<number>(90);
+
+  const firstData = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
+  const from = range ? addDays(today, -(range - 1)) : firstData;
+  const hume = new Map(scans.filter((s) => s.device === 'Hume').map((s) => [s.date, s]));
+  const bio = new Map(scans.filter((s) => s.device === 'BioAge').map((s) => [s.date, s]));
+  const logs = new Map(daily.map((d) => [d.date, d]));
+  const series: Point[] = [...hume.values()].filter((s) => s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
+  const noWeights = !scans.some((s) => s.weightKg != null);
+
+  const rows: Row[] = Array.from({ length: Math.max(1, diffDays(today, from) + 1) }, (_, i) => {
+    const date = addDays(from, i);
+    const h = hume.get(date);
+    const d = logs.get(date);
+    const ma = movingAverage(series, date);
+    return {
+      date,
+      weight: h?.weightKg ?? (noWeights && date === state.programmeStart ? athlete.baselineWeightKg : undefined),
+      ma: ma == null ? undefined : round(ma, 2),
+      bio: bio.get(date)?.weightKg,
+      bf: h?.bodyFatPct, lean: h?.leanMassKg, water: h?.bodyWaterPct,
+      hrv: d?.hrv,
+      sleep: d?.sleepMin == null ? undefined : round(d.sleepMin / 60, 2),
+      load: d?.intensity && d.intensity !== 'none' ? LOADS.indexOf(d.intensity) : undefined,
+    };
+  });
+
+  const current = movingAverage(series, today);
+  // Once the phase target is reached, the next job is getting out the bottom of the Gravity Well.
+  const goal = athlete.target.weightKg;
+  const phase = current == null || current > athlete.phaseTargetKg ? athlete.phaseTargetKg : current > athlete.gravityWell.lowKg ? athlete.gravityWell.lowKg : goal;
+  const weights = rows.flatMap((r) => [r.weight, r.bio].filter((x): x is number => x != null));
+  const yWeight: [number, number] = [Math.floor(Math.min(athlete.target.weightKg, ...weights) - 2), Math.ceil(Math.max(athlete.gravityWell.highKg + 2, ...weights) + 1)];
+  const paired = rows.filter((r) => r.hrv != null && r.sleep != null).map((r) => [r.sleep!, r.hrv!] as [number, number]);
+  const r = pearson(paired);
+
+  return (
+    <>
+      <header>
+        <h1 className="text-2xl font-black">Trends</h1>
+        <p className="text-sm text-muted">Body composition from the Hume Pod; BioAge shown separately.</p>
+      </header>
+      <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
+
+      <Card title="Weight and the Gravity Well">
+        <p className="mb-2 text-sm">
+          {current == null ? `No Clean Scan in the last 7 days. ${noWeights ? `Anchor: ${athlete.baselineWeightKg.toFixed(1)} kg.` : ''}` : <>7-day average <strong className="text-lg">{current.toFixed(1)} kg</strong> · phase target {phase} kg · ultimate {athlete.target.weightKg} kg</>}
+        </p>
+        <Legend items={[[BLUE, 'Hume 7-day average'], [INK, 'Hume daily'], [ORANGE, 'BioAge'], [WARN, `Gravity Well ${athlete.gravityWell.lowKg} to ${athlete.gravityWell.highKg} kg`]]} />
+        <Chart rows={rows} height={260} domain={yWeight} unit=" kg">
+          <ReferenceArea y1={athlete.gravityWell.lowKg} y2={athlete.gravityWell.highKg} fill={WARN} fillOpacity={0.16} />
+          {phase !== goal && <ReferenceLine y={phase} stroke={INK} strokeDasharray="6 4" label={refLabel(`Phase ${phase}`)} />}
+          <ReferenceLine y={athlete.target.weightKg} stroke="#c8f135" label={refLabel(`Goal ${athlete.target.weightKg}`)} />
+          <Line dataKey="weight" name="Hume daily" stroke="none" dot={{ r: 3, fill: INK, stroke: 'none' }} isAnimationActive={false} />
+          <Line dataKey="ma" name="7-day average" stroke={BLUE} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+          <Line dataKey="bio" name="BioAge" stroke="none" dot={{ r: 5, fill: ORANGE, stroke: '#141a22', strokeWidth: 2 }} isAnimationActive={false} />
+        </Chart>
+        <DataTable rows={rows} columns={[{ key: 'weight', label: 'Hume kg' }, { key: 'ma', label: '7-day' }, { key: 'bio', label: 'BioAge kg' }]} />
+      </Card>
+
+      <Card title="Body composition and hydration">
+        <Panel title={`Body fat % (goal ${athlete.target.bodyFatPct}%, Hume)`}>
+          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.bodyFatPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.bodyFatPct + 5) + 1)]} unit="%">
+            <ReferenceLine y={athlete.target.bodyFatPct} stroke="#c8f135" />
+            <Line dataKey="bf" name="Body fat" stroke={BLUE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+          </Chart>
+        </Panel>
+        <Panel title={`Lean mass kg (protect ${athlete.target.leanMassFloorKg}+)`}>
+          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.leanMassFloorKg) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.leanMassFloorKg + 4) + 1)]} unit=" kg">
+            <ReferenceLine y={athlete.target.leanMassFloorKg} stroke={MUTED} strokeDasharray="6 4" />
+            <Line dataKey="lean" name="Lean mass" stroke={AQUA} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+          </Chart>
+        </Panel>
+        <Panel title={`Body water % (alert below ${athlete.hydration.alertBelowPct}, optimal ${athlete.hydration.optimalLowPct} to ${athlete.hydration.optimalHighPct})`}>
+          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.hydration.alertBelowPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.hydration.optimalHighPct) + 1)]} unit="%">
+            <ReferenceArea y1={athlete.hydration.optimalLowPct} y2={athlete.hydration.optimalHighPct} fill="#0aac23" fillOpacity={0.16} />
+            <ReferenceLine y={athlete.hydration.alertBelowPct} stroke={WARN} strokeDasharray="4 3" />
+            <Line dataKey="water" name="Body water" stroke={ORANGE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+          </Chart>
+        </Panel>
+        <DataTable rows={rows} columns={[{ key: 'bf', label: 'BF %' }, { key: 'lean', label: 'Lean kg' }, { key: 'water', label: 'Water %' }]} />
+      </Card>
+
+      <Card title="HRV vs sleep and training">
+        <Panel title={`HRV ms (green ${protocol.readiness.greenHrvMs}+, red under ${protocol.readiness.redHrvBelowMs})`}>
+          <Chart rows={rows} syncId="recovery" domain={[(min: number) => Math.floor(Math.min(min, protocol.readiness.redHrvBelowMs) - 4), (max: number) => Math.ceil(Math.max(max, protocol.readiness.greenHrvMs) + 4)]} unit=" ms">
+            <ReferenceLine y={protocol.readiness.greenHrvMs} stroke="#0aac23" strokeDasharray="4 3" />
+            <ReferenceLine y={protocol.readiness.redHrvBelowMs} stroke="#dc3c3d" strokeDasharray="4 3" />
+            <Line dataKey="hrv" name="HRV" stroke={AQUA} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+          </Chart>
+        </Panel>
+        <Panel title="Sleep hours">
+          <Chart rows={rows} syncId="recovery" domain={[0, (max: number) => Math.ceil(Math.max(max, 9))]} format={(n) => fmtSleep(Math.round(n * 60))} tick={(n) => `${n}h`}>
+            <ReferenceLine y={protocol.readiness.greenSleepMin / 60} stroke="#0aac23" strokeDasharray="4 3" />
+            <Area dataKey="sleep" name="Sleep" stroke={BLUE} fill={BLUE} fillOpacity={0.15} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+          </Chart>
+        </Panel>
+        <Panel title="Training intensity (L / M / H)">
+          <Chart rows={rows} syncId="recovery" height={110} domain={[0, 3]} ticks={[1, 2, 3]} format={(n) => LOADS[n] ?? ''}>
+            <Bar dataKey="load" name="Intensity" fill={ORANGE} radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false} />
+          </Chart>
+        </Panel>
+        <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {nextDayHrv(daily.filter((d) => d.date >= addDays(from, -1))).map((x) => (
+            <div key={x.intensity} className="rounded-xl bg-raised p-2">
+              <dt className="text-xs text-muted">Next-day HRV after {x.intensity}</dt>
+              <dd className="text-lg font-black">{x.hrv ?? '–'}</dd>
+              <dd className="text-xs text-muted">n = {x.n}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-sm text-muted">{r == null ? 'Sleep / HRV correlation appears after 5 paired mornings.' : `Sleep vs HRV correlation r = ${r.toFixed(2)} across ${paired.length} mornings (association, not proof of cause).`}</p>
+        <DataTable rows={rows} columns={[{ key: 'hrv', label: 'HRV' }, { key: 'sleep', label: 'Sleep', format: (n) => fmtSleep(Math.round(n * 60)) }, { key: 'load', label: 'Load', format: (n) => LOADS[n] }]} />
+      </Card>
+
+      <CalibrationCard />
+
+      <Card title="Reference and history">
+        {athlete.insights.map((i) => <p key={i.title} className="mb-2 text-sm"><strong>{i.title}.</strong> {i.text}</p>)}
+        {athlete.legacy.length > 0 && (
+          <ul className="divide-y divide-line">
+            {athlete.legacy.map((l) => (
+              <li key={l.period} className="py-2 text-sm">
+                <p className="font-bold">{l.period}: {l.weight}</p>
+                <p className="text-muted">Body fat {l.bodyFat} · visceral {l.visceral} · {l.note}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {athlete.failureAudit.length > 0 && (
+          <>
+            <h3 className="mt-3 text-sm font-bold">Lessons from last time</h3>
+            <ol className="list-decimal pl-5 text-sm text-muted">{athlete.failureAudit.map((x) => <li key={x}>{x}</li>)}</ol>
+          </>
+        )}
+      </Card>
+    </>
+  );
+}
+
+function CalibrationCard() {
+  const { scans } = useApp();
+  return (
+    <Card title="Hume vs BioAge calibration delta">
+      <table className="w-full text-sm tabular-nums">
+        <thead><tr className="text-left text-muted"><th className="py-1 font-semibold">Metric</th><th className="text-right font-semibold">Latest</th><th className="text-right font-semibold">Rolling</th><th className="text-right font-semibold">Pairs</th></tr></thead>
+        <tbody>
+          {calibrationDelta(scans).map((m) => (
+            <tr key={m.key} className="border-t border-line">
+              <td className="py-2">{m.label}</td>
+              <td className="text-right">{m.latest ? signed(round(m.latest.delta), m.unit) : '–'}</td>
+              <td className="text-right font-bold">{m.average == null ? '–' : signed(m.average, m.unit)}</td>
+              <td className="text-right text-muted">{m.pairs}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-muted">Delta = Hume minus BioAge, pairing scans taken within a day of each other. Rolling = mean of the last 5 pairs.</p>
+    </Card>
+  );
+}
+
+const signed = (n: number, unit: string) => `${n > 0 ? '+' : ''}${n}${unit === '%' ? ' pts' : unit ? ` ${unit}` : ''}`;
+const refLabel = (value: string) => ({ value, position: 'insideTopLeft' as const, fill: MUTED, fontSize: 11 });
+
+function Legend({ items }: { items: [string, string][] }) {
+  return (
+    <ul className="mb-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+      {items.map(([c, l]) => <li key={l} className="flex items-center gap-1"><span aria-hidden className="inline-block h-2 w-3 rounded-sm" style={{ background: c }} />{l}</li>)}
+    </ul>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mt-2">
+      <h3 className="text-xs font-semibold text-muted">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function Chart({ rows, children, height = 150, domain, unit = '', format, tick = format, ticks, syncId }: {
+  rows: Row[]; children: ReactNode; height?: number; domain: [any, any]; unit?: string; format?: (n: number) => string; tick?: (n: number) => string; ticks?: number[]; syncId?: string;
+}) {
+  const show = format ?? ((n: number) => `${Math.round(n * 10) / 10}${unit}`);
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <ComposedChart data={rows} syncId={syncId} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
+        <CartesianGrid stroke={GRID} vertical={false} />
+        <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { day: 'numeric', month: 'short' })} stroke={MUTED} fontSize={11} minTickGap={32} tickLine={false} />
+        <YAxis width={44} domain={domain} ticks={ticks} allowDataOverflow={false} stroke={MUTED} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(n) => (tick ? tick(n) : String(n))} />
+        <Tooltip contentStyle={{ background: '#1d2530', border: `1px solid ${GRID}`, borderRadius: 10, color: INK, fontSize: 12 }} itemStyle={{ color: INK }}
+          labelFormatter={(d) => fmtDate(String(d))} formatter={(v) => show(Number(v))} />
+        {children}
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+function DataTable({ rows, columns }: { rows: Row[]; columns: Column[] }) {
+  const [open, setOpen] = useState(false);
+  const filled = rows.filter((r) => columns.some((c) => r[c.key] != null)).reverse();
+  return (
+    <div className="mt-2">
+      <button type="button" className="min-h-9 text-xs font-semibold text-muted underline" onClick={() => setOpen(!open)}>{open ? 'Hide table' : 'Show as table'}</button>
+      {open && (
+        <div className="max-h-64 overflow-auto">
+          <table className="w-full text-xs tabular-nums">
+            <thead><tr className="text-left text-muted"><th>Date</th>{columns.map((c) => <th key={c.key} className="text-right">{c.label}</th>)}</tr></thead>
+            <tbody>
+              {filled.map((r) => (
+                <tr key={r.date} className="border-t border-line">
+                  <td className="py-1">{fmtDate(r.date)}</td>
+                  {columns.map((c) => <td key={c.key} className="text-right">{r[c.key] == null ? '–' : c.format ? c.format(r[c.key] as number) : r[c.key]}</td>)}
+                </tr>
+              ))}
+              {!filled.length && <tr><td colSpan={columns.length + 1} className="py-2 text-muted">Nothing logged in this range.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

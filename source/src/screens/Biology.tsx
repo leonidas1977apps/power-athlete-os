@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import { useApp } from '../data';
+import { db } from '../db';
+import { Badge, Button, Card, Chip, Field, Modal, NumberInput, Segmented, num } from '../components/ui';
+import { fmtDate } from '../engine/dates';
+import type { Food, LabMarker, LabPanel } from '../types';
+
+export default function Biology() {
+  const [view, setView] = useState<'dna' | 'food' | 'labs'>('food');
+  const hasNotes = useApp().genetics.traits.length > 0;
+  return (
+    <>
+      <header>
+        <h1 className="text-2xl font-black">Biology</h1>
+        <p className="text-sm text-muted">Food lookup, blood work and your reference notes.</p>
+      </header>
+      <Segmented label="Biology section" options={[{ value: 'food' as const, label: 'Foods' }, ...(hasNotes ? [{ value: 'dna' as const, label: 'DNA' }] : []), { value: 'labs' as const, label: 'Labs' }]} value={view} onChange={setView} />
+      {view === 'dna' ? <Dna /> : view === 'food' ? <Foods /> : <Labs />}
+    </>
+  );
+}
+
+function Dna() {
+  const { genetics } = useApp();
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState<string | null>(null);
+  const cats = [...new Set(genetics.traits.map((t) => t.category))];
+  const needle = q.trim().toLowerCase();
+  const found = genetics.traits.filter((t) => (!cat || t.category === cat) && (!needle || [t.title, t.result, t.rule, t.category, ...t.genes].join(' ').toLowerCase().includes(needle)));
+  return (
+    <>
+      <p className="text-xs text-muted">{genetics.source} sample {genetics.sample}</p>
+      <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
+      {found.map((t) => (
+        <Card key={t.id} title={t.title}>
+          <p className="mb-1 font-bold text-volt">{t.result}</p>
+          <p className="text-sm">{t.rule}</p>
+          {t.genes.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{t.genes.map((g) => <Badge key={g}>{g}</Badge>)}</div>}
+        </Card>
+      ))}
+      {!found.length && <p className="text-sm text-muted">No genotype or rule matches “{q}”.</p>}
+    </>
+  );
+}
+
+const TIERS = [
+  { key: 'red', label: 'Red: exclude', tone: 'critical', icon: '■' },
+  { key: 'amber', label: 'Amber: limit / rotate', tone: 'warn', icon: '▲' },
+  { key: 'watch', label: 'Watchlist: monitor', tone: 'volt', icon: '◆' },
+  { key: 'low', label: 'Low (below watchlist)', tone: 'plain', icon: '○' },
+  { key: 'green', label: 'Green: preferred core', tone: 'good', icon: '✓' },
+] as const;
+
+function Foods() {
+  const { foods } = useApp();
+  const [q, setQ] = useState('');
+  const [tier, setTier] = useState<string | null>(null);
+  const { redMin, amberMin, watchMin } = foods.tiers;
+  const tierOf = (f: Food) => (f.uml >= redMin ? 'red' : f.uml >= amberMin ? 'amber' : f.uml >= watchMin ? 'watch' : f.uml > 0 ? 'low' : 'green');
+  const needle = q.trim().toLowerCase();
+  const match = foods.foods.filter((f) => !needle || [f.name, f.group, ...(f.aliases ?? [])].join(' ').toLowerCase().includes(needle));
+  return (
+    <>
+      {foods.date && <p className="text-xs text-muted">{foods.test}, {fmtDate(foods.date)}, ref {foods.ref}. {foods.disclaimer}</p>}
+      {!foods.foods.length && <Card><p className="text-sm">No foods yet. Import your private profile under <a className="underline" href="#plan">Plan</a>, or add foods there.</p></Card>}
+      <input type="search" aria-label="Search foods" placeholder="Search a food (e.g. egg, whey, oats)" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        {TIERS.filter((t) => t.key !== 'low').map((t) => <Chip key={t.key} on={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}>{t.icon} {t.label.split(':')[0]}</Chip>)}
+      </div>
+      {TIERS.filter((t) => !tier || t.key === tier).map((t) => {
+        const items = match.filter((f) => tierOf(f) === t.key).sort((a, b) => b.uml - a.uml || a.name.localeCompare(b.name));
+        if (!items.length) return null;
+        return (
+          <Card key={t.key} title={`${t.icon} ${t.label}`}>
+            <ul className="divide-y divide-line">
+              {items.map((f) => (
+                <li key={f.name} className="flex items-start justify-between gap-3 py-2 text-sm">
+                  <span><span className="font-semibold">{f.name}</span> <span className="text-xs text-muted">{f.group}</span>{f.note && <span className="block text-xs text-muted">{f.note}</span>}</span>
+                  <Badge tone={t.tone}>{f.uml}{foods.date ? ' U/ml' : ''}</Badge>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        );
+      })}
+      {!match.length && foods.foods.length > 0 && <p className="text-sm text-muted">“{q}” is not in your tested panel. Do not assume it is safe.</p>}
+    </>
+  );
+}
+
+const statusOf = (m: LabMarker) => m.status || (m.min != null && m.value < m.min ? 'Low' : m.max != null && m.value > m.max ? 'High' : m.min != null || m.max != null ? 'Within range' : 'No range');
+const toneOf = (s: string) => (/^(normal|optimal|within)/i.test(s) ? 'good' : /sub/i.test(s) ? 'warn' : /low|high/i.test(s) ? 'critical' : 'plain');
+
+/** A bar scaled to this marker's own lab range only; never shared across labs. */
+function RangeBar({ m }: { m: LabMarker }) {
+  const stops = m.manualMarkers ?? [m.min, m.max].filter((x): x is number => x != null);
+  if (stops.length < 2) return null;
+  const span = stops[stops.length - 1] - stops[0];
+  const lo = Math.min(m.value, stops[0] - span * 0.3);
+  const hi = Math.max(m.value, stops[stops.length - 1] + span * 0.3);
+  const pct = (x: number) => `${((x - lo) / (hi - lo)) * 100}%`;
+  return (
+    <div aria-hidden className="relative mt-2 h-2 rounded-full bg-raised">
+      {!m.manualMarkers && <div className="absolute h-2 bg-good/40" style={{ left: pct(stops[0]), width: `calc(${pct(stops[1])} - ${pct(stops[0])})` }} />}
+      {m.manualMarkers?.map((x) => <div key={x} className="absolute -top-1 h-4 w-0.5 bg-muted" style={{ left: pct(x) }} />)}
+      <div className="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-ink" style={{ left: pct(m.value) }} />
+    </div>
+  );
+}
+
+const rangeText = (m: LabMarker) =>
+  m.manualMarkers ? `Manual markers: ${m.manualMarkers.join(' / ')}` : m.min != null || m.max != null ? `${m.rangeLabel ?? 'Range'}: ${m.min ?? '–'} to ${m.max ?? '–'}` : 'No reference range';
+
+function Labs() {
+  const { labs } = useApp();
+  const [adding, setAdding] = useState(false);
+  const [remove, setRemove] = useState<LabPanel | null>(null);
+  const newest = [...labs].reverse();
+  const testosterone = newest.flatMap((p) => p.markers.filter((m) => m.name === 'Total Testosterone').map((m) => ({ p, m })));
+  return (
+    <>
+      {testosterone.length > 0 && (
+        <Card title="Total testosterone history">
+          <ul className="divide-y divide-line text-sm">
+            {testosterone.map(({ p, m }) => (
+              <li key={p.id} className="py-2">
+                <p className="flex justify-between gap-2"><span className="font-bold">{m.value} {m.unit}</span><Badge tone={toneOf(statusOf(m))}>{statusOf(m)}</Badge></p>
+                <p className="text-muted">{p.dateLabel ?? fmtDate(p.date)} · {p.lab}</p>
+                <p className="text-xs text-muted">{rangeText(m)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">Different labs and scales, so deliberately not plotted on one axis.</p>
+        </Card>
+      )}
+      <Button variant="primary" onClick={() => setAdding(!adding)}>{adding ? 'Close form' : 'Add New Blood Panel'}</Button>
+      {adding && <AddPanel onDone={() => setAdding(false)} />}
+      {newest.map((p) => (
+        <Card key={p.id} title={p.lab} right={<span className="text-xs whitespace-nowrap text-muted">{p.dateLabel ?? fmtDate(p.date)}</span>}>
+          <ul className="space-y-3">
+            {p.markers.map((m) => (
+              <li key={m.name} className="text-sm">
+                <p className="flex items-start justify-between gap-2"><span><span className="font-semibold">{m.name}</span>: {m.value} {m.unit}</span><Badge tone={toneOf(statusOf(m))}>{statusOf(m)}</Badge></p>
+                <p className="text-xs text-muted">{rangeText(m)} {m.unit}</p>
+                <RangeBar m={m} />
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="mt-2 min-h-9 text-xs text-muted underline" onClick={() => setRemove(p)}>Delete panel</button>
+        </Card>
+      ))}
+      {remove && (
+        <Modal title="Delete this panel?" actions={<><Button onClick={() => setRemove(null)}>Keep</Button><Button variant="danger" onClick={() => { void db.labs.delete(remove.id); setRemove(null); }}>Delete</Button></>}>
+          <p>{remove.lab}, {fmtDate(remove.date)}. This cannot be undone without a backup.</p>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+const blank = () => ({ name: '', value: '', unit: '', min: '', max: '' });
+
+function AddPanel({ onDone }: { onDone: () => void }) {
+  const { today } = useApp();
+  const [lab, setLab] = useState('');
+  const [date, setDate] = useState(today);
+  const [rows, setRows] = useState([blank()]);
+  const [error, setError] = useState('');
+  const set = (i: number, k: keyof ReturnType<typeof blank>, v: string) => setRows((all) => all.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  const save = async () => {
+    const used = rows.filter((r) => r.name.trim() || r.value);
+    if (!lab.trim() || !used.length) return setError('Enter a lab name and at least one marker.');
+    if (used.some((r) => !r.name.trim() || num(r.value) == null || !r.unit.trim())) return setError('Each marker needs a name, value and unit.');
+    if (used.some((r) => num(r.min) != null && num(r.max) != null && num(r.min)! >= num(r.max)!)) return setError('Range minimum must be below maximum.');
+    await db.labs.add({
+      id: crypto.randomUUID?.() ?? `lab-${Date.now()}`, lab: lab.trim(), date,
+      markers: used.map((r) => JSON.parse(JSON.stringify({ name: r.name.trim(), value: num(r.value), unit: r.unit.trim(), min: num(r.min), max: num(r.max) }))),
+    });
+    onDone();
+  };
+  return (
+    <Card title="New blood panel">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Lab name"><input value={lab} onChange={(e) => setLab(e.target.value)} /></Field>
+        <Field label="Sample date"><input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
+      </div>
+      {rows.map((r, i) => (
+        <fieldset key={i} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
+          <Field label="Marker"><input value={r.name} list="markers" onChange={(e) => set(i, 'name', e.target.value)} /></Field>
+          <NumberInput label="Value" value={r.value} onChange={(v) => set(i, 'value', v)} />
+          <div className="col-span-2 grid grid-cols-3 gap-2">
+            <Field label="Unit"><input value={r.unit} onChange={(e) => set(i, 'unit', e.target.value)} /></Field>
+            <NumberInput label="Lab min" value={r.min} onChange={(v) => set(i, 'min', v)} />
+            <NumberInput label="Lab max" value={r.max} onChange={(v) => set(i, 'max', v)} />
+          </div>
+        </fieldset>
+      ))}
+      <datalist id="markers">{['Total Testosterone', 'Free Testosterone', 'SHBG', 'Albumin'].map((m) => <option key={m} value={m} />)}</datalist>
+      {error && <p className="mt-2 text-sm text-critical">■ {error}</p>}
+      <div className="mt-3 flex gap-2">
+        <Button onClick={() => setRows([...rows, blank()])}>Add marker</Button>
+        <Button variant="primary" onClick={save}>Save panel</Button>
+      </div>
+    </Card>
+  );
+}

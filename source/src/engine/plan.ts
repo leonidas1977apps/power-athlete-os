@@ -1,0 +1,164 @@
+import type { AppState, DayMode, Daily, Exercise, Intensity, Nutrition, Protocol, Session, SessionKey, Slot } from '../types';
+import { dietPhase, mesoInfo, type DietPhase, type Meso } from './calendar';
+import { addDays, diffDays, localDate } from './dates';
+import type { Level } from './readiness';
+
+export interface PlannedExercise extends Exercise { swappedFor?: string; plannedSets: number }
+export interface DayPlan {
+  date: string;
+  meso: Meso;
+  diet: DietPhase;
+  slot: Slot;
+  nutrition: Nutrition;
+  mode: DayMode;
+  sessionKey: SessionKey;
+  session: Session;
+  intensity: Intensity;
+  exercises: PlannedExercise[];
+  trainingDay: boolean;
+  protein: number[] | null;
+  notes: string[];
+}
+
+export const slotFor = (protocol: Protocol, day: number): Slot =>
+  protocol.schedule.find((s) => s.day === day) ?? { day, session: 'rest', intensity: 'L', nutrition: '18:6' };
+
+const EXTENDED_FAST_HOURS = 30;
+
+/** What the fasting timer says about `date`, overriding the calendar. */
+export function fastOverride(date: string, today: string, state: AppState, protocol: Protocol): 'fast' | 'refeed' | null {
+  if (date !== today) return null;
+  if (state.activeFast) {
+    const started = new Date(state.activeFast.startedAt);
+    const hours = (Date.now() - started.getTime()) / 3_600_000;
+    if (hours >= protocol.fasting.electrolyteAfterHours || state.activeFast.targetHours >= EXTENDED_FAST_HOURS && localDate(started) < date) return 'fast';
+  }
+  if (state.lastFast && localDate(new Date(state.lastFast.endedAt)) === date) {
+    const hours = (Date.parse(state.lastFast.endedAt) - Date.parse(state.lastFast.startedAt)) / 3_600_000;
+    if (hours >= EXTENDED_FAST_HOURS) return 'refeed';
+  }
+  return null;
+}
+
+/** Cut total working sets by `pct`, spreading the loss so every exercise keeps at least one set. */
+export function deloadSets(exercises: Exercise[], pct: number): number[] {
+  const out = exercises.map((e) => e.sets);
+  let remove = Math.round(out.reduce((a, b) => a + b, 0) * (pct / 100));
+  while (remove > 0) {
+    const max = Math.max(...out);
+    if (max <= 1) break;
+    out[out.lastIndexOf(max)] -= 1;
+    remove--;
+  }
+  return out;
+}
+
+export interface PlanInput { state: AppState; protocol: Protocol; daily?: Daily[]; today?: string; level?: Level }
+
+export function dayPlan(date: string, { state, protocol, today = date, level }: PlanInput): DayPlan {
+  const meso = mesoInfo(date, state, protocol);
+  const diet = dietPhase(date, state, protocol);
+  const slot = slotFor(protocol, meso.fortnightDay);
+  const notes: string[] = [];
+  let nutrition: Nutrition = slot.nutrition;
+  let sessionKey = slot.session;
+  let intensity = slot.intensity;
+
+  if (meso.isDeload) {
+    if (nutrition !== '16:8') notes.push('Deload week: gentle 16:8, extended fasts paused.');
+    nutrition = '16:8';
+    if (intensity === 'H') intensity = 'M';
+    if (sessionKey === 'blaze' || sessionKey === 'intervals') { sessionKey = 'zone2'; intensity = 'L'; }
+    if (sessionKey === 'padel') notes.push('Deload week: light rally padel only.');
+  }
+  if (diet.inBreak) {
+    nutrition = '16:8';
+    notes.push('Diet break: 16:8 at estimated maintenance, with clean low-GI carbs free of gluten, casein and egg white.');
+  }
+  const override = fastOverride(date, today, state, protocol);
+  if (override) nutrition = override;
+  if (nutrition === 'fast' && !['rest', 'zone2'].includes(sessionKey)) {
+    sessionKey = 'rest';
+    intensity = 'L';
+    notes.push('36 to 40 h fast: training swapped for rest or an easy Zone 2 walk.');
+  }
+  if ((nutrition === 'fast' || nutrition === 'refeed') && intensity === 'H') intensity = 'L';
+
+  let rir: string | null = null;
+  if (level === 'red') {
+    sessionKey = 'zone2';
+    intensity = 'L';
+    notes.push('Red readiness: Active Recovery / Zone 2 walk only, then Sleep Rescue (early night, no caffeine, consistent wake time).');
+  } else if (level === 'amber') {
+    if (sessionKey === 'blaze' || sessionKey === 'intervals') { sessionKey = 'zone2'; notes.push('Amber: HIIT skipped, Zone 2 instead.'); }
+    if (sessionKey === 'padel') notes.push('Amber: keep padel to a relaxed hit, or swap for Zone 2.');
+    if (intensity === 'H') intensity = 'M';
+    rir = '2 to 3';
+    notes.push('Amber: cap lifting at RIR 2 to 3; add Sauna and Pulsio recovery.');
+  }
+
+  let session = protocol.sessions[sessionKey] ?? protocol.sessions.rest;
+  if (sessionKey === 'zone2' && level === 'red') session = { ...session, title: 'Active Recovery: Zone 2 walk + Sleep Rescue' };
+
+  const lowerHit = state.rehabLower && (session.kind === 'conditioning' || session.kind === 'aerobic');
+  const upperHit = state.rehabUpper && session.kind === 'conditioning';
+  if (lowerHit || upperHit) {
+    session = { ...session, title: `${session.title} → swapped`, summary: lowerHit ? protocol.rehab.lowerActivity : protocol.rehab.upperActivity };
+    if (intensity === 'H') intensity = 'M';
+  }
+
+  const sets = meso.isDeload ? deloadSets(session.exercises, protocol.mesocycle.deloadSetCutPct) : session.exercises.map((e) => e.sets);
+  const exercises = session.exercises.map((e, i): PlannedExercise => {
+    const swap = (state.rehabLower && e.region === 'lower') || (state.rehabUpper && e.region === 'upper');
+    return { ...e, plannedSets: sets[i], swappedFor: swap ? e.sub : undefined };
+  });
+  if (session.kind === 'lift') {
+    notes.push(`Working effort: RIR ${rir ?? (meso.isDeload ? '3 or more' : '1 to 2')}.`);
+    if (meso.isDeload) notes.push(`Deload: working sets cut by about ${protocol.mesocycle.deloadSetCutPct}%.`);
+  }
+  if (state.rehabLower || state.rehabUpper) notes.push(`Joint-friendly mode: ${protocol.rehab.reminders.join('; ')}.`);
+
+  const mode: DayMode = nutrition === 'fast' ? 'fast' : nutrition === 'refeed' ? 'refeed' : meso.isDeload ? 'deload' : nutrition === 'omad' ? 'omad' : 'fed';
+  const trainingDay = session.kind !== 'rest' && level !== 'red';
+  const protein = nutrition === 'fast' ? null : trainingDay && nutrition !== 'omad' && nutrition !== 'refeed' ? protocol.protein.training : protocol.protein.rest;
+
+  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises, trainingDay, protein, notes };
+}
+
+export const planRange = (from: string, days: number, input: PlanInput) =>
+  Array.from({ length: days }, (_, i) => dayPlan(addDays(from, i), { ...input, level: undefined }));
+
+/** Why a fast starting at `now` would break the rules. Empty means it fits the planned window. */
+export function fastStartWarnings(now: Date, { state, protocol, daily = [] }: PlanInput): string[] {
+  const today = localDate(now);
+  const span = diffDays(localDate(new Date(now.getTime() + protocol.fasting.targetHours * 3_600_000)), today);
+  const days = Array.from({ length: span + 1 }, (_, i) => dayPlan(addDays(today, i), { state: { ...state, activeFast: null }, protocol, today }));
+  const why: string[] = [];
+  if (days[0].meso.isDeload) why.push('This is a deload week: extended fasts are paused.');
+  if (days[0].diet.inBreak) why.push('You are on a diet break: extended fasts are paused.');
+  if (!days.some((d) => d.slot.nutrition === 'fast')) why.push('This is not your planned fast window.');
+  if (days[0].slot.intensity === 'H' || daily.find((d) => d.date === today)?.intensity === 'H') why.push('Today is a High day. Never pair a 36 to 40 h fast with High intensity.');
+  if (days.slice(1).some((d) => d.slot.intensity === 'H')) why.push('A High session is planned inside the fast.');
+  return why;
+}
+
+/** Hard-session spacing and fasting conflicts in the editable 14-day pattern (wraps day 14 → day 1). */
+export function scheduleIssues(protocol: Protocol): string[] {
+  const issues: string[] = [];
+  const slots = Array.from({ length: 14 }, (_, i) => slotFor(protocol, i + 1));
+  slots.forEach((s, i) => {
+    const next = slots[(i + 1) % 14];
+    if (s.intensity === 'H' && next.intensity === 'H') issues.push(`Days ${s.day} and ${next.day} are both High (needs 48 h spacing).`);
+    if (s.nutrition === 'fast' && (s.intensity !== 'L' || !['rest', 'zone2'].includes(s.session))) issues.push(`Day ${s.day}: a 36 to 40 h fast must sit on rest or a light Zone 2 walk.`);
+    if (s.nutrition === 'fast' && next.intensity === 'H') issues.push(`Day ${next.day}: High intensity straight after a fast day.`);
+    if (s.nutrition === 'refeed' && slots[(i + 13) % 14].nutrition !== 'fast') issues.push(`Day ${s.day}: re-feed is not preceded by a fast day.`);
+  });
+  for (const [label, week] of [['A', slots.slice(0, 7)], ['B', slots.slice(7)]] as const) {
+    const high = week.filter((s) => s.intensity === 'H').length;
+    if (high > 3) issues.push(`Week ${label} has ${high} High days (maximum 3).`);
+    const conditioning = week.filter((s) => protocol.sessions[s.session]?.kind === 'conditioning').length;
+    if (conditioning > 2) issues.push(`Week ${label} has ${conditioning} conditioning sessions (maximum 2).`);
+    if (label === 'B' && week.some((s) => s.nutrition === 'fast')) issues.push('Week B should have no extended fast.');
+  }
+  return issues;
+}

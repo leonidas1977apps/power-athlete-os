@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #0a0d12;
+  --color-surface: #141a22;
+  --color-raised: #1d2530;
+  --color-line: #2b3544;
+  --color-ink: #f3f6fa;
+  --color-muted: #9fabbd;
+  --color-volt: #c8f135;
+  --color-good: #0aac23;
+  --color-warn: #fbb315;
+  --color-critical: #dc3c3d;
+  --color-s1: #338ced;
+  --color-s2: #e76624;
+  --color-s3: #00a888;
+}
+
+:root { color-scheme: dark; }
+html { background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--color-ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+
+/* 16px inputs stop iOS zooming on focus. */
+input, select, textarea {
+  font-size: 16px;
+  color: var(--color-ink);
+  background: var(--color-bg);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+}
+input[type='checkbox'] { width: 22px; height: 22px; padding: 0; flex: none; accent-color: var(--color-volt); }
+input[type='date'] { appearance: none; -webkit-appearance: none; min-height: 44px; }
+:focus-visible { outline: 2px solid var(--color-volt); outline-offset: 2px; }
+.recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
