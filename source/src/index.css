@@ -22,7 +22,7 @@
   --color-s3: #00a888;
 }
 
-:root { color-scheme: dark; }
+:root { color-scheme: dark; --header-h: calc(env(safe-area-inset-top) + 3.5rem); }
 
 /* The daylight look. lib/theme.ts sets data-theme from the setting or the phone. */
 :root[data-theme='light'] {
@@ -73,4 +73,22 @@ select {
   background-repeat: no-repeat;
   background-position: right 12px center;
   text-overflow: ellipsis;
+}
+
+/* Gentle movement for the illustrations. */
+@keyframes art-bob { 50% { transform: translateY(-4px); } }
+@keyframes art-wave { 50% { transform: rotate(-14deg); } }
+@keyframes art-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes art-float { 50% { transform: translateY(-9px); } }
+@keyframes art-twinkle { 50% { opacity: 0.25; } }
+@keyframes art-pop { from { opacity: 0; transform: scale(0.94); } }
+@keyframes art-rise { from { transform: translateY(60px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .art-bob { animation: art-bob 3s ease-in-out infinite; }
+  .art-wave { animation: art-wave 0.9s ease-in-out infinite; transform-origin: 78px 82px; }
+  .art-blink { animation: art-blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+  .art-float { animation: art-float 3.4s ease-in-out infinite; }
+  .art-twinkle { animation: art-twinkle 2.2s ease-in-out infinite; }
+  .art-pop { animation: art-pop 0.4s ease-out both; }
+  .art-rise { animation: art-rise 1.6s ease-out both; }
 }

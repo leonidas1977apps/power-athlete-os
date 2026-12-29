@@ -70,9 +70,13 @@ export interface DayContext {
   trained?: Intensity | 'none';
   /** A diet break or easy period: eat at maintenance. */
   maintenance?: boolean;
+  /** A strain or tear is healing: any cut is halved. */
+  healing?: boolean;
+  /** Calories to ease off today after a recent event. */
+  trim?: number;
 }
 
-export function targets(p: Profile, { kg = p.weightKg, trained, maintenance }: DayContext = {}): Targets {
+export function targets(p: Profile, { kg = p.weightKg, trained, maintenance, healing, trim = 0 }: DayContext = {}): Targets {
   const resting = restingKcal(p, kg);
   const daily = resting * (DAY_JOB[p.dayJob].factor - 1);
   const exercise = trained === 'none' ? 0 : trained ? sessionKcal(kg, p.minutes, trained) : (p.sessions * sessionKcal(kg, p.minutes, 'M')) / 7;
@@ -85,6 +89,7 @@ export function targets(p: Profile, { kg = p.weightKg, trained, maintenance }: D
     if (goal === 'lose') adjustment = -Math.min((p.pace / 100) * kg * KCAL_PER_KG / 7, burn * 0.25);
     if (goal === 'muscle') adjustment = burn * 0.08;
     if (goal === 'strength') adjustment = burn * 0.05;
+    if (healing && adjustment < 0) adjustment /= 2;
   }
   const floor = p.sex === 'male' ? 1500 : p.sex === 'female' ? 1200 : 1350;
   let floored = adjustment < 0 && burn + adjustment < floor;
@@ -96,6 +101,13 @@ export function targets(p: Profile, { kg = p.weightKg, trained, maintenance }: D
     kcal = Math.max(p.kcalTarget, lowest);
     adjustment = kcal - burn;
   } else if (floored) adjustment = kcal - burn;
+
+  // Evening out after an event never applies while healing, on a break or where a cut is unsafe.
+  if (trim > 0 && !maintenance && !healing && !g.noDeficit && (goal === 'lose' || goal === 'fitness' || goal === 'health')) {
+    const eased = Math.max(Math.min(kcal, floor), kcal - trim);
+    adjustment -= kcal - eased;
+    kcal = eased;
+  }
 
   // Protein per kg is taken on a weight no higher than BMI 27, so it stays sensible for heavier people.
   const reference = Math.min(kg, 27 * (p.heightCm / 100) ** 2);

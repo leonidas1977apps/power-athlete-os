@@ -1,10 +1,13 @@
+import { TestTools } from '../components/Tools';
+import { eraseAll } from '../lib/eraseAll';
+import { AllergyPicker, JointPicker } from '../components/Pickers';
+import { jointLabel, soreOf, sorePatch } from '../engine/joints';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { db, patchState, saveConfig, seedConfig, type ConfigKey } from '../db';
 import { Badge, Banner, Button, Card, Chip, Collapsible, Field, Modal, NumberInput, Segmented, SettingNumber, Toggle, num } from '../components/ui';
 import InfoButton from '../components/Info';
 import PhotoSettings from '../components/PhotoSettings';
-import { AREAS } from '../components/Rehab';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
@@ -21,11 +24,15 @@ export default function Settings() {
         <h1 className="text-2xl font-black">Plan and Settings</h1>
         <p className="text-sm text-muted">Your records are stored only on this device.</p>
       </header>
+      <Card title="Pre-alpha testing tools">
+        <TestTools />
+      </Card>
       <Backups />
       <Card title="Your profile and goals" info="dailyGoal">
         <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
         <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
         <OwnTarget />
+        <Allergies />
       </Card>
       <Appearance />
       <Calendar />
@@ -39,6 +46,18 @@ export default function Settings() {
       <PhotoSettings />
       <Advanced />
     </>
+  );
+}
+
+function Allergies() {
+  const { state } = useApp();
+  const profile = state.profile;
+  if (!profile) return null;
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="mb-2 text-sm font-bold">Allergies and intolerances</p>
+      <AllergyPicker value={profile.allergens} onChange={(allergens) => void patchState({ profile: { ...profile, allergens } })} />
+    </div>
   );
 }
 
@@ -353,10 +372,10 @@ function SupplementEditor() {
 function Rehab() {
   const { state } = useApp();
   const [protocol, edit] = useProtocol();
+  const sore = soreOf(state);
   return (
-    <Collapsible info="rehab" title="Protect sore joints" summary={state.rehabLower || state.rehabUpper ? 'On' : 'Off'}>
-      <Toggle label={AREAS.lower.title} hint={AREAS.lower.how} checked={state.rehabLower} onChange={(v) => patchState({ rehabLower: v })} />
-      <Toggle label={AREAS.upper.title} hint={AREAS.upper.how} checked={state.rehabUpper} onChange={(v) => patchState({ rehabUpper: v })} />
+    <Collapsible info="rehab" title="Protect sore joints" summary={sore.length ? sore.map(jointLabel).join(', ') : 'None'}>
+      <JointPicker value={sore} onToggle={(j) => void patchState(sorePatch(sore.includes(j) ? sore.filter((x) => x !== j) : [...sore, j]))} />
       <Text label="Lower-body conditioning swap" value={protocol.rehab.lowerActivity} onCommit={(v) => edit((p) => { p.rehab.lowerActivity = v; })} />
       <Text label="Upper-body conditioning swap" value={protocol.rehab.upperActivity} onCommit={(v) => edit((p) => { p.rehab.upperActivity = v; })} />
       <p className="text-sm text-muted">Recovery reminders: {protocol.rehab.reminders.join(' · ')}</p>
@@ -485,7 +504,7 @@ function Advanced() {
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" disabled={draft == null} onClick={save}>Save JSON</Button>
         <ConfirmButton label="Reset section" message={`Restore the original ${key} data?`} onConfirm={() => { void saveConfig(key, seedConfig()[key]); setDraft(null); }} />
-        <ConfirmButton label="Erase all data" message="Deletes every log, scan, lab panel and setting on this device, then restores the original seed data. Export a backup first." onConfirm={() => { void db.delete().then(() => location.reload()); }} />
+        <ConfirmButton label="Erase all data" message="Deletes every log, scan, lab panel and setting on this device, then restores the original seed data. Export a backup first." onConfirm={() => void eraseAll()} />
       </div>
     </Collapsible>
   );

@@ -1,0 +1,125 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useApp } from '../data';
+import { db } from '../db';
+import { fmtDate } from '../engine/dates';
+import { getKey } from '../lib/aiSettings';
+import { base64, toJpeg } from '../lib/image';
+import { Sheet } from './Info';
+import Icon from './Icons';
+import { Button, Card, Field, Modal } from './ui';
+import type { Photo } from '../types';
+
+function Picture({ photo, label, className = '' }: { photo: Photo; label: string; className?: string }) {
+  const url = useMemo(() => URL.createObjectURL(photo.image), [photo.image]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return <img src={url} alt={label} className={`w-full rounded-xl bg-raised object-cover ${className}`} />;
+}
+
+const PROMPT = (from: string, to: string, goal: string) => `These are two progress photos of the same adult, from their own private fitness diary. The first was taken on ${from} and the second on ${to}. Their goal is: ${goal}. Compare them and reply in British English, in plain text, under 150 words.
+Say first what looks different for the better, being specific and honest: posture, definition, shape, how they carry themselves. If you cannot see a difference, say so kindly. Note anything about lighting, pose or distance that could explain what you see. End with one practical, encouraging next step linked to their goal.
+Do not estimate body fat, weight or health, do not judge attractiveness, and do not suggest eating less than usual. If the photos are not of a person, or the person may be under 18, say you cannot comment.`;
+
+/** Feedback is opt-in every time, and never offered where comments on a body could do harm. */
+function Feedback({ before, after }: { before: Photo; after: Photo }) {
+  const { state } = useApp();
+  const p = state.profile;
+  const [ask, setAsk] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (p && (p.age < 18 || p.health.includes('eating'))) return <p className="text-xs text-muted">AI comments on photos are switched off, based on your answers during setup.</p>;
+  if (!getKey()) return <p className="text-xs text-muted">For optional AI feedback, add your own API key under Plan, in "Photo estimates".</p>;
+  const run = async () => {
+    setAsk(false);
+    setBusy(true);
+    setText('');
+    try {
+      const { askClaude } = await import('../lib/claude');
+      const image = async (x: Photo) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: await base64(x.image) } });
+      setText(await askClaude([await image(before), await image(after), { type: 'text', text: PROMPT(before.date, after.date, p?.goal ?? 'general fitness') }]));
+    } catch (e) {
+      setText((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <Button variant="primary" className="w-full" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'Looking…' : 'Ask for AI feedback'}</Button>
+      {text && <p role="status" className="rounded-xl bg-raised p-3 text-sm whitespace-pre-line">{text}</p>}
+      {ask && (
+        <Modal title="Send these two photos?" actions={<><Button onClick={() => setAsk(false)}>Not now</Button><Button variant="primary" onClick={run}>Send</Button></>}>
+          <p>The two photos you picked will leave this device and go to Anthropic, using your API key, to be commented on. Your name is not sent.</p>
+          <p className="text-muted">The comment is not saved.</p>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Compare({ photos, onClose }: { photos: Photo[]; onClose: () => void }) {
+  const [a, setA] = useState(photos[0].id);
+  const [b, setB] = useState(photos[photos.length - 1].id);
+  const before = photos.find((p) => p.id === a) ?? photos[0];
+  const after = photos.find((p) => p.id === b) ?? photos[photos.length - 1];
+  const options = photos.map((p, i) => <option key={p.id} value={p.id}>{fmtDate(p.date, { day: 'numeric', month: 'short', year: 'numeric' })}{i === 0 ? ' (baseline)' : ''}</option>);
+  return (
+    <Sheet title="Compare photos" onClose={onClose}>
+      <div className="grid grid-cols-2 gap-2">
+        {([['Before', before, a, setA], ['After', after, b, setB]] as const).map(([label, photo, value, set]) => (
+          <div key={label} className="space-y-2">
+            <Field label={label}><select value={value} onChange={(e) => set(e.target.value)}>{options}</select></Field>
+            <Picture photo={photo} label={`${label}: ${fmtDate(photo.date)}`} className="aspect-[3/4]" />
+          </div>
+        ))}
+      </div>
+      {before.id === after.id ? <p className="text-muted">Pick two different photos to compare.</p> : <Feedback key={`${a}${b}`} before={before} after={after} />}
+    </Sheet>
+  );
+}
+
+export default function Photos({ date }: { date: string }) {
+  const photos = useLiveQuery(() => db.photos.orderBy('date').toArray(), []) ?? [];
+  const picker = useRef<HTMLInputElement>(null);
+  const [comparing, setComparing] = useState(false);
+  const [viewing, setViewing] = useState<Photo | null>(null);
+  const [removing, setRemoving] = useState<Photo | null>(null);
+  const [error, setError] = useState('');
+  const add = async (file: File) => {
+    setError('');
+    try {
+      await db.photos.add({ id: crypto.randomUUID(), date, image: await toJpeg(file) });
+    } catch (e) {
+      setError(`Not saved: ${(e as Error).message}`);
+    }
+  };
+  return (
+    <Card title="Progress photos" info="photos">
+      <Button variant="primary" className="flex w-full items-center justify-center gap-2" onClick={() => picker.current!.click()}><Icon name="camera" className="h-5 w-5" />Add a photo</Button>
+      <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void add(f); }} />
+      {error && <p role="alert" className="mt-2 text-sm text-critical">■ {error}</p>}
+      {!photos.length ? <p className="mt-3 text-sm text-muted">Your first photo becomes your baseline. Take it in good light, and use the same spot each time.</p> : (
+        <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {photos.map((p, i) => (
+            <li key={p.id} className="w-24 flex-none">
+              <button type="button" className="block w-full" onClick={() => setViewing(p)}><Picture photo={p} label={`Photo from ${fmtDate(p.date)}`} className="aspect-[3/4]" /></button>
+              <p className="mt-1 text-center text-xs text-muted">{i === 0 ? 'Baseline' : fmtDate(p.date, { day: 'numeric', month: 'short' })}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {photos.length > 1 && <Button className="mt-2 w-full" onClick={() => setComparing(true)}>Compare two photos</Button>}
+      {comparing && photos.length > 1 && <Compare photos={photos} onClose={() => setComparing(false)} />}
+      {viewing && (
+        <Sheet title={fmtDate(viewing.date, { day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setViewing(null)} actions={<Button onClick={() => setRemoving(viewing)}>Delete this photo</Button>}>
+          <Picture photo={viewing} label={`Photo from ${fmtDate(viewing.date)}`} />
+        </Sheet>
+      )}
+      {removing && (
+        <Modal title="Delete this photo?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => { void db.photos.delete(removing.id); setRemoving(null); setViewing(null); }}>Delete</Button></>}>
+          <p>It cannot be brought back: photos are not part of the backup file.</p>
+        </Modal>
+      )}
+    </Card>
+  );
+}

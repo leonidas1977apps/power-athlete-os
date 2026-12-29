@@ -48,6 +48,10 @@ export interface AppState {
   programmeStart: string;
   rehabLower: boolean;
   rehabUpper: boolean;
+  /** Sore joints. Undefined on installs that only had the lower and upper switches. */
+  sore?: string[];
+  injuries?: Injury[];
+  events?: PlannedEvent[];
   dietBreaks: DietBreakEvent[];
   triggered: string[];
   extraDeloadWeeks: string[]; // Monday dates of manually added deload weeks
@@ -130,3 +134,9 @@ export interface Scan {
 
 export interface LabMarker { name: string; value: number; unit: string; status?: string; min?: number; max?: number; manualMarkers?: number[]; rangeLabel?: string }
 export interface LabPanel { id: string; lab: string; date: string; dateLabel?: string; markers: LabMarker[] }
+
+/** A progress photo. Kept in the local database only, and left out of backups. */
+export interface Photo { id: string; date: string; image: Blob }
+
+export interface Injury { id: string; area: string; severity: 'niggle' | 'strain' | 'tear'; start: string; end?: string; notes?: string }
+export interface PlannedEvent { id: string; date: string; name: string; size: 'small' | 'medium' | 'big' }

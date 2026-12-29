@@ -3,8 +3,10 @@ import { dietPhase, mesoInfo, type DietPhase, type Meso } from './calendar';
 import { addDays, diffDays, localDate } from './dates';
 import type { Level } from './readiness';
 import { guard } from './targets';
+import { adapt, soreOf } from './joints';
+import { activeInjuries, injuryJoints, injurySide, muscleRest } from './journal';
 
-export interface PlannedExercise extends Exercise { swappedFor?: string; plannedSets: number }
+export interface PlannedExercise extends Exercise { swappedFor?: string; caution?: string; plannedSets: number }
 export interface DayPlan {
   date: string;
   meso: Meso;
@@ -104,23 +106,28 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
   let session = protocol.sessions[sessionKey] ?? protocol.sessions.rest;
   if (sessionKey === 'zone2' && level === 'red') session = { ...session, title: 'Active Recovery: Zone 2 walk + Sleep Rescue' };
 
-  const lowerHit = state.rehabLower && (session.kind === 'conditioning' || session.kind === 'aerobic');
-  const upperHit = state.rehabUpper && session.kind === 'conditioning';
+  // Logged injuries protect the same way as a sore joint, and drop away once marked healed.
+  const injured = activeInjuries(state.injuries, date);
+  const lower = state.rehabLower || injured.some((i) => injurySide(i) === 'lower');
+  const upper = state.rehabUpper || injured.some((i) => injurySide(i) === 'upper');
+  const lowerHit = lower && (session.kind === 'conditioning' || session.kind === 'aerobic');
+  const upperHit = upper && session.kind === 'conditioning';
   if (lowerHit || upperHit) {
     session = { ...session, title: `${session.title} → swapped`, summary: lowerHit ? protocol.rehab.lowerActivity : protocol.rehab.upperActivity };
     if (intensity === 'H') intensity = 'M';
   }
 
   const sets = meso.isDeload ? deloadSets(session.exercises, protocol.mesocycle.deloadSetCutPct) : session.exercises.map((e) => e.sets);
+  const sore = [...new Set([...soreOf(state), ...injuryJoints(injured)])];
   const exercises = session.exercises.map((e, i): PlannedExercise => {
-    const swap = (state.rehabLower && e.region === 'lower') || (state.rehabUpper && e.region === 'upper');
-    return { ...e, plannedSets: sets[i], swappedFor: swap ? e.sub : undefined };
+    const rest = muscleRest(e.name, injured);
+    return { ...e, plannedSets: rest ? 0 : sets[i], ...(rest ? { caution: rest } : adapt(e, sore)) };
   });
   if (session.kind === 'lift') {
     notes.push(`Working effort: RIR ${rir ?? (meso.isDeload ? '3 or more' : '1 to 2')}.`);
     if (meso.isDeload) notes.push(`Deload: working sets cut by about ${protocol.mesocycle.deloadSetCutPct}%.`);
   }
-  if (state.rehabLower || state.rehabUpper) notes.push(`Protect mode is on. Recovery: ${protocol.rehab.reminders.join('; ')}.`);
+  if (lower || upper) notes.push(`Protect mode is on. Recovery: ${protocol.rehab.reminders.join('; ')}.`);
 
   const mode: DayMode = nutrition === 'fast' ? 'fast' : nutrition === 'refeed' ? 'refeed' : meso.isDeload ? 'deload' : nutrition === 'omad' ? 'omad' : 'fed';
   const trainingDay = session.kind !== 'rest' && level !== 'red';

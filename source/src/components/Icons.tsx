@@ -1,0 +1,23 @@
+const PATHS = {
+  camera: 'M4 8.5A1.5 1.5 0 0 1 5.500 7h2l1.6-2.2h5.800L16.500 7h2A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500zM12 16a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',
+  barcode: 'M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3M7 8v8M10 8v8M13 8v8M17 8v8',
+  pen: 'M4 20l1-4.500L15.500 5a2.100 2.100 0 0 1 3 3L8 18.500zM13.500 7l3 3M12 20c2-2 3.500 1.500 5.500 0s2-.500 3-.500',
+  plus: 'M12 5v14M5 12h14',
+  trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
+  food: 'M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v6M17 3c-2 1.500-3 4-3 8h3v10',
+  weight: 'M5 6h14v14H5zM8.500 10a5 5 0 0 1 7 0l-2 2.500h-3z',
+  training: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16.500 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12',
+  muted: 'M4 9h4l5-4v14l-5-4H4zM17 9.500l5 5M22 9.500l-5 5',
+  chevron: 'M6 9l6 6 6-6',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export default function Icon({ name, className = 'h-6 w-6' }: { name: IconName; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={`flex-none ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

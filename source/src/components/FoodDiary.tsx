@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useApp } from '../data';
 import { saveDaily } from '../db';
 import { Sheet } from './Info';
 import Scanner from './Scanner';
-import { Meter } from './GoalMeter';
-import { Banner, Button, Card, NumberInput, Field, num, str } from './ui';
+import { Meter, useGoal } from './GoalMeter';
+import Icon, { type IconName } from './Icons';
+import { Banner, Button, Card, Modal, NumberInput, Field, num, str } from './ui';
 import { MACROS, flagFoods, scale, totals, type Draft } from '../engine/food';
+import { fmtDate } from '../engine/dates';
+import { allergenHits } from '../engine/allergens';
 import { lookupBarcode } from '../lib/openFoodFacts';
 import { getKey } from '../lib/aiSettings';
 import type { FoodEntry } from '../types';
@@ -73,7 +76,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
               {MACROS.slice(4).map((k) => <NumberInput key={k} label={LABELS[k]} value={r[k]} onChange={(v) => update(i, { [k]: v, per100: undefined })} />)}
             </div>
           </details>
-          {r.allergens?.filter((a) => avoid.includes(a)).map((a) => <Banner key={a} tone="critical" title={`Lists ${a.replace('-', ' ')}, which you asked us to watch`} />)}
+          {allergenHits(avoid, r).map((h) => <Banner key={h.label} tone={h.declared ? 'critical' : 'warn'} title={`${h.declared ? 'Lists' : 'Mentions'} ${h.label.toLowerCase()}, which you asked us to watch`} />)}
           {r.kcalLow != null && r.kcalHigh != null && <p className="text-xs text-muted">First guess: somewhere from {Math.round(r.kcalLow)} to {Math.round(r.kcalHigh)} kcal.</p>}
           {source === 'barcode' && (r.ingredients
             ? <p className="text-xs text-muted">Ingredients: {r.ingredients}</p>
@@ -86,10 +89,17 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
   );
 }
 
-export default function FoodDiary({ date }: { date: string }) {
+const Way = ({ icon, label, onClick, disabled }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean }) => (
+  <button type="button" onClick={onClick} disabled={disabled} className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-raised text-sm font-bold active:border-volt disabled:opacity-40">
+    <Icon name={icon} className="h-8 w-8 text-volt" />
+    {label}
+  </button>
+);
+
+/** The three ways in. Used on the Log screen and by the Log button that follows you everywhere. */
+export function FoodAdd({ date }: { date: string }) {
   const { daily } = useApp();
   const entries = daily.find((d) => d.date === date)?.foods ?? [];
-  const sum = totals(entries);
   // The last few different foods, newest first, so a regular meal is two taps.
   const recent = [...new Map(daily.flatMap((d) => d.foods ?? []).map((e) => [e.name.toLowerCase(), e])).values()].slice(-6).reverse();
   const again = (e: FoodEntry) => {
@@ -100,10 +110,11 @@ export default function FoodDiary({ date }: { date: string }) {
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [added, setAdded] = useState('');
   const [review, setReview] = useState<{ source: FoodEntry['source']; drafts: Draft[] } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const request = useRef(0);
-
+  const clear = () => { setMessage(''); setAdded(''); };
   const lookUp = async (code: string) => {
     const mine = ++request.current;
     setBusy(true);
@@ -124,11 +135,10 @@ export default function FoodDiary({ date }: { date: string }) {
   };
 
   const photo = () => {
+    clear();
     if (!getKey()) return setMessage('Photo estimates need your own API key. Add it under Plan, in "Photo estimates".');
-    setMessage('');
     picker.current!.click();
   };
-
   const estimate = async (file: File) => {
     setBusy(true);
     setMessage('');
@@ -142,14 +152,17 @@ export default function FoodDiary({ date }: { date: string }) {
     }
   };
 
-  const save = (next: FoodEntry[]) => saveDaily(date, { foods: next.length ? next : undefined }).catch((e: Error) => setMessage(`Not saved: ${e.message}`));
+  const save = (next: FoodEntry[]) => saveDaily(date, { foods: next }).then(
+    () => setAdded(`Added to ${fmtDate(date)}.`),
+    (e: Error) => setMessage(`Not saved: ${e.message}`),
+  );
 
   return (
-    <Card title="Food diary" info="foodDiary">
+    <Card title="Food Entry" info="foodDiary">
       <div className="grid grid-cols-3 gap-2">
-        <Button variant="primary" onClick={() => { setMessage(''); setBusy(false); setScanning(true); }}>Barcode</Button>
-        <Button onClick={photo} disabled={busy}>Photo</Button>
-        <Button onClick={() => { setMessage(''); setReview({ source: 'manual', drafts: [{ name: '' }] }); }}>By hand</Button>
+        <Way icon="camera" label="Camera" onClick={photo} disabled={busy} />
+        <Way icon="barcode" label="Barcode" onClick={() => { clear(); setBusy(false); setScanning(true); }} />
+        <Way icon="pen" label="By hand" onClick={() => { clear(); setReview({ source: 'manual', drafts: [{ name: '' }] }); }} />
       </div>
       {recent.length > 0 && (
         <div className="mt-3">
@@ -161,25 +174,73 @@ export default function FoodDiary({ date }: { date: string }) {
       )}
       <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void estimate(f); }} />
       {!scanning && <p role="status" className="mt-2 text-sm font-semibold text-warn empty:hidden">{busy ? 'Estimating from your photo…' : message}</p>}
-      {!scanning && !review && <div className="mt-3 empty:hidden"><Meter date={date} entries={entries} /></div>}
-      {entries.length === 0 ? <p className="mt-3 text-sm text-muted">Nothing logged yet.</p> : (
-        <>
-          <ul className="mt-3 divide-y divide-line">
+      {added && <p role="status" className="mt-2 text-sm font-semibold text-volt">✓ {added}</p>}
+      {scanning && <Scanner busy={busy} message={message} onCode={lookUp} onClose={() => { request.current++; setScanning(false); setMessage(''); }} />}
+      {review && <Review date={date} entries={entries} source={review.source} drafts={review.drafts} onClose={() => setReview(null)} onSave={(more) => { setReview(null); void save([...entries, ...more]); }} />}
+    </Card>
+  );
+}
+
+/** Folded away by default, so a long day of eating never pushes the controls out of reach. */
+export function LoggedFood({ date }: { date: string }) {
+  const { daily, today } = useApp();
+  const entries = daily.find((d) => d.date === date)?.foods ?? [];
+  const sum = totals(entries);
+  const [open, setOpen] = useState(false);
+  const [removing, setRemoving] = useState<FoodEntry | null>(null);
+  const [error, setError] = useState('');
+  const id = useId();
+  const remove = () => {
+    const next = entries.filter((x) => x.id !== removing!.id);
+    setRemoving(null);
+    saveDaily(date, { foods: next.length ? next : undefined }).catch((e: Error) => setError(`Not removed: ${e.message}`));
+  };
+  return (
+    <section className="card rounded-3xl border border-line bg-surface">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-3xl p-5 text-left">
+        <span>
+          <span className="block text-sm font-bold tracking-wide uppercase">{date === today ? "Today's logged food" : 'Logged food'}</span>
+          <span className="block text-xs text-muted tabular-nums">{entries.length ? `${entries.length} item${entries.length === 1 ? '' : 's'} · ${sum.kcal.toLocaleString('en-GB')} kcal` : 'Nothing logged yet'}</span>
+        </span>
+        <Icon name="chevron" className={`h-5 w-5 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div id={id} className="border-t border-line px-5 pt-1 pb-4">
+          {!entries.length && <p className="py-3 text-sm text-muted">Add something with Food Entry and it will be listed here.</p>}
+          <ul className="divide-y divide-line">
             {entries.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                 <span className="min-w-0">
                   <span className="font-semibold">{e.name}</span>
                   <span className="block text-xs text-muted">{[e.grams != null && `${e.grams} g`, e.kcal != null && `${Math.round(e.kcal)} kcal`, e.protein != null && `${Math.round(e.protein)} g protein`, e.source === 'photo' && 'estimated'].filter(Boolean).join(' · ')}</span>
                 </span>
-                <button type="button" aria-label={`Remove ${e.name}`} className="h-11 w-11 flex-none text-muted" onClick={() => save(entries.filter((x) => x.id !== e.id))}>✕</button>
+                <button type="button" aria-label={`Remove ${e.name}`} className="flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={() => { setError(''); setRemoving(e); }}><Icon name="trash" className="h-5 w-5" /></button>
               </li>
             ))}
           </ul>
-          <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{sum.kcal} kcal · protein {sum.protein} g · carbs {sum.carbs} g · fat {sum.fat} g</p>
-        </>
+          {entries.length > 0 && <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{sum.kcal} kcal · protein {sum.protein} g · carbs {sum.carbs} g · fat {sum.fat} g</p>}
+          {error && <p role="alert" className="mt-2 text-sm text-critical">■ {error}</p>}
+        </div>
       )}
-      {scanning && <Scanner busy={busy} message={message} onCode={lookUp} onClose={() => { request.current++; setScanning(false); setMessage(''); }} />}
-      {review && <Review date={date} entries={entries} source={review.source} drafts={review.drafts} onClose={() => setReview(null)} onSave={(added) => { setReview(null); void save([...entries, ...added]); }} />}
-    </Card>
+      {removing && (
+        <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={remove}>Remove</Button></>}>
+          <p><strong>{removing.name}</strong>{removing.kcal != null && ` (${Math.round(removing.kcal)} kcal)`} will be taken off your record for {fmtDate(date)}.</p>
+          <p className="text-muted">You can always add it again later.</p>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+export default function FoodDiary({ date }: { date: string }) {
+  const { daily } = useApp();
+  const entries = daily.find((d) => d.date === date)?.foods ?? [];
+  const goal = useGoal(date);
+  return (
+    <>
+      <FoodAdd date={date} />
+      <LoggedFood date={date} />
+      {goal && <Card title="Against your target" info="dailyGoal"><Meter date={date} entries={entries} /></Card>}
+    </>
   );
 }

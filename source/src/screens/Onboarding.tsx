@@ -2,8 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { patchState } from '../db';
 import { parseBackup, restoreBackup } from '../backup';
+import { AllergyPicker, JointPicker } from '../components/Pickers';
+import { soreOf } from '../engine/joints';
+import Guide, { GUIDES, GuideSays, type Pose } from '../components/art/Guide';
+import { fanfare } from '../lib/jingle';
+import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
-import { Banner, Button, Chip, Field, NumberInput, Segmented, Toggle, num, str } from '../components/ui';
+import { Banner, Button, Field, NumberInput, Segmented, Toggle, num, str } from '../components/ui';
 import { DAY_JOB, GOALS, PACES, bmi, guard, minHealthyKg, targets, type Goal } from '../engine/targets';
 import type { Profile } from '../types';
 
@@ -15,8 +20,6 @@ const HEALTH = [
   ['diabetes', 'Diabetes, or medicine for blood sugar'],
   ['condition', 'A heart, kidney or other condition that affects diet'],
 ] as const;
-
-const ALLERGENS = [['milk', 'Milk'], ['eggs', 'Eggs'], ['gluten', 'Gluten'], ['nuts', 'Tree nuts'], ['peanuts', 'Peanuts'], ['fish', 'Fish'], ['crustaceans', 'Shellfish'], ['soybeans', 'Soya'], ['sesame-seeds', 'Sesame']] as const;
 
 const Choice = ({ on, title, hint, onClick }: { on: boolean; title: string; hint: string; onClick: () => void }) => (
   <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`block w-full rounded-2xl border p-3 text-left ${on ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
@@ -56,10 +59,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [metric, setMetric] = useState(true);
   const [d, setD] = useState<Partial<Profile>>(() => old ?? { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' });
   const [age, setAge] = useState(str(old?.age));
-  const [sore, setSore] = useState({ lower: state.rehabLower, upper: state.rehabUpper });
+  const [sore, setSore] = useState(() => soreOf(state));
   // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
   const [schedule, setSchedule] = useState(!old && state.extras === false && !daily.length && !scans.length);
   const [error, setError] = useState('');
+  const [who, setWho] = useState<GuideName>(prefs.guide);
   const set = (patch: Partial<Profile>) => { setD((x) => ({ ...x, ...patch })); setError(''); };
   const id = STEPS[step];
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
@@ -89,11 +93,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     return '';
   };
   const next = () => { const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
-  const skip = () => { void patchState({ profile: state.profile ?? null }); onDone(); };
+  const skip = () => { if (!old) prefs.setTourDue(true); void patchState({ profile: state.profile ?? null }); onDone(); };
   const finish = async () => {
     if (!profile) return;
     try {
+      if (!old) prefs.setTourDue(true);
       await applyProfile(profile, { sore, schedule });
+      fanfare();
       onDone();
     } catch (e) {
       setError(`Not saved: ${(e as Error).message}`);
@@ -107,7 +113,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       setError((e as Error).message);
     }
   };
-  const toggle = (key: 'health' | 'allergens', v: string) => set({ [key]: d[key]!.includes(v) ? d[key]!.filter((x) => x !== v) : [...d[key]!, v] });
+  const toggle = (key: 'health', v: string) => set({ [key]: d[key]!.includes(v) ? d[key]!.filter((x) => x !== v) : [...d[key]!, v] });
 
   const heading = (title: string, why: ReactNode) => (
     <header>
@@ -116,6 +122,18 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     </header>
   );
   const t = profile ? targets(profile) : null;
+
+  const name = d.name?.trim();
+  // What the guide says on each screen, reacting to the answers as they arrive.
+  const says: Record<Exclude<(typeof STEPS)[number], 'welcome'>, [Pose, string]> = {
+    about: ['point', `Lovely to meet you${name ? `, ${name}` : ''}. First, a little about you. No judgement here, just numbers for the maths.`],
+    health: ['care', d.health!.length ? 'Thank you for trusting me with that. I will be careful with what I suggest.' : 'This one matters. Your safety comes before any goal.'],
+    goal: ['cheer', d.goal ? `"${GOALS[d.goal].label}". I like it. Let's make it realistic, so it sticks.` : 'Now the exciting part. What would make you proud?'],
+    activity: ['point', sore.length ? 'Sorry something is sore. We will work around it, not through it.' : 'Every bit of movement counts, including the walk to the kettle.'],
+    eating: ['rest', 'There is no perfect way to eat. The best one is the one you can live with.'],
+    routine: ['care', 'Nearly there. Sleep is where the progress really happens.'],
+    plan: ['cheer', `You did it${name ? `, ${name}` : ''}! Here is your starting point. We will adjust it together.`],
+  };
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
@@ -128,9 +146,21 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       )}
 
       <div className="flex-1 space-y-4">
+        {id !== 'welcome' && <GuideSays key={id} who={who} pose={says[id][0]}>{says[id][1]}</GuideSays>}
         {id === 'welcome' && (
           <>
             {heading(old ? 'Update your plan' : 'Let\'s build your plan', 'About two minutes. Your answers set your daily calories and nutrients, and you can change them at any time.')}
+            <div>
+              <p className="mb-2 text-sm font-bold">Who would you like alongside you?</p>
+              <div role="radiogroup" aria-label="Your guide" className="grid grid-cols-2 gap-2">
+                {(Object.keys(GUIDES) as GuideName[]).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={who === k} onClick={() => { setWho(k); prefs.setGuide(k); }} className={`flex flex-col items-center rounded-2xl border p-2 ${who === k ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
+                    <Guide who={k} pose={who === k ? 'wave' : 'rest'} className="h-28 w-[5.25rem]" />
+                    <span className="text-sm font-bold">{GUIDES[k].name}{who === k && ' ✓'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <ul className="space-y-2 text-sm">
               <li>✓ Everything stays on this device. No account.</li>
               <li>✓ We only ask what changes your plan.</li>
@@ -199,11 +229,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <Segmented label="Minutes per session" options={[20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} value={d.minutes} onChange={(minutes) => set({ minutes })} />
             <p className="text-xs font-semibold text-muted">Training experience</p>
             <Segmented label="Experience" options={[{ value: 'new', label: 'New' }, { value: 'regular', label: 'Regular' }, { value: 'experienced', label: 'Years' }]} value={d.experience} onChange={(experience) => set({ experience })} />
-            <p className="text-xs font-semibold text-muted">Anything sore? We will suggest kinder exercises.</p>
-            <div className="flex flex-wrap gap-2">
-              <Chip on={sore.lower} onClick={() => setSore((s) => ({ ...s, lower: !s.lower }))}>Achilles or knee</Chip>
-              <Chip on={sore.upper} onClick={() => setSore((s) => ({ ...s, upper: !s.upper }))}>Shoulder or elbow</Chip>
-            </div>
+            <p className="text-xs font-semibold text-muted">Anything sore? Tap all that apply and we will suggest kinder exercises.</p>
+            <JointPicker value={sore} onToggle={(j) => setSore((all) => (all.includes(j) ? all.filter((x) => x !== j) : [...all, j]))} />
           </>
         )}
 
@@ -221,7 +248,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               )}
             </div>
             <p className="text-xs font-semibold text-muted">Any allergies or intolerances? We will warn you when a scanned product lists them.</p>
-            <div className="flex flex-wrap gap-2">{ALLERGENS.map(([key, label]) => <Chip key={key} on={d.allergens!.includes(key)} onClick={() => toggle('allergens', key)}>{label}</Chip>)}</div>
+            <AllergyPicker value={d.allergens!} onChange={(allergens) => set({ allergens })} />
           </>
         )}
 

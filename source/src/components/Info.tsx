@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../data';
 import { help, type Help, type HelpKey } from '../help';
 import { Button } from './ui';
+
+// Only the topmost sheet answers Escape, since one sheet can open another.
+const stack: object[] = [];
 
 /** A bottom sheet that closes on its button, the backdrop or Escape. */
 export function Sheet({ title, children, actions, onClose }: { title: string; children: ReactNode; actions?: ReactNode; onClose: () => void }) {
@@ -11,14 +15,18 @@ export function Sheet({ title, children, actions, onClose }: { title: string; ch
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     close.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onCloseRef.current();
+    const me = {};
+    stack.push(me);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && stack.at(-1) === me && onCloseRef.current();
     addEventListener('keydown', key);
     return () => {
+      stack.splice(stack.indexOf(me), 1);
       removeEventListener('keydown', key);
       opener?.focus();
     };
   }, []);
-  return (
+  // Rendered on the body, so a sheet opened from the header still sits above the bottom bar.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[80dvh] w-full max-w-md flex-col rounded-2xl border border-line bg-surface text-left tracking-normal normal-case">
         <div className="flex items-start justify-between gap-3 p-4 pb-2">
@@ -28,7 +36,8 @@ export function Sheet({ title, children, actions, onClose }: { title: string; ch
         <div className="space-y-3 overflow-y-auto px-4 pb-4 text-sm font-normal">{children}</div>
         {actions && <div className="flex justify-end gap-2 border-t border-line p-3">{actions}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

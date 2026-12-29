@@ -4,6 +4,11 @@ import Onboarding from './screens/Onboarding';
 import { saveConfig, seedConfig } from './db';
 import { exportJson } from './backup';
 import { Button } from './components/ui';
+import QuickLog from './components/QuickLog';
+import Tour from './components/Tour';
+import Intro from './screens/Intro';
+import { prefs } from './lib/prefs';
+import ToolsButton from './components/Tools';
 import UpdateBanner from './components/UpdateBanner';
 import Today from './screens/Today';
 import Log from './screens/Log';
@@ -19,13 +24,27 @@ const TABS = [
   { id: 'plan', label: 'Plan', screen: Settings, icon: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4' },
 ];
 
-const tabFromHash = () => (location.hash === '#setup' || TABS.some((t) => t.id === location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+const tabFromHash = () => (['#setup', '#intro'].includes(location.hash) || TABS.some((t) => t.id === location.hash.slice(1)) ? location.hash.slice(1) : 'today');
 
-/** Onboarding comes first, until it has been completed or skipped. */
-function Gate({ setup, children }: { setup: boolean; children: ReactNode }) {
+/** A first visit sees the intro, then setup, until setup has been completed or skipped. */
+function Gate({ tab, children }: { tab: string; children: ReactNode }) {
   const { state } = useApp();
-  if (setup || state.profile === undefined) return <Onboarding onDone={() => { location.hash = '#today'; window.scrollTo(0, 0); }} />;
-  return children;
+  const [introDue, setIntroDue] = useState(() => !prefs.introSeen());
+  const [touring, setTouring] = useState(false);
+  const first = state.profile === undefined;
+  const home = () => { location.hash = '#today'; window.scrollTo(0, 0); };
+  const ready = !first && tab === 'today';
+
+  useEffect(() => { if (ready && prefs.tourDue()) setTouring(true); }, [ready]);
+
+  if (tab === 'intro' || (first && introDue)) return <Intro onDone={() => { prefs.setIntroSeen(); setIntroDue(false); if (tab === 'intro') home(); }} />;
+  if (tab === 'setup' || first) return <Onboarding onDone={home} />;
+  return (
+    <>
+      {children}
+      {touring && <Tour onDone={() => setTouring(false)} />}
+    </>
+  );
 }
 
 /** If edited settings ever break a screen, offer a way out that keeps the logs. */
@@ -62,8 +81,9 @@ export default function App() {
   return (
     <>
       <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
-        <Gate setup={tab === 'setup'}>
-        <main className="mx-auto max-w-xl space-y-4 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+        <Gate tab={tab}>
+        <TopBar />
+        <main className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+6rem)]">
           <Recovery key={tab}>
             <Screen />
           </Recovery>
@@ -76,13 +96,28 @@ export default function App() {
   );
 }
 
+/** Stays put while the page scrolls, so logging is always one tap away. */
+function TopBar() {
+  return (
+    <div data-topbar className="sticky top-0 z-40 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
+        <p className="text-sm font-black tracking-wide uppercase">Power Athlete OS</p>
+        <span className="flex items-center gap-2">
+          <ToolsButton />
+          <QuickLog />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function Nav({ tab }: { tab: string }) {
   return (
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
           {TABS.map((t) => (
             <li key={t.id} className="flex-1">
-              <a href={`#${t.id}`} aria-current={tab === t.id ? 'page' : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${tab === t.id ? 'text-volt' : 'text-muted'}`}>
+              <a href={`#${t.id}`} data-tour={`tab-${t.id}`} aria-current={tab === t.id ? 'page' : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${tab === t.id ? 'text-volt' : 'text-muted'}`}>
                 <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>
                 {t.label}
               </a>

@@ -3,6 +3,7 @@ import { useApp } from '../data';
 import { db } from '../db';
 import { Badge, Button, Card, Chip, Field, Modal, NumberInput, Segmented, num } from '../components/ui';
 import InfoButton from '../components/Info';
+import DocImport from '../components/DocImport';
 import { fmtDate } from '../engine/dates';
 import type { Food, LabMarker, LabPanel } from '../types';
 
@@ -15,6 +16,7 @@ export default function Biology() {
         <h1 className="text-2xl font-black">Biology</h1>
         <p className="text-sm text-muted">Food lookup, blood work and your reference notes.</p>
       </header>
+      <DocImport />
       <Segmented label="Biology section" options={[{ value: 'food' as const, label: 'Foods' }, ...(hasNotes ? [{ value: 'dna' as const, label: 'DNA' }] : []), { value: 'labs' as const, label: 'Labs' }]} value={view} onChange={setView} />
       {view === 'dna' ? <Dna /> : view === 'food' ? <Foods /> : <Labs />}
     </>

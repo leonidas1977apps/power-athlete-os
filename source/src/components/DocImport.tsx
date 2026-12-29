@@ -1,0 +1,102 @@
+import { useRef, useState } from 'react';
+import { useApp } from '../data';
+import { db, patchState, saveConfig } from '../db';
+import { addFoods, addGenes, watchList, type Found } from '../engine/docImport';
+import { fmtDate } from '../engine/dates';
+import { getKey } from '../lib/aiSettings';
+import { Sheet } from './Info';
+import { Button, Card, Field, Modal } from './ui';
+
+type Item = { id: string; label: string };
+const items = (f: Found): [string, Item[]][] => [
+  ['Test results', f.markers.map((m, i) => ({ id: `m${i}`, label: `${m.name}: ${m.value} ${m.unit}` }))],
+  ['Foods', f.foods.map((x, i) => ({ id: `f${i}`, label: `${x.name}: ${x.level}${x.value == null ? '' : ` (${x.value})`}` })).filter((_, i) => f.foods[i].level !== 'fine' || f.foods[i].value != null)],
+  ['Genetic notes', f.genes.map((g, i) => ({ id: `g${i}`, label: `${g.title}: ${g.result}` }))],
+];
+
+/** Nothing is filed until it has been looked over and ticked here. */
+function Review({ found, onClose, onSaved }: { found: Found; onClose: () => void; onSaved: (message: string) => void }) {
+  const { today, foods, genetics, state } = useApp();
+  const groups = items(found).filter(([, list]) => list.length);
+  const [off, setOff] = useState<string[]>([]);
+  const [date, setDate] = useState(found.date ?? today);
+  const [lab, setLab] = useState(found.lab || 'Imported results');
+  const keep = <T,>(prefix: string, list: T[]) => list.filter((_, i) => !off.includes(`${prefix}${i}`));
+  const save = async () => {
+    try {
+      const markers = keep('m', found.markers);
+      const eaten = keep('f', found.foods);
+      const genes = keep('g', found.genes);
+      if (markers.length) await db.labs.add({ id: crypto.randomUUID(), lab: lab.trim() || 'Imported results', date, markers });
+      await saveConfig('foods', addFoods(foods, eaten, date));
+      await saveConfig('genetics', addGenes(genetics, genes, date));
+      if (state.profile) await patchState({ profile: { ...state.profile, allergens: watchList(state.profile, eaten) } });
+      onSaved('Saved. You will find it under Labs, Foods or DNA.');
+    } catch (e) {
+      onSaved(`Not saved: ${(e as Error).message}`);
+    }
+  };
+  return (
+    <Sheet title="Check what was read" onClose={onClose} actions={<><Button onClick={onClose}>Discard</Button><Button variant="primary" disabled={!groups.length} onClick={save}>Save ticked</Button></>}>
+      {!groups.length ? <p>Nothing usable was found in that document.</p> : <p className="text-muted">Compare these with the original. Reading documents can go wrong, so untick anything that is not right.</p>}
+      {found.markers.length > 0 && (
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Lab"><input value={lab} onChange={(e) => setLab(e.target.value)} /></Field>
+          <Field label={found.date ? 'Sample date' : 'Sample date (not printed)'}><input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
+        </div>
+      )}
+      {groups.map(([title, list]) => (
+        <fieldset key={title}>
+          <legend className="font-bold text-volt">{title}</legend>
+          {list.map((x) => (
+            <label key={x.id} className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" checked={!off.includes(x.id)} onChange={() => setOff((o) => (o.includes(x.id) ? o.filter((y) => y !== x.id) : [...o, x.id]))} />
+              <span>{x.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+      {found.foods.some((f) => f.level === 'allergy' || f.level === 'intolerance') && !state.profile && <p className="text-warn">Finish setup first if you want allergies added to your watch list.</p>}
+      <p className="text-muted">Dated {fmtDate(date)}. These notes are for your reference and are not medical advice.</p>
+    </Sheet>
+  );
+}
+
+export default function DocImport() {
+  const picker = useRef<HTMLInputElement>(null);
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [found, setFound] = useState<Found | null>(null);
+  const start = () => {
+    setMessage('');
+    if (!getKey()) return setMessage('Reading documents needs your own Anthropic API key. Add it under Plan, in "Photo estimates".');
+    setConsent(true);
+  };
+  const read = async (file: File) => {
+    setBusy(true);
+    try {
+      const { readDocument } = await import('../lib/readDocument');
+      setFound(await readDocument(file));
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Add from a document" info="documents">
+      <p className="mb-3 text-sm text-muted">Blood results, allergy or sensitivity reports, DNA reports: a PDF, photo, screenshot or CSV.</p>
+      <Button variant="primary" className="w-full" disabled={busy} onClick={start}>{busy ? 'Reading your document…' : 'Choose a document'}</Button>
+      <input ref={picker} type="file" accept=".pdf,.csv,.txt,.tsv,application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
+      {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
+      {consent && (
+        <Modal title="This sends your document off the device" actions={<><Button onClick={() => setConsent(false)}>Not now</Button><Button variant="primary" onClick={() => { setConsent(false); picker.current!.click(); }}>I agree, choose file</Button></>}>
+          <p>The whole file goes to Anthropic, using your API key, to be read. Health and DNA information is sensitive, and you cannot take it back once sent.</p>
+          <p className="text-muted">Cover your name and date of birth first if you can. Only what you tick afterwards is saved, here on this device. The file itself is not kept.</p>
+        </Modal>
+      )}
+      {found && <Review found={found} onClose={() => setFound(null)} onSaved={(m) => { setFound(null); setMessage(m); }} />}
+    </Card>
+  );
+}

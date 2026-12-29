@@ -1,0 +1,63 @@
+// Checks what was read from a document and files it where the app keeps such things. Nothing is made up:
+// a value the document did not give stays empty.
+import type { FoodDb, Genetics, LabMarker, Profile } from '../types';
+import { ALLERGENS, CUSTOM } from './allergens';
+
+export interface Found {
+  lab: string;
+  date: string | null;
+  markers: LabMarker[];
+  foods: { name: string; value: number | null; level: 'allergy' | 'intolerance' | 'sensitivity' | 'fine' }[];
+  genes: { category: string; title: string; result: string; genes: string[]; rule: string }[];
+}
+
+const text = (x: unknown, max = 120) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
+const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+const list = (x: unknown) => (Array.isArray(x) ? (x as Record<string, unknown>[]) : []);
+
+export function parseFound(reply: string): Found {
+  const r = JSON.parse(reply) as Record<string, unknown>;
+  const date = text(r.sample_date);
+  return {
+    lab: text(r.lab_name),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
+    markers: list(r.markers).flatMap((m): LabMarker[] => {
+      const value = number(m.value);
+      return text(m.name) && value != null ? [JSON.parse(JSON.stringify({ name: text(m.name), value, unit: text(m.unit, 20), min: number(m.min), max: number(m.max) }))] : [];
+    }),
+    foods: list(r.foods).flatMap((f) => (text(f.name) ? [{ name: text(f.name, 60), value: number(f.value) ?? null, level: (['allergy', 'intolerance', 'sensitivity'].includes(f.level as string) ? f.level : 'fine') as Found['foods'][number]['level'] }] : [])),
+    genes: list(r.genes).flatMap((g) => (text(g.title) && text(g.result) ? [{ category: text(g.category, 40) || 'Imported', title: text(g.title), result: text(g.result), genes: list(g.genes).map((x) => text(x, 30)).filter(Boolean), rule: text(g.advice, 400) }] : [])),
+  };
+}
+
+/** Foods that carry a measured value go into the food guide. */
+export function addFoods(db: FoodDb, found: Found['foods'], date: string): FoodDb {
+  const measured = found.filter((f) => f.value != null);
+  if (!measured.length) return db;
+  const names = new Set(measured.map((f) => f.name.toLowerCase()));
+  return {
+    ...db,
+    date: db.date || date,
+    foods: [...db.foods.filter((f) => !names.has(f.name.toLowerCase())), ...measured.map((f) => ({ name: f.name, uml: f.value!, group: 'Imported' }))],
+  };
+}
+
+/** Allergies and intolerances go on the watch list that food entries are checked against. */
+export function watchList(profile: Profile, found: Found['foods']): string[] {
+  const keys = found.filter((f) => f.level === 'allergy' || f.level === 'intolerance').map((f) => {
+    const word = f.name.toLowerCase();
+    return ALLERGENS.find(([, label]) => label.toLowerCase() === word)?.[0] ?? CUSTOM + word;
+  });
+  return [...new Set([...profile.allergens, ...keys])];
+}
+
+export function addGenes(genetics: Genetics, found: Found['genes'], stamp: string): Genetics {
+  if (!found.length) return genetics;
+  const titles = new Set(found.map((g) => g.title.toLowerCase()));
+  return {
+    ...genetics,
+    source: genetics.source || 'Imported document,',
+    sample: genetics.sample || stamp,
+    traits: [...genetics.traits.filter((t) => !titles.has(t.title.toLowerCase())), ...found.map((g, i) => ({ id: `import-${stamp}-${i}`, ...g }))],
+  };
+}

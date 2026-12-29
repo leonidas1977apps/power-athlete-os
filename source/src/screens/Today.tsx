@@ -4,7 +4,9 @@ import { patchState, saveDaily } from '../db';
 import { Badge, Banner, Button, Card, Chip, Field, Modal, Toggle } from '../components/ui';
 import InfoButton from '../components/Info';
 import PhaseTracks from '../components/PhaseTracks';
-import { AREAS, RehabButtons, RehabSheet, type Area } from '../components/Rehab';
+import { activeInjuries, areaLabel } from '../engine/journal';
+import DailyCard from '../components/DailyCard';
+import { SorePicker } from '../components/Rehab';
 import { GoalCard, useGoal } from '../components/GoalMeter';
 import { caffeineLeft, guard } from '../engine/targets';
 import { dayPlan, fastStartWarnings, type DayPlan } from '../engine/plan';
@@ -30,7 +32,6 @@ export default function Today() {
   const plan = dayPlan(today, { state, protocol, today, level: ready.level });
   const fasting = plan.nutrition === 'fast' || !!state.activeFast;
   const symptoms = log?.symptoms ?? [];
-  const [sore, setSore] = useState<Area | null>(null);
   const distortion = [today, addDays(today, -1)].map((d) => hydrationDistortion(scans, d, app.athlete.hydration.alertBelowPct)).find(Boolean);
 
   return (
@@ -40,10 +41,12 @@ export default function Today() {
         <h1 className="text-3xl font-black tracking-tight">Today's Plan</h1>
       </header>
 
+      <DailyCard />
+      <Ahead />
       <PhaseTracks plan={plan} />
-      <ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} />
-      <GoalCard date={today} />
-      <TrainingCard plan={plan} />
+      <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
+      <div data-tour="food"><GoalCard date={today} /></div>
+      <div data-tour="training"><TrainingCard plan={plan} /></div>
       <ReadinessCard ready={ready} />
 
       {distortion && (
@@ -64,15 +67,9 @@ export default function Today() {
       )}
       {symptoms.includes('niggle') && !(state.rehabLower || state.rehabUpper) && (
         <Banner tone="warn" title="Niggle logged: respect it">
-          <p>Early pain signals count. Tap the sore area to see what would change.</p>
-          <div className="flex gap-2">
-            <Button onClick={() => setSore('lower')}>{AREAS.lower.button}</Button>
-            <Button onClick={() => setSore('upper')}>{AREAS.upper.button}</Button>
-          </div>
+          <p>Early pain signals count. Under "Something sore?" in today's training, tap the joint to see what would change.</p>
         </Banner>
       )}
-
-      {sore && <RehabSheet area={sore} onClose={() => setSore(null)} />}
 
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
       <CaffeineClock />
@@ -80,6 +77,23 @@ export default function Today() {
       {state.extras === false ? null : state.profile && guard(state.profile).reasons.length > 0
         ? <Card title="Supplements" info="supplements"><p className="text-sm">Because of your health answers, no supplement list is suggested. Ask a pharmacist or your doctor what is right for you.</p></Card>
         : <Supplements plan={plan} />}
+    </>
+  );
+}
+
+/** What is coming up and what is healing, so the day makes sense at a glance. */
+function Ahead() {
+  const { state, today } = useApp();
+  const next = (state.events ?? []).filter((e) => e.date >= today && e.date <= addDays(today, 7)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const injured = activeInjuries(state.injuries, today);
+  return (
+    <>
+      {next && (
+        <Banner tone="info" title={next.date === today ? `Enjoy today: ${next.name}` : `Coming up: ${next.name}, ${fmtDate(next.date, { weekday: 'long' })}`}>
+          <p>{next.date === today ? 'No guilt. Log what you can, roughly is fine, and carry on as normal tomorrow.' : 'Eat normally until then. Do not save up by skipping meals.'}</p>
+        </Banner>
+      )}
+      {injured.length > 0 && <Banner tone="warn" title={`Healing: ${injured.map((i) => areaLabel(i.area).toLowerCase()).join(', ')}`}><p>Your session has been adjusted. Mark it healed in the injury log, under Log, when it is.</p></Banner>}
     </>
   );
 }
@@ -255,14 +269,15 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
                 <span className="font-semibold">{e.swappedFor ?? e.name}</span>
                 {e.swappedFor && <span className="block text-xs text-muted">Swapped from {e.name}</span>}
                 {e.prehab && <span className="ml-2"><Badge tone="volt">Joint care</Badge></span>}
+                {e.caution && <span className="block text-xs font-semibold text-warn">▲ {e.caution}</span>}
               </span>
-              <span className="text-right whitespace-nowrap tabular-nums">{e.plannedSets} × {e.reps}</span>
+              <span className="text-right whitespace-nowrap tabular-nums">{e.plannedSets ? `${e.plannedSets} × ${e.reps}` : 'Rest'}</span>
             </li>
           ))}
         </ul>
       )}
       {plan.notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-      <RehabButtons />
+      <SorePicker />
     </Card>
   );
 }

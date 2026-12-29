@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, ensureSeeded, patchState, type Config } from './db';
 import { evaluateTriggers } from './engine/calendar';
-import { localDate } from './engine/dates';
+import { addDays, localDate } from './engine/dates';
+import { prefs } from './lib/prefs';
 import { dayStartHour } from './engine/targets';
 import type { Daily, LabPanel, Scan } from './types';
 
@@ -41,7 +42,14 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
     return { daily, scans, labs, ...(Object.fromEntries(config.map((c) => [c.key, c.value])) as unknown as Config) };
   }, [ready]);
 
-  const today = localDate(new Date(now.getTime() - dayStartHour(data?.state?.profile?.bedtime) * 3_600_000));
+  // Testers can move "today" forward to see later days.
+  const [offset, setOffset] = useState(prefs.dayOffset);
+  useEffect(() => {
+    const changed = () => setOffset(prefs.dayOffset());
+    addEventListener('athlete-os:day', changed);
+    return () => removeEventListener('athlete-os:day', changed);
+  }, []);
+  const today = addDays(localDate(new Date(now.getTime() - dayStartHour(data?.state?.profile?.bedtime) * 3_600_000)), offset);
 
   // Milestone / Gravity Well diet breaks are scheduled whenever new weights arrive.
   useEffect(() => {

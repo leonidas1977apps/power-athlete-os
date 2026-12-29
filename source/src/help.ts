@@ -135,12 +135,42 @@ const entries = {
     what: 'A weigh-in taken the same way every time, so the trend can be trusted.',
     how: ['After your first visit to the toilet and before drinking anything.', 'Both boxes must be ticked to save body readings.', 'Hume is the daily scale; BioAge is the occasional gym scan. They are kept apart because they read differently.'],
   }),
+  week: () => ({
+    title: 'Your week',
+    what: 'The last seven days, today included, added together.',
+    how: ['The daily average only counts days where you logged food, so a forgotten day does not make it look lower.', 'Weight moves day to day with water and salt. Judge it over weeks.'],
+  }),
+  injuries: () => ({
+    title: 'Injury log',
+    what: 'Keeps track of niggles, strains and tears until you mark them healed.',
+    how: ['Exercises that load the area are swapped or left out.', 'With a strain or tear, any calorie cut is halved, because healing needs energy, and milestone dates allow extra time.', 'This does not diagnose anything. Get a tear, or pain that is not improving, looked at.'],
+  }),
+  events: () => ({
+    title: 'Planned events',
+    what: 'Tell the app about meals and days that will not follow the plan.',
+    how: ['In the seven days after, your calorie target is eased a little to even things out: never by more than a tenth of a day, and never below the safe minimum.', 'If you log the food on the day, the real figure is used instead of the guess.', 'It applies to fat loss, fitness and health goals. It is off while healing, and where your answers rule out a calorie cut.'],
+  }),
+  milestones: () => ({
+    title: 'Milestones',
+    what: 'Steps between your starting weight and your target, with rough dates at your planned pace.',
+    how: ['Weight is judged on your seven-day average.', 'A strain or tear that is still healing pushes the dates back.'],
+  }),
+  documents: () => ({
+    title: 'Add from a document',
+    what: 'Reads a report you already have and copies its results into Biology, after you have checked them.',
+    how: ['The file is sent to Anthropic using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
+  }),
+  photos: () => ({
+    title: 'Progress photos',
+    what: 'Photos of you over time, to compare side by side. They are stored only on this device.',
+    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'AI feedback is optional. Only if you ask, the two photos you picked are sent to Claude using your own API key.'],
+  }),
   foodDiary: () => ({
-    title: 'Food diary',
-    what: 'What you ate and drank on this date. Add it by barcode, from a photo, or by hand. You check the figures before anything is saved.',
+    title: 'Food Entry',
+    what: 'What you ate and drank on this date. Add it with the camera, a barcode, or by hand. You check the figures before anything is saved.',
     how: [
       'Barcode: looks the packet up in Open Food Facts, a free database filled in by volunteers, so compare it with the label. Only the barcode number is sent.',
-      'Photo: an AI estimate. Portion size, oil and sauces are easy to get wrong. Needs your own API key, set under Plan.',
+      'Camera: an AI estimate from a picture. Portion size, oil and sauces are easy to get wrong. Needs your own API key, set under Plan.',
       'A food guide warning is a prompt to check. No warning does not mean a food is safe.',
     ],
   }),
@@ -224,7 +254,7 @@ const entries = {
   }),
   rehab: () => ({
     title: 'Protect sore joints',
-    what: 'Temporary modes for a flare-up. They swap exercises that jar or stretch a sore area under load for steadier ones.',
+    what: 'Temporary protection for a sore joint. Exercises that lean on it are swapped for steadier ones, or marked to go easy.',
     how: ['Switch off again once it has settled.', 'Pain that is sharp, worsening or lasting needs a physiotherapist.'],
   }),
   profile: () => ({

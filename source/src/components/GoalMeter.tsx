@@ -4,11 +4,12 @@ import { Card } from './ui';
 import { totals, type Macros } from '../engine/food';
 import { guard, targets, type Targets } from '../engine/targets';
 import { dayPlan } from '../engine/plan';
+import { healing, rebalance } from '../engine/journal';
 import { movingAverage } from '../engine/trends';
 import type { FoodEntry } from '../types';
 
 /** Today's targets, from the profile, the latest weigh-ins and what has been logged. */
-export function useGoal(date: string): { t: Targets; fasting: boolean } | null {
+export function useGoal(date: string): { t: Targets; fasting: boolean; healing: boolean; trim: number } | null {
   const { state, protocol, daily, scans, today } = useApp();
   const p = state.profile;
   if (!p || guard(p).hideNumbers) return null;
@@ -16,7 +17,10 @@ export function useGoal(date: string): { t: Targets; fasting: boolean } | null {
   const plan = dayPlan(date, { state, protocol, today });
   const weights = scans.filter((s) => s.device === 'Hume' && s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
   const kg = movingAverage(weights, date) ?? p.weightKg;
-  return { t: targets(p, { kg, trained: log?.intensity, maintenance: plan.diet.inBreak }), fasting: plan.nutrition === 'fast' };
+  const context = { kg, trained: log?.intensity, maintenance: plan.diet.inBreak, healing: healing(state.injuries, date) };
+  const usual = targets(p, context);
+  const t = targets(p, { ...context, trim: rebalance(date, state.events, daily, usual.kcal) });
+  return { t, fasting: plan.nutrition === 'fast', healing: context.healing, trim: usual.kcal - t.kcal };
 }
 
 interface Row { key: string; label: string; value: number; extra: number; goal?: number; kind: 'limit' | 'aim' | 'info'; unit: string }
@@ -113,7 +117,8 @@ export function GoalCard({ date }: { date: string }) {
     <Card title="Today's food" info="dailyGoal">
       <Meter date={date} entries={entries} />
       <p className="mt-1 text-xs text-muted">Target {goal.t.kcal.toLocaleString('en-GB')} = {goal.t.resting.toLocaleString('en-GB')} at rest + {goal.t.daily} daily life + {goal.t.exercise} exercise {goal.t.adjustment < 0 ? '−' : '+'} {Math.abs(goal.t.adjustment)} for your goal. Within about 100 kcal is on target.</p>
-      <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Add food</a>
+      {goal.trim > 0 && <p className="mt-2 text-sm">Today is {goal.trim} kcal gentler than usual, to even out a recent event.</p>}
+      {goal.healing && <p className="mt-2 text-sm">You are healing, so any calorie cut is halved. Keep your protein up.</p>}
     </Card>
   );
 }

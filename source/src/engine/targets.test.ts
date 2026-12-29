@@ -75,3 +75,19 @@ describe('targets', () => {
     expect(s.filter((d) => d.session !== 'rest')).toHaveLength(6);
   });
 });
+
+describe('healing and recent events', () => {
+  const p = { sex: 'male', age: 40, heightCm: 180, weightKg: 90, goal: 'lose', pace: 0.5, dayJob: 'seated', sessions: 3, minutes: 45, experience: 'regular', eating: 'open', allergens: [], health: [], bedtime: '23:00' } as const;
+  const usual = targets({ ...p, allergens: [], health: [] });
+
+  it('halves a cut while healing, and only then eases nothing further', () => {
+    const healing = targets({ ...p, allergens: [], health: [] }, { healing: true, trim: 200 });
+    expect(healing.kcal).toBeGreaterThan(usual.kcal);
+  });
+
+  it('eases a fat-loss day after an event, but not where a cut is unsafe', () => {
+    expect(targets({ ...p, allergens: [], health: [] }, { trim: 100 }).kcal).toBe(usual.kcal - 100);
+    const unsafe = { ...p, allergens: [], health: ['eating'] };
+    expect(targets(unsafe, { trim: 100 }).kcal).toBe(targets(unsafe).kcal);
+  });
+});

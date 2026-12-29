@@ -1,9 +1,10 @@
 // Turns onboarding answers into the settings the rest of the app reads. Logs are never touched.
 import { db, patchState } from '../db';
 import { buildSchedule, caffeineCutoff, guard, targets } from '../engine/targets';
+import { sorePatch, type Joint } from '../engine/joints';
 import type { Athlete, Profile, Protocol } from '../types';
 
-export async function applyProfile(p: Profile, { sore, schedule }: { sore: { lower: boolean; upper: boolean }; schedule: boolean }) {
+export async function applyProfile(p: Profile, { sore, schedule }: { sore: Joint[]; schedule: boolean }) {
   await db.transaction('rw', db.config, async () => {
     const athlete = (await db.config.get('athlete'))!.value as Athlete;
     const protocol = (await db.config.get('protocol'))!.value as Protocol;
@@ -28,6 +29,6 @@ export async function applyProfile(p: Profile, { sore, schedule }: { sore: { low
         schedule: schedule ? buildSchedule(p, eating === 'programme' ? '18:6' : eating) : protocol.schedule,
       },
     });
-    await patchState({ profile: p, rehabLower: sore.lower, rehabUpper: sore.upper, ...(g.noFasting && { activeFast: null }) });
+    await patchState({ profile: p, ...sorePatch(sore), ...(g.noFasting && { activeFast: null }) });
   });
 }

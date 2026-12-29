@@ -7,7 +7,7 @@ import supplements from './seed/supplements.json';
 import protocol from './seed/protocol.json';
 import { localDate, mondayOf } from './engine/dates';
 import { isEqual, mergeDefaults } from './engine/merge';
-import type { AppState, Athlete, Daily, FoodDb, Genetics, LabPanel, Protocol, Scan, Supplements } from './types';
+import type { AppState, Athlete, Daily, FoodDb, Genetics, LabPanel, Photo, Protocol, Scan, Supplements } from './types';
 
 export interface Config { athlete: Athlete; genetics: Genetics; foods: FoodDb; supplements: Supplements; protocol: Protocol; state: AppState }
 export type ConfigKey = keyof Config;
@@ -38,9 +38,11 @@ class AthleteDb extends Dexie {
   scans!: Table<Scan, [string, string]>;
   labs!: Table<LabPanel, string>;
   config!: Table<{ key: string; value: unknown }, string>;
+  photos!: Table<Photo, string>;
   constructor() {
     super('power-athlete-os');
     this.version(1).stores({ daily: 'date', scans: '[date+device], date', labs: 'id, date', config: 'key' });
+    this.version(2).stores({ photos: 'id, date' });
   }
 }
 
