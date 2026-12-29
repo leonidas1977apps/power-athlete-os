@@ -3,7 +3,7 @@ import { useApp } from '../data';
 import { db, patchState, saveConfig } from '../db';
 import { addFoods, addGenes, watchList, type Found } from '../engine/docImport';
 import { fmtDate } from '../engine/dates';
-import { getKey } from '../lib/aiSettings';
+import { getKey, provider } from '../lib/aiSettings';
 import { Sheet } from './Info';
 import { Button, Card, Field, Modal } from './ui';
 
@@ -70,7 +70,7 @@ export default function DocImport() {
   const [found, setFound] = useState<Found | null>(null);
   const start = () => {
     setMessage('');
-    if (!getKey()) return setMessage('Reading documents needs your own Anthropic API key. Add it under Plan, in "Photo estimates".');
+    if (!getKey()) return setMessage('Reading documents needs your own API key. Add it under Plan, in "AI features".');
     setConsent(true);
   };
   const read = async (file: File) => {
@@ -92,7 +92,7 @@ export default function DocImport() {
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
       {consent && (
         <Modal title="This sends your document off the device" actions={<><Button onClick={() => setConsent(false)}>Not now</Button><Button variant="primary" onClick={() => { setConsent(false); picker.current!.click(); }}>I agree, choose file</Button></>}>
-          <p>The whole file goes to Anthropic, using your API key, to be read. Health and DNA information is sensitive, and you cannot take it back once sent.</p>
+          <p>The whole file goes to {provider().company}, using your API key, to be read. Health and DNA information is sensitive, and you cannot take it back once sent.</p>
           <p className="text-muted">Cover your name and date of birth first if you can. Only what you tick afterwards is saved, here on this device. The file itself is not kept.</p>
         </Modal>
       )}

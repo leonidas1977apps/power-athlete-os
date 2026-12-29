@@ -1,9 +1,16 @@
-// Shared by every feature that sends something to Claude. Loaded only when one is used.
+// Claude, through Anthropic's own library. Loaded only when Claude is the chosen service and a feature is used.
 import Anthropic from '@anthropic-ai/sdk';
 import { getKey, getModel } from './aiSettings';
+import type { Part, Schema } from './ai';
+
+const block = (p: Part): Anthropic.Beta.BetaContentBlockParam => {
+  if (p.type === 'text') return p;
+  if (p.type === 'pdf') return { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data } };
+  return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.data } };
+};
 
 /** One request, with the reply's text returned. Failures become messages a person can act on. */
-export async function askClaude(content: Anthropic.Beta.BetaContentBlockParam[], schema?: Record<string, unknown>): Promise<string> {
+export async function askClaude(parts: Part[], schema?: Schema): Promise<string> {
   const model = getModel();
   // The key is the user's own, typed on their own device, so a direct browser call is intended.
   const client = new Anthropic({ apiKey: getKey(), dangerouslyAllowBrowser: true });
@@ -15,7 +22,7 @@ export async function askClaude(content: Anthropic.Beta.BetaContentBlockParam[],
       model,
       max_tokens: 16000,
       output_config: { effort: 'medium', ...(schema && { format: { type: 'json_schema' as const, schema } }) },
-      messages: [{ role: 'user', content }],
+      messages: [{ role: 'user', content: parts.map(block) }],
     }).finalMessage();
     if (response.stop_reason === 'refusal') throw new Error('The service declined this request.');
     if (response.stop_reason !== 'end_turn') throw new Error('The reply did not finish. Try again, with less at once.');

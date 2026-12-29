@@ -1,6 +1,6 @@
 // Loaded only when a photo is estimated.
 import { parsePhoto, type Draft } from '../engine/food';
-import { askClaude } from './claude';
+import { askAI } from './ai';
 import { base64, toJpeg } from './image';
 
 const number = { type: 'number' };
@@ -25,7 +25,7 @@ const PROMPT = `This is a photo of a meal for a personal food diary. List each d
 
 export async function estimatePhoto(file: File): Promise<Draft[]> {
   const data = await base64(await toJpeg(file));
-  const reply = await askClaude([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, { type: 'text', text: PROMPT }], SCHEMA);
+  const reply = await askAI([{ type: 'image', data }, { type: 'text', text: PROMPT }], SCHEMA);
   try {
     return parsePhoto(reply);
   } catch {

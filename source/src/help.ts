@@ -158,12 +158,12 @@ const entries = {
   documents: () => ({
     title: 'Add from a document',
     what: 'Reads a report you already have and copies its results into Biology, after you have checked them.',
-    how: ['The file is sent to Anthropic using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
+    how: ['The file is sent to the AI service you chose under Plan, using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
   }),
   photos: () => ({
     title: 'Progress photos',
     what: 'Photos of you over time, to compare side by side. They are stored only on this device.',
-    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'AI feedback is optional. Only if you ask, the two photos you picked are sent to Claude using your own API key.'],
+    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'AI feedback is optional. Only if you ask, the two photos you picked are sent to the AI service you chose under Plan, using your own API key.'],
   }),
   foodDiary: () => ({
     title: 'Food Entry',
@@ -175,9 +175,9 @@ const entries = {
     ],
   }),
   photoAi: () => ({
-    title: 'Photo estimates',
-    what: 'Lets the food diary send a meal photo to Claude, which names what it sees and estimates the amounts.',
-    how: ['It needs an Anthropic API key, which is billed separately from a Claude subscription.', 'Set a low spend limit on the key in the Anthropic Console.', 'The photo is shrunk before it is sent, which also removes its location data.'],
+    title: 'AI features',
+    what: 'Claude, Gemini or ChatGPT can estimate a meal from a photo, read a report you choose, and comment on progress photos.',
+    how: ['Each service needs its own API key, billed separately from any chat subscription.', 'Set a low spend limit on the key with that service.', 'Pictures are shrunk before they are sent, which also removes their location data.', 'Nothing is sent until you choose a photo or a file for it.'],
   }),
   session: () => ({
     title: 'Session and day',

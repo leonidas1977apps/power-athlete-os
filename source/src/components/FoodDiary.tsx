@@ -136,7 +136,7 @@ export function FoodAdd({ date }: { date: string }) {
 
   const photo = () => {
     clear();
-    if (!getKey()) return setMessage('Photo estimates need your own API key. Add it under Plan, in "Photo estimates".');
+    if (!getKey()) return setMessage('Photo estimates need your own API key. Add it under Plan, in "AI features".');
     picker.current!.click();
   };
   const estimate = async (file: File) => {

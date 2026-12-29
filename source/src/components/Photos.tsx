@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../data';
 import { db } from '../db';
 import { fmtDate } from '../engine/dates';
-import { getKey } from '../lib/aiSettings';
+import { getKey, provider } from '../lib/aiSettings';
 import { base64, toJpeg } from '../lib/image';
 import { Sheet } from './Info';
 import Icon from './Icons';
@@ -28,15 +28,15 @@ function Feedback({ before, after }: { before: Photo; after: Photo }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   if (p && (p.age < 18 || p.health.includes('eating'))) return <p className="text-xs text-muted">AI comments on photos are switched off, based on your answers during setup.</p>;
-  if (!getKey()) return <p className="text-xs text-muted">For optional AI feedback, add your own API key under Plan, in "Photo estimates".</p>;
+  if (!getKey()) return <p className="text-xs text-muted">For optional AI feedback, add your own API key under Plan, in "AI features".</p>;
   const run = async () => {
     setAsk(false);
     setBusy(true);
     setText('');
     try {
-      const { askClaude } = await import('../lib/claude');
-      const image = async (x: Photo) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: await base64(x.image) } });
-      setText(await askClaude([await image(before), await image(after), { type: 'text', text: PROMPT(before.date, after.date, p?.goal ?? 'general fitness') }]));
+      const { askAI } = await import('../lib/ai');
+      const image = async (x: Photo) => ({ type: 'image' as const, data: await base64(x.image) });
+      setText(await askAI([await image(before), await image(after), { type: 'text', text: PROMPT(before.date, after.date, p?.goal ?? 'general fitness') }]));
     } catch (e) {
       setText((e as Error).message);
     } finally {
@@ -49,7 +49,7 @@ function Feedback({ before, after }: { before: Photo; after: Photo }) {
       {text && <p role="status" className="rounded-xl bg-raised p-3 text-sm whitespace-pre-line">{text}</p>}
       {ask && (
         <Modal title="Send these two photos?" actions={<><Button onClick={() => setAsk(false)}>Not now</Button><Button variant="primary" onClick={run}>Send</Button></>}>
-          <p>The two photos you picked will leave this device and go to Anthropic, using your API key, to be commented on. Your name is not sent.</p>
+          <p>The two photos you picked will leave this device and go to {provider().company}, using your API key, to be commented on. Your name is not sent.</p>
           <p className="text-muted">The comment is not saved.</p>
         </Modal>
       )}
