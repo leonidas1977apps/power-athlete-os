@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { useApp } from '../data';
+import { Card } from './ui';
+import { totals, type Macros } from '../engine/food';
+import { guard, targets, type Targets } from '../engine/targets';
+import { dayPlan } from '../engine/plan';
+import { movingAverage } from '../engine/trends';
+import type { FoodEntry } from '../types';
+
+/** Today's targets, from the profile, the latest weigh-ins and what has been logged. */
+export function useGoal(date: string): { t: Targets; fasting: boolean } | null {
+  const { state, protocol, daily, scans, today } = useApp();
+  const p = state.profile;
+  if (!p || guard(p).hideNumbers) return null;
+  const log = daily.find((d) => d.date === date);
+  const plan = dayPlan(date, { state, protocol, today });
+  const weights = scans.filter((s) => s.device === 'Hume' && s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
+  const kg = movingAverage(weights, date) ?? p.weightKg;
+  return { t: targets(p, { kg, trained: log?.intensity, maintenance: plan.diet.inBreak }), fasting: plan.nutrition === 'fast' };
+}
+
+interface Row { key: string; label: string; value: number; extra: number; goal?: number; kind: 'limit' | 'aim' | 'info'; unit: string }
+
+function Bar({ r, small }: { r: Row; small?: boolean }) {
+  const after = r.value + r.extra;
+  const scale = Math.max(r.goal ?? after, after, 1);
+  const over = r.kind === 'limit' && r.goal != null && after > r.goal;
+  const met = r.kind === 'aim' && r.goal != null && after >= r.goal;
+  const colour = over ? 'bg-critical' : met ? 'bg-good' : 'bg-volt';
+  const fmt = (n: number) => (r.unit === 'kcal' ? Math.round(n).toLocaleString('en-GB') : Math.round(n * 10) / 10);
+  const note = r.goal == null ? '' : over ? `${fmt(after - r.goal)} ${r.unit} over` : met ? '✓ reached' : r.kind === 'aim' ? `${fmt(r.goal - after)} ${r.unit} to go` : '';
+  return (
+    <div>
+      <div className={`flex items-baseline justify-between gap-2 ${small ? 'text-xs' : 'text-sm'}`}>
+        <span className="font-semibold">{r.label}</span>
+        <span className="text-right tabular-nums">
+          {note && <span className={`mr-2 text-xs font-bold ${over ? 'text-critical' : 'text-muted'}`}>{over ? '■ ' : ''}{note}</span>}
+          {fmt(after)}{r.goal != null && <span className="text-muted"> / {fmt(r.goal)}</span>} {r.unit}
+        </span>
+      </div>
+      <div aria-hidden className={`mt-1 flex overflow-hidden rounded-full bg-raised ${small ? 'h-1.5' : 'h-2.5'}`}>
+        <div className={colour} style={{ width: `${(r.value / scale) * 100}%` }} />
+        {r.extra > 0 && <div className={`${colour} opacity-45`} style={{ width: `${(r.extra / scale) * 100}%` }} />}
+      </div>
+    </div>
+  );
+}
+
+/** The day against its targets. `extra` previews food that has not been saved yet. */
+export function Meter({ date, entries, extra = [] }: { date: string; entries: FoodEntry[]; extra?: (Macros & { name?: string })[] }) {
+  const goal = useGoal(date);
+  const [open, setOpen] = useState(false);
+  if (!goal) return null;
+  const { t, fasting } = goal;
+  const now = totals(entries);
+  const add = totals(extra as FoodEntry[]);
+  const row = (key: keyof typeof now, label: string, g: number | undefined, kind: Row['kind'], unit = 'g'): Row => ({ key, label, value: now[key], extra: add[key], goal: g, kind, unit });
+  const missing = [...entries, ...extra].some((e) => e.sugar == null || e.fibre == null);
+  const left = t.kcal - now.kcal - add.kcal;
+  return (
+    <div className="space-y-3">
+      {fasting && <p className="text-sm font-semibold text-warn">Today is a planned fast day. These are your usual targets.</p>}
+      <p aria-live="polite"><span className={`text-3xl font-black tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}{extra.length > 0 ? ' after this' : ''}</span></p>
+      <Bar r={row('kcal', 'Calories', t.kcal, 'limit', 'kcal')} />
+      <Bar r={row('protein', 'Protein', t.protein, 'aim')} />
+      <Bar r={row('carbs', 'Carbs', t.carbs, 'limit')} />
+      <Bar r={row('fat', 'Fat', t.fat, 'limit')} />
+      {open && (
+        <div className="space-y-2 rounded-xl border border-line p-3">
+          <p className="text-xs font-bold text-muted uppercase">Within carbs</p>
+          <Bar small r={row('sugar', 'Total sugars', t.sugar, 'limit')} />
+          <Bar small r={{ key: 'starch', label: 'Starch and other', value: Math.max(0, now.carbs - now.sugar), extra: Math.max(0, add.carbs - add.sugar), kind: 'info', unit: 'g' }} />
+          <Bar small r={row('fibre', 'Fibre', t.fibre, 'aim')} />
+          <p className="pt-1 text-xs font-bold text-muted uppercase">Within fat, and salt</p>
+          <Bar small r={row('satFat', 'Saturated fat', t.satFat, 'limit')} />
+          <Bar small r={row('salt', 'Salt', t.salt, 'limit')} />
+          {missing && <p className="text-xs text-muted">Some foods have no figure for these, so the true totals may be higher.</p>}
+        </div>
+      )}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 text-sm font-semibold underline">{open ? 'Hide the detail' : 'Sugar, fibre, fats and salt'}</button>
+    </div>
+  );
+}
+
+export function GoalCard({ date }: { date: string }) {
+  const { daily, state } = useApp();
+  const goal = useGoal(date);
+  const entries = daily.find((d) => d.date === date)?.foods ?? [];
+  if (!state.profile) {
+    return (
+      <Card title="Today's food" info="dailyGoal">
+        <p className="text-sm">Answer a few questions to get daily calorie and nutrient targets.</p>
+        <a href="#setup" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">Set my goal</a>
+      </Card>
+    );
+  }
+  if (!goal) return null;
+  return (
+    <Card title="Today's food" info="dailyGoal">
+      <Meter date={date} entries={entries} />
+      <p className="mt-1 text-xs text-muted">Target {goal.t.kcal.toLocaleString('en-GB')} = {goal.t.resting.toLocaleString('en-GB')} at rest + {goal.t.daily} daily life + {goal.t.exercise} exercise {goal.t.adjustment < 0 ? '−' : '+'} {Math.abs(goal.t.adjustment)} for your goal.</p>
+      <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">Add food</a>
+    </Card>
+  );
+}

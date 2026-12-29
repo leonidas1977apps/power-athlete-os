@@ -2,6 +2,7 @@ import type { AppState, DayMode, Daily, Exercise, Intensity, Nutrition, Protocol
 import { dietPhase, mesoInfo, type DietPhase, type Meso } from './calendar';
 import { addDays, diffDays, localDate } from './dates';
 import type { Level } from './readiness';
+import { guard } from './targets';
 
 export interface PlannedExercise extends Exercise { swappedFor?: string; plannedSets: number }
 export interface DayPlan {
@@ -65,7 +66,7 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
   let intensity = slot.intensity;
 
   if (meso.isDeload) {
-    if (nutrition !== '16:8') notes.push('Deload week: gentle 16:8, extended fasts paused.');
+    if (nutrition !== '16:8' && (!state.profile || state.profile.eating === 'programme')) notes.push('Deload week: gentle 16:8, extended fasts paused.');
     nutrition = '16:8';
     if (intensity === 'H') intensity = 'M';
     if (sessionKey === 'blaze' || sessionKey === 'intervals') { sessionKey = 'zone2'; intensity = 'L'; }
@@ -73,9 +74,12 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
   }
   if (diet.inBreak) {
     nutrition = '16:8';
-    notes.push('Diet break: 16:8 at estimated maintenance, with clean low-GI carbs free of gluten, casein and egg white.');
+    notes.push(!state.profile || state.profile.eating === 'programme' ? 'Diet break: 16:8 at estimated maintenance, with clean low-GI carbs free of gluten, casein and egg white.' : 'Diet break: eat at maintenance.');
   }
-  const override = fastOverride(date, today, state, protocol);
+  // Someone who has not chosen the full programme never gets long fasts or one-meal days.
+  const eating = state.profile ? (guard(state.profile).noFasting ? 'open' : state.profile.eating) : 'programme';
+  if (eating !== 'programme') nutrition = eating;
+  const override = eating === 'programme' ? fastOverride(date, today, state, protocol) : null;
   if (override) nutrition = override;
   if (nutrition === 'fast' && !['rest', 'zone2'].includes(sessionKey)) {
     sessionKey = 'rest';

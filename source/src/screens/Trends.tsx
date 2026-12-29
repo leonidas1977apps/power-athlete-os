@@ -44,7 +44,8 @@ export default function Trends() {
   const current = movingAverage(series, today);
   // Once the phase target is reached, the next job is getting out the bottom of the Gravity Well.
   const goal = athlete.target.weightKg;
-  const phase = current == null || current > athlete.phaseTargetKg ? athlete.phaseTargetKg : current > athlete.gravityWell.lowKg ? athlete.gravityWell.lowKg : goal;
+  const band = athlete.gravityWell.highKg > 0;
+  const phase = current == null || current > athlete.phaseTargetKg ? athlete.phaseTargetKg : band && current > athlete.gravityWell.lowKg ? athlete.gravityWell.lowKg : goal;
   const weights = rows.flatMap((r) => [r.weight, r.bio].filter((x): x is number => x != null));
   const yWeight: [number, number] = [Math.floor(Math.min(athlete.target.weightKg, ...weights) - 2), Math.ceil(Math.max(athlete.gravityWell.highKg + 2, ...weights) + 1)];
   const paired = rows.filter((r) => r.hrv != null && r.sleep != null).map((r) => [r.sleep!, r.hrv!] as [number, number]);
@@ -58,13 +59,13 @@ export default function Trends() {
       </header>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
 
-      <Card title="Weight and the Gravity Well" info="weightChart">
+      <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart">
         <p className="mb-2 text-sm">
           {current == null ? `No Clean Scan in the last 7 days. ${noWeights ? `Anchor: ${athlete.baselineWeightKg.toFixed(1)} kg.` : ''}` : <>7-day average <strong className="text-lg">{current.toFixed(1)} kg</strong> · phase target {phase} kg · ultimate {athlete.target.weightKg} kg</>}
         </p>
-        <Legend items={[[BLUE, 'Hume 7-day average'], [INK, 'Hume daily'], [ORANGE, 'BioAge'], [WARN, `Gravity Well ${athlete.gravityWell.lowKg} to ${athlete.gravityWell.highKg} kg`]]} />
+        <Legend items={[[BLUE, 'Hume 7-day average'], [INK, 'Hume daily'], [ORANGE, 'BioAge'], ...(band ? [[WARN, `Gravity Well ${athlete.gravityWell.lowKg} to ${athlete.gravityWell.highKg} kg`] as [string, string]] : [])]} />
         <Chart rows={rows} height={260} domain={yWeight} unit=" kg">
-          <ReferenceArea y1={athlete.gravityWell.lowKg} y2={athlete.gravityWell.highKg} fill={WARN} fillOpacity={0.16} />
+          {band && <ReferenceArea y1={athlete.gravityWell.lowKg} y2={athlete.gravityWell.highKg} fill={WARN} fillOpacity={0.16} />}
           {phase !== goal && <ReferenceLine y={phase} stroke={INK} strokeDasharray="6 4" label={refLabel(`Phase ${phase}`)} />}
           <ReferenceLine y={athlete.target.weightKg} stroke="#c8f135" label={refLabel(`Goal ${athlete.target.weightKg}`)} />
           <Line dataKey="weight" name="Hume daily" stroke="none" dot={{ r: 3, fill: INK, stroke: 'none' }} isAnimationActive={false} />

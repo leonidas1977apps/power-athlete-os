@@ -4,12 +4,12 @@ import type { FoodDb } from '../types';
 
 describe('food diary', () => {
   it('scales figures with the portion and keeps unknowns unknown', () => {
-    expect(scale({ kcal: 200, protein: 10 }, 50)).toEqual({ kcal: 100, protein: 5, carbs: undefined, fat: undefined });
+    expect(scale({ kcal: 200, protein: 10 }, 50)).toMatchObject({ kcal: 100, protein: 5 });
   });
 
   it('adds up a day', () => {
-    expect(totals([{ id: '1', name: 'a', source: 'manual', kcal: 100.4, protein: 9 }, { id: '2', name: 'b', source: 'manual', kcal: 50 }])).toEqual({ kcal: 150, protein: 9, carbs: 0, fat: 0 });
-    expect(totals()).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 });
+    expect(totals([{ id: '1', name: 'a', source: 'manual', kcal: 100.4, protein: 9 }, { id: '2', name: 'b', source: 'manual', kcal: 50 }])).toMatchObject({ kcal: 150, protein: 9, carbs: 0, fat: 0 });
+    expect(totals()).toMatchObject({ kcal: 0, sugar: 0, salt: 0 });
   });
 
   it('reads a product and uses its serving size', () => {

@@ -1,6 +1,6 @@
 import { parseProduct, type Draft } from '../engine/food';
 
-const FIELDS = 'product_name,product_name_en,brands,nutriments,serving_quantity,ingredients_text,ingredients_text_en';
+const FIELDS = 'product_name,product_name_en,brands,nutriments,serving_quantity,ingredients_text,ingredients_text_en,allergens_tags';
 
 /** Sends the barcode number, and nothing else from the app, to Open Food Facts. */
 export async function lookupBarcode(code: string): Promise<Draft | null> {

@@ -14,14 +14,14 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'grams', 'kcal', 'kcal_low', 'kcal_high', 'protein', 'carbs', 'fat'],
-        properties: { name: { type: 'string' }, grams: number, kcal: number, kcal_low: number, kcal_high: number, protein: number, carbs: number, fat: number },
+        required: ['name', 'grams', 'kcal', 'kcal_low', 'kcal_high', 'protein', 'carbs', 'fat', 'sugar', 'fibre', 'sat_fat', 'salt'],
+        properties: { name: { type: 'string' }, grams: number, kcal: number, kcal_low: number, kcal_high: number, protein: number, carbs: number, fat: number, sugar: number, fibre: number, sat_fat: number, salt: number },
       },
     },
   },
 };
 
-const PROMPT = `This is a photo of a meal for a personal food diary. List each distinct food or drink you can see, with a British English name. For each, estimate the portion in grams and its kilocalories, protein, carbohydrate and fat in grams. Include cooking oil, butter or sauce as separate items when there are visible signs of them. Give kcal_low and kcal_high as an honest range that reflects how unsure you are about the portion. If there is no food in the photo, return an empty list.`;
+const PROMPT = `This is a photo of a meal for a personal food diary. List each distinct food or drink you can see, with a British English name. For each, estimate the portion in grams and its kilocalories, then protein, carbohydrate, fat, total sugars, fibre, saturated fat and salt in grams. Include cooking oil, butter or sauce as separate items when there are visible signs of them. Give kcal_low and kcal_high as an honest range that reflects how unsure you are about the portion. If there is no food in the photo, return an empty list.`;
 
 /** Shrinks the photo before it leaves the phone: cheaper, faster and without its location data. */
 async function toJpeg(file: File): Promise<string> {

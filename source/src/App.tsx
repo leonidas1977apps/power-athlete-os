@@ -1,5 +1,6 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
-import { DataProvider } from './data';
+import { DataProvider, useApp } from './data';
+import Onboarding from './screens/Onboarding';
 import { saveConfig, seedConfig } from './db';
 import { exportJson } from './backup';
 import { Button } from './components/ui';
@@ -18,7 +19,14 @@ const TABS = [
   { id: 'plan', label: 'Plan', screen: Settings, icon: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4' },
 ];
 
-const tabFromHash = () => (TABS.some((t) => t.id === location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+const tabFromHash = () => (location.hash === '#setup' || TABS.some((t) => t.id === location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+
+/** Onboarding comes first, until it has been completed or skipped. */
+function Gate({ setup, children }: { setup: boolean; children: ReactNode }) {
+  const { state } = useApp();
+  if (setup || state.profile === undefined) return <Onboarding onDone={() => { location.hash = '#today'; window.scrollTo(0, 0); }} />;
+  return children;
+}
 
 /** If edited settings ever break a screen, offer a way out that keeps the logs. */
 class Recovery extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -49,18 +57,27 @@ export default function App() {
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
-  const Screen = TABS.find((t) => t.id === tab)!.screen;
+  const Screen = (TABS.find((t) => t.id === tab) ?? TABS[0]).screen;
 
   return (
     <>
       <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
+        <Gate setup={tab === 'setup'}>
         <main className="mx-auto max-w-xl space-y-3 px-3 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+6rem)]">
           <Recovery key={tab}>
             <Screen />
           </Recovery>
         </main>
+          <Nav tab={tab} />
+        </Gate>
       </DataProvider>
       <UpdateBanner />
+    </>
+  );
+}
+
+function Nav({ tab }: { tab: string }) {
+  return (
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
           {TABS.map((t) => (
@@ -73,6 +90,5 @@ export default function App() {
           ))}
         </ul>
       </nav>
-    </>
   );
 }

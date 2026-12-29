@@ -9,7 +9,7 @@ export type FoodDb = Omit<typeof foods, 'foods'> & { foods: Food[] };
 export interface Food { name: string; uml: number; group: string; note?: string; aliases?: string[] }
 
 export type Intensity = 'L' | 'M' | 'H';
-export type Nutrition = '18:6' | '16:8' | 'omad' | 'fast' | 'refeed';
+export type Nutrition = 'open' | '18:6' | '16:8' | 'omad' | 'fast' | 'refeed';
 export type DayMode = 'fed' | 'omad' | 'fast' | 'refeed' | 'deload';
 export type SessionKey = string;
 
@@ -41,6 +41,8 @@ export interface Supplements { blocks: SupplementBlock[] }
 export interface DietBreakEvent { id: string; start: string; days: number; reason: string; cancelled?: boolean }
 
 export interface AppState {
+  /** undefined: not asked yet. null: skipped. */
+  profile?: Profile | null;
   programmeStart: string;
   rehabLower: boolean;
   rehabUpper: boolean;
@@ -52,6 +54,26 @@ export interface AppState {
   lastBackup: string | null;
 }
 
+/** Answers from onboarding. Stored only on the device. */
+export interface Profile {
+  name?: string;
+  sex: 'female' | 'male' | 'unsaid';
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  goal: 'lose' | 'muscle' | 'strength' | 'endurance' | 'fitness' | 'health';
+  targetKg?: number;
+  pace: number;
+  dayJob: 'seated' | 'onFeet' | 'physical';
+  sessions: number;
+  minutes: number;
+  experience: 'new' | 'regular' | 'experienced';
+  eating: 'open' | '16:8' | '18:6' | 'programme';
+  allergens: string[];
+  health: string[];
+  bedtime: string;
+}
+
 export interface FoodEntry {
   id: string;
   name: string;
@@ -61,6 +83,10 @@ export interface FoodEntry {
   protein?: number;
   carbs?: number;
   fat?: number;
+  sugar?: number;
+  fibre?: number;
+  satFat?: number;
+  salt?: number;
 }
 
 export interface Daily {

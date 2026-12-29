@@ -105,6 +105,20 @@ const entries = {
     how: ['Tick as you go; ticks are saved for today.', 'Switch on "High-sweat session" to add electrolytes.', 'Check anything new with a pharmacist or doctor, especially alongside medication.'],
   }),
 
+  dailyGoal: () => ({
+    title: 'Your daily target',
+    what: 'How much to eat today, and how far you are through it. It is worked out from your age, height, weight, sex, activity and goal.',
+    why: 'Body weight follows the balance between what you eat and what you burn, over weeks. One day either way matters very little.',
+    how: [
+      'Resting energy uses the Mifflin-St Jeor formula. Daily life and exercise are added on top.',
+      'When you log a session it replaces the weekly average, so a hard day allows more food than a rest day.',
+      'Calories, carbs, fat, saturated fat, sugars and salt are limits. Protein and fibre are things to reach.',
+      'Total sugars include those naturally in fruit and milk. The NHS limit for added, "free" sugars is 30 g a day, within a total of 90 g.',
+      'Insulin rising after a meal is normal and healthy. There is no official sugar limit per meal. Fibre, protein, eating carbs last and a short walk all soften the rise.',
+      'If you have diabetes or take blood sugar medicine, follow your care team rather than these figures.',
+    ],
+  }),
+
   // ---- Log ----
   checkin: () => ({
     title: 'Morning check-in',
@@ -145,7 +159,7 @@ const entries = {
   // ---- Trends ----
   weightChart: ({ athlete: a }: Ctx) => ({
     title: 'Weight and the Gravity Well',
-    what: `Your weight and its 7-day average. The shaded band, ${a.gravityWell.lowKg} to ${a.gravityWell.highKg} kg, is where progress tends to stall.`,
+    what: a.gravityWell.highKg > 0 ? `Your weight and its 7-day average. The shaded band, ${a.gravityWell.lowKg} to ${a.gravityWell.highKg} kg, is where progress tends to stall.` : 'Your weight and its 7-day average.',
     why: 'Daily weight jumps around with water and food. Judge the average line, not a single morning.',
   }),
   compositionChart: ({ athlete: a }: Ctx) => ({

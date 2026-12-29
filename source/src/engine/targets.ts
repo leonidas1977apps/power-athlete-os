@@ -1,0 +1,126 @@
+// Calorie and nutrient targets from the onboarding answers. Estimates for healthy adults, not clinical advice.
+import type { Intensity, Profile } from '../types';
+
+export const GOALS = {
+  lose: { label: 'Lose fat', blurb: 'Eat a little less than you burn and protect muscle.', protein: 2.0 },
+  muscle: { label: 'Build muscle', blurb: 'A small surplus and plenty of protein.', protein: 1.8 },
+  strength: { label: 'Get stronger', blurb: 'Fuel heavy lifting with a slight surplus.', protein: 1.8 },
+  endurance: { label: 'Build endurance', blurb: 'Keep energy and carbohydrate up for longer efforts.', protein: 1.6 },
+  fitness: { label: 'General fitness', blurb: 'Move well and hold your weight steady.', protein: 1.4 },
+  health: { label: 'Health and vitality', blurb: 'Balanced eating, more fibre, steady energy.', protein: 1.2 },
+} as const;
+export type Goal = keyof typeof GOALS;
+
+export const DAY_JOB = {
+  seated: { label: 'Mostly sitting', factor: 1.2 },
+  onFeet: { label: 'On my feet a lot', factor: 1.35 },
+  physical: { label: 'Physical work', factor: 1.5 },
+} as const;
+
+/** Extra kilocalories per kg per hour, over and above resting. */
+const MET: Record<Intensity, number> = { L: 3, M: 5, H: 7 };
+export const PACES = [0.25, 0.5, 0.75] as const; // % of body weight a week
+const KCAL_PER_KG = 7700;
+export const SUGAR_TOTAL = 90;
+export const SUGAR_FREE = 30;
+export const FIBRE = 30;
+export const SALT = 6;
+
+export interface Guard { noDeficit: boolean; noFasting: boolean; hideNumbers: boolean; reasons: string[] }
+
+/** Answers that change what it is safe to suggest. */
+export function guard(p: Profile): Guard {
+  const f = p.health;
+  const reasons = [
+    p.age < 18 && 'You are under 18, so there is no calorie cut and no fasting.',
+    f.includes('pregnant') && 'During pregnancy or breastfeeding there is no calorie cut and no fasting. Ask your midwife or GP about food.',
+    f.includes('eating') && 'With a history of an eating disorder, calorie numbers are hidden and there is no cut or fasting. Please involve your clinician.',
+    f.includes('diabetes') && 'With diabetes or blood sugar medicine, fasting is off. Agree any diet change with your care team.',
+    f.includes('condition') && 'With a heart, kidney or other condition that affects diet, fasting is off. Check these targets with your doctor.',
+    bmi(p.weightKg, p.heightCm) < 18.5 && 'Your weight is below the healthy range for your height, so there is no calorie cut or fasting.',
+  ].filter((x): x is string => !!x);
+  const under = p.age < 18 || bmi(p.weightKg, p.heightCm) < 18.5;
+  return {
+    noDeficit: under || f.includes('pregnant') || f.includes('eating'),
+    noFasting: under || f.some((x) => ['pregnant', 'eating', 'diabetes', 'condition'].includes(x)),
+    hideNumbers: f.includes('eating'),
+    reasons,
+  };
+}
+
+export const bmi = (kg: number, cm: number) => kg / (cm / 100) ** 2;
+export const minHealthyKg = (cm: number) => Math.ceil(18.5 * (cm / 100) ** 2);
+
+/** Mifflin-St Jeor resting energy. "Rather not say" takes the midpoint of the two formulas. */
+export function restingKcal(p: Profile, kg = p.weightKg) {
+  const sex = p.sex === 'male' ? 5 : p.sex === 'female' ? -161 : -78;
+  return 10 * kg + 6.25 * p.heightCm - 5 * p.age + sex;
+}
+
+const sessionKcal = (kg: number, minutes: number, i: Intensity) => MET[i] * kg * (minutes / 60);
+
+export interface Targets {
+  kcal: number; protein: number; carbs: number; fat: number; satFat: number; fibre: number; sugar: number; salt: number;
+  resting: number; daily: number; exercise: number; adjustment: number; burn: number; floored: boolean;
+}
+
+export interface DayContext {
+  kg?: number;
+  /** What was logged for the day; undefined means nothing yet, so the weekly average is used. */
+  trained?: Intensity | 'none';
+  /** A diet break or easy period: eat at maintenance. */
+  maintenance?: boolean;
+}
+
+export function targets(p: Profile, { kg = p.weightKg, trained, maintenance }: DayContext = {}): Targets {
+  const resting = restingKcal(p, kg);
+  const daily = resting * (DAY_JOB[p.dayJob].factor - 1);
+  const exercise = trained === 'none' ? 0 : trained ? sessionKcal(kg, p.minutes, trained) : (p.sessions * sessionKcal(kg, p.minutes, 'M')) / 7;
+  const burn = resting + daily + exercise;
+
+  const g = guard(p);
+  const goal: Goal = g.noDeficit && p.goal === 'lose' ? 'health' : p.goal;
+  let adjustment = 0;
+  if (!maintenance) {
+    if (goal === 'lose') adjustment = -Math.min((p.pace / 100) * kg * KCAL_PER_KG / 7, burn * 0.25);
+    if (goal === 'muscle') adjustment = burn * 0.08;
+    if (goal === 'strength') adjustment = burn * 0.05;
+  }
+  const floor = p.sex === 'male' ? 1500 : p.sex === 'female' ? 1200 : 1350;
+  const floored = adjustment < 0 && burn + adjustment < floor;
+  const kcal = Math.round((floored ? Math.min(floor, burn) : burn + adjustment) / 10) * 10;
+  if (floored) adjustment = kcal - burn;
+
+  // Protein per kg is taken on a weight no higher than BMI 27, so it stays sensible for heavier people.
+  const reference = Math.min(kg, 27 * (p.heightCm / 100) ** 2);
+  const protein = Math.round((reference * Math.max(GOALS[goal].protein, p.age >= 65 ? 1.4 : 0)) / 5) * 5;
+  const fat = Math.round((kcal * 0.3) / 9);
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return {
+    kcal, protein, carbs, fat,
+    satFat: p.sex === 'male' ? 30 : p.sex === 'female' ? 20 : 25,
+    fibre: FIBRE, sugar: SUGAR_TOTAL, salt: SALT,
+    resting: Math.round(resting), daily: Math.round(daily), exercise: Math.round(exercise),
+    adjustment: Math.round(adjustment), burn: Math.round(burn), floored,
+  };
+}
+
+/** Caffeine cut-off eight hours before bed, never before 10:00 or after 18:00. */
+export function caffeineCutoff(bedtime: string) {
+  const [h] = bedtime.split(':').map(Number);
+  const hour = Math.min(18, Math.max(10, (h < 12 ? h + 24 : h) - 8));
+  return `${String(hour).padStart(2, '0')}:${bedtime.split(':')[1] ?? '00'}`;
+}
+
+/** A fortnight that matches how often the person wants to train. */
+export function buildSchedule(p: Profile, nutrition: 'open' | '16:8' | '18:6') {
+  const patterns: Record<number, number[]> = { 0: [], 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+  const rota = p.goal === 'endurance' ? ['zone2', 'A', 'intervals', 'zone2', 'B'] : p.goal === 'health' || p.goal === 'fitness' ? ['A', 'zone2', 'B', 'zone2', 'C'] : ['A', 'B', 'C'];
+  const days = patterns[Math.min(7, Math.max(0, Math.round(p.sessions)))];
+  let n = 0;
+  return Array.from({ length: 14 }, (_, i) => {
+    const trains = days.includes(i % 7);
+    const session = trains ? rota[n++ % rota.length] : 'rest';
+    return { day: i + 1, session, intensity: (trains && session !== 'zone2' ? 'M' : 'L') as Intensity, nutrition };
+  });
+}

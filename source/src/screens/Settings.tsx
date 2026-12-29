@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { db, patchState, saveConfig, seedConfig, type ConfigKey } from '../db';
-import { Badge, Banner, Button, Chip, Collapsible, Field, Modal, NumberInput, Segmented, SettingNumber, Toggle, num } from '../components/ui';
+import { Badge, Banner, Button, Card, Chip, Collapsible, Field, Modal, NumberInput, Segmented, SettingNumber, Toggle, num } from '../components/ui';
 import InfoButton from '../components/Info';
 import PhotoSettings from '../components/PhotoSettings';
 import { AREAS } from '../components/Rehab';
@@ -20,6 +20,10 @@ export default function Settings() {
         <p className="text-sm text-muted">Your records are stored only on this device.</p>
       </header>
       <Backups />
+      <Card title="Your profile and goals" info="dailyGoal">
+        <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
+        <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-black">Run setup again</a>
+      </Card>
       <Calendar />
       <Schedule />
       <Sessions />

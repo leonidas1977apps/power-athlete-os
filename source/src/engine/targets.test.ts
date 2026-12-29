@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { buildSchedule, caffeineCutoff, guard, restingKcal, targets } from './targets';
+import type { Profile } from '../types';
+
+const base: Profile = { sex: 'male', age: 40, heightCm: 180, weightKg: 90, goal: 'lose', pace: 0.5, dayJob: 'seated', sessions: 4, minutes: 60, experience: 'regular', eating: 'open', allergens: [], health: [], bedtime: '23:00' };
+
+describe('targets', () => {
+  it('uses Mifflin-St Jeor', () => {
+    expect(restingKcal(base)).toBe(900 + 1125 - 200 + 5);
+    expect(restingKcal({ ...base, sex: 'female' })).toBe(900 + 1125 - 200 - 161);
+  });
+
+  it('builds a deficit for fat loss and adds logged training', () => {
+    const rest = targets(base, { trained: 'none' });
+    const hard = targets(base, { trained: 'H' });
+    expect(rest.adjustment).toBeLessThan(0);
+    expect(hard.kcal).toBeGreaterThan(rest.kcal);
+    expect(hard.exercise).toBe(630);
+    expect(rest.kcal % 10).toBe(0);
+  });
+
+  it('never cuts more than a quarter, or below the floor', () => {
+    const t = targets({ ...base, pace: 0.75, weightKg: 160 }, { trained: 'none' });
+    expect(-t.adjustment).toBeLessThanOrEqual(t.burn * 0.25 + 5);
+    const small = targets({ ...base, sex: 'female', age: 60, heightCm: 150, weightKg: 50, sessions: 0 });
+    expect(small.kcal).toBeGreaterThanOrEqual(Math.min(1200, Math.floor(small.burn / 10) * 10));
+    expect(small.floored).toBe(true);
+  });
+
+  it('eats at maintenance on a diet break, and adds a surplus for muscle', () => {
+    expect(targets(base, { maintenance: true }).adjustment).toBe(0);
+    expect(targets({ ...base, goal: 'muscle' }).adjustment).toBeGreaterThan(0);
+  });
+
+  it('macros add up to roughly the calories', () => {
+    const t = targets(base);
+    expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal)).toBeLessThan(10);
+  });
+
+  it('refuses a cut and fasting where it is not safe', () => {
+    for (const p of [{ ...base, age: 16 }, { ...base, health: ['pregnant'] }, { ...base, health: ['eating'] }, { ...base, weightKg: 55 }]) {
+      expect(guard(p)).toMatchObject({ noDeficit: true, noFasting: true });
+      expect(targets(p).adjustment).toBe(0);
+    }
+    expect(guard({ ...base, health: ['diabetes'] })).toMatchObject({ noDeficit: false, noFasting: true });
+    expect(guard(base).reasons).toEqual([]);
+  });
+
+  it('sets caffeine eight hours before bed', () => {
+    expect(caffeineCutoff('23:00')).toBe('15:00');
+    expect(caffeineCutoff('00:30')).toBe('16:30');
+  });
+
+  it('matches the schedule to the sessions asked for', () => {
+    const s = buildSchedule({ ...base, sessions: 3 }, 'open');
+    expect(s).toHaveLength(14);
+    expect(s.filter((d) => d.session !== 'rest')).toHaveLength(6);
+  });
+});

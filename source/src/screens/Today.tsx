@@ -5,6 +5,8 @@ import { Badge, Banner, Button, Card, Field, Modal, Toggle } from '../components
 import InfoButton from '../components/Info';
 import PhaseTracks from '../components/PhaseTracks';
 import { AREAS, RehabButtons, RehabSheet, type Area } from '../components/Rehab';
+import { GoalCard, useGoal } from '../components/GoalMeter';
+import { guard } from '../engine/targets';
 import { dayPlan, fastStartWarnings, type DayPlan } from '../engine/plan';
 import { readiness, type Readiness } from '../engine/readiness';
 import { supplementCards } from '../engine/supplements';
@@ -12,7 +14,7 @@ import { hydrationDistortion } from '../engine/trends';
 import { ELECTROLYTE_SYMPTOMS } from '../engine/symptoms';
 import { addDays, atTime, fmtDate, fmtDuration, localDate } from '../engine/dates';
 
-const NUTRITION = { '18:6': '18:6 Fed', '16:8': '16:8 Fed (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
+const NUTRITION = { open: 'Regular meals', '18:6': '18:6 Fed', '16:8': '16:8 Fed (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
 const LOAD = { L: 'Low', M: 'Medium', H: 'High' };
 const hhmm = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const toLocalInput = (iso: string) => {
@@ -40,6 +42,7 @@ export default function Today() {
 
       <PhaseTracks plan={plan} />
       <ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} />
+      <GoalCard date={today} />
       <ReadinessCard ready={ready} />
 
       {distortion && (
@@ -70,17 +73,21 @@ export default function Today() {
 
       {sore && <RehabSheet area={sore} onClose={() => setSore(null)} />}
 
-      <FastingCard plan={plan} />
+      {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
       <CaffeineClock />
       <TrainingCard plan={plan} />
       <NutritionCard plan={plan} />
-      <Supplements plan={plan} />
+      {state.profile && guard(state.profile).reasons.length > 0
+        ? <Card title="Supplements" info="supplements"><p className="text-sm">Because of your health answers, no supplement list is suggested. Ask a pharmacist or your doctor what is right for you.</p></Card>
+        : <Supplements plan={plan} />}
     </>
   );
 }
 
 function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number | null }) {
   const { windows } = useApp().protocol;
+  const goal = useGoal(plan.date);
+  const hidden = useApp().state.profile && !goal;
   const window = plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad' ? windows[plan.nutrition] : null;
   return (
     <div className="rounded-2xl border border-volt bg-volt/10 p-4">
@@ -91,9 +98,9 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
       <p className="text-xl font-black">{NUTRITION[plan.nutrition]}</p>
       <p className="text-sm">
         {window && `Eating window ${window.start} to ${window.end}. `}
-        {plan.protein ? `Protein ${plan.protein[0]} to ${plan.protein[1]}\u00a0g.` : 'No food today: water and electrolytes.'}
+        {!plan.protein ? 'No food today: water and electrolytes.' : goal ? `Protein about ${goal.t.protein}\u00a0g.` : hidden ? '' : `Protein ${plan.protein[0]} to ${plan.protein[1]}\u00a0g.`}
       </p>
-      {plan.diet.inBreak && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
+      {plan.diet.inBreak && !hidden && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
       {plan.meso.isDeload && <p className="mt-1 text-sm font-semibold text-warn">Deload overlay: lifting sets down, cardio capped at Zone 2 / mobility / light padel.</p>}
     </div>
   );
@@ -202,7 +209,7 @@ function FastingCard({ plan }: { plan: DayPlan }) {
           {avoid.length > 0 && <p className="text-warn"><strong>Avoid:</strong> {avoid.join(', ')}.</p>}
         </div>
       )}
-      <Button className="mt-3" variant={plan.nutrition === 'fast' ? 'primary' : 'ghost'} onClick={requestStart}>Start extended fast</Button>
+      {(!state.profile || state.profile.eating === 'programme') && <Button className="mt-3" variant={plan.nutrition === 'fast' ? 'primary' : 'ghost'} onClick={requestStart}>Start extended fast</Button>}
       {confirm && (
         <Modal title={`Start a ${protocol.fasting.targetHours} h fast now?`} actions={<><Button variant={confirm.length ? 'primary' : 'ghost'} onClick={() => setConfirm(null)}>Don't start</Button><Button variant={confirm.length ? 'ghost' : 'primary'} onClick={start}>{confirm.length ? 'Start anyway' : 'Start fast'}</Button></>}>
           {confirm.map((w) => <p key={w}>▲ {w}</p>)}

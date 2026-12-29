@@ -1,0 +1,271 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useApp } from '../data';
+import { patchState } from '../db';
+import { parseBackup, restoreBackup } from '../backup';
+import { applyProfile } from '../lib/applyProfile';
+import { Banner, Button, Chip, Field, NumberInput, Segmented, Toggle, num, str } from '../components/ui';
+import { DAY_JOB, GOALS, PACES, bmi, guard, minHealthyKg, targets, type Goal } from '../engine/targets';
+import type { Profile } from '../types';
+
+const STEPS = ['welcome', 'about', 'health', 'goal', 'activity', 'eating', 'routine', 'plan'] as const;
+
+const HEALTH = [
+  ['pregnant', 'Pregnant or breastfeeding'],
+  ['eating', 'A current or past eating disorder'],
+  ['diabetes', 'Diabetes, or medicine for blood sugar'],
+  ['condition', 'A heart, kidney or other condition that affects diet'],
+] as const;
+
+const ALLERGENS = [['milk', 'Milk'], ['eggs', 'Eggs'], ['gluten', 'Gluten'], ['nuts', 'Tree nuts'], ['peanuts', 'Peanuts'], ['fish', 'Fish'], ['crustaceans', 'Shellfish'], ['soybeans', 'Soya'], ['sesame-seeds', 'Sesame']] as const;
+
+const Choice = ({ on, title, hint, onClick }: { on: boolean; title: string; hint: string; onClick: () => void }) => (
+  <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`block w-full rounded-2xl border p-3 text-left ${on ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
+    <span className="flex items-center justify-between gap-2 font-bold">{title}<span aria-hidden className={on ? 'text-volt' : 'invisible'}>✓</span></span>
+    <span className="block text-sm text-muted">{hint}</span>
+  </button>
+);
+
+const kgToStone = (kg: number) => { const lb = Math.round(kg * 2.20462); return [Math.floor(lb / 14), lb % 14]; };
+const cmToFeet = (cm: number) => { const inches = Math.round(cm / 2.54); return [Math.floor(inches / 12), inches % 12]; };
+
+/** Keeps what was typed in whichever units are showing, and reports metric. */
+function Measure({ label, metric, value, onChange }: { label: 'Weight' | 'Height' | 'Target weight'; metric: boolean; value: number | undefined; onChange: (v: number | undefined) => void }) {
+  const height = label === 'Height';
+  const split = value == null ? undefined : height ? cmToFeet(value) : kgToStone(value);
+  const [a, setA] = useState(metric ? str(value) : str(split?.[0]));
+  const [b, setB] = useState(metric ? '' : str(split?.[1]));
+  if (metric) return <NumberInput label={`${label} (${height ? 'cm' : 'kg'})`} value={a} onChange={(x) => { setA(x); onChange(num(x)); }} />;
+  const report = (major: string, minor: string) => {
+    const M = num(major);
+    if (M == null) return onChange(undefined);
+    const total = (height ? M * 12 : M * 14) + (num(minor) ?? 0);
+    onChange(Math.round(total * (height ? 2.54 : 0.453592) * 10) / 10);
+  };
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <NumberInput label={`${label} (${height ? 'ft' : 'st'})`} value={a} onChange={(x) => { setA(x); report(x, b); }} />
+      <NumberInput label={height ? '(in)' : '(lb)'} value={b} onChange={(x) => { setB(x); report(a, x); }} />
+    </div>
+  );
+}
+
+export default function Onboarding({ onDone }: { onDone: () => void }) {
+  const { state, daily, scans } = useApp();
+  const old = state.profile ?? undefined;
+  const [step, setStep] = useState(0);
+  const [metric, setMetric] = useState(true);
+  const [d, setD] = useState<Partial<Profile>>(() => old ?? { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' });
+  const [age, setAge] = useState(str(old?.age));
+  const [sore, setSore] = useState({ lower: state.rehabLower, upper: state.rehabUpper });
+  // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
+  const [schedule, setSchedule] = useState(!old && !daily.length && !scans.length);
+  const [error, setError] = useState('');
+  const set = (patch: Partial<Profile>) => { setD((x) => ({ ...x, ...patch })); setError(''); };
+  const id = STEPS[step];
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+
+  const complete = d.sex && d.weightKg && d.heightCm && d.goal && d.dayJob && d.experience && age;
+  const profile = complete ? ({ ...d, age: Number(age) } as Profile) : null;
+  const g = d.weightKg && d.heightCm && age ? guard({ ...d, age: Number(age), health: d.health ?? [] } as Profile) : null;
+
+  const problem = (): string => {
+    if (id === 'about') {
+      if (!d.sex) return 'Choose an option under "Sex".';
+      const a = num(age);
+      if (a == null || a > 100) return 'Enter your age.';
+      if (a < 13) return 'This app is for people aged 13 and over.';
+      if (!d.heightCm || d.heightCm < 120 || d.heightCm > 230) return 'Enter a height between 120 and 230 cm.';
+      if (!d.weightKg || d.weightKg < 30 || d.weightKg > 300) return 'Enter a weight between 30 and 300 kg.';
+    }
+    if (id === 'goal') {
+      if (!d.goal) return 'Pick the goal that matters most right now.';
+      if (d.goal === 'lose' && !g?.noDeficit && d.targetKg != null) {
+        if (d.targetKg >= d.weightKg!) return 'For fat loss, the target should be below your weight now.';
+        if (d.targetKg < minHealthyKg(d.heightCm!)) return `The lowest healthy weight for your height is about ${minHealthyKg(d.heightCm!)} kg. Set a target at or above it.`;
+      }
+      if (d.goal === 'muscle' && d.targetKg != null && d.targetKg <= d.weightKg!) return 'For muscle gain, the target should be above your weight now.';
+    }
+    if (id === 'activity' && (!d.dayJob || !d.experience)) return 'Answer both of the choices on this screen.';
+    return '';
+  };
+  const next = () => { const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
+  const skip = () => { void patchState({ profile: state.profile ?? null }); onDone(); };
+  const finish = async () => {
+    if (!profile) return;
+    try {
+      await applyProfile(profile, { sore, schedule });
+      onDone();
+    } catch (e) {
+      setError(`Not saved: ${(e as Error).message}`);
+    }
+  };
+  const restore = async (file: File) => {
+    try {
+      await restoreBackup(parseBackup(await file.text()));
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const toggle = (key: 'health' | 'allergens', v: string) => set({ [key]: d[key]!.includes(v) ? d[key]!.filter((x) => x !== v) : [...d[key]!, v] });
+
+  const heading = (title: string, why: ReactNode) => (
+    <header>
+      <h1 className="text-2xl font-black">{title}</h1>
+      <p className="mt-1 text-sm text-muted">{why}</p>
+    </header>
+  );
+  const t = profile ? targets(profile) : null;
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      {step > 0 && (
+        <div className="mb-4 flex items-center gap-3">
+          <button type="button" aria-label="Back" onClick={() => { setError(''); setStep(step - 1); }} className="-ml-2 h-11 w-11 text-2xl text-muted">‹</button>
+          <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length - 1} aria-valuenow={step} className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><div className="h-full bg-volt transition-all" style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} /></div>
+          <span className="text-xs text-muted tabular-nums">{step} of {STEPS.length - 1}</span>
+        </div>
+      )}
+
+      <div className="flex-1 space-y-4">
+        {id === 'welcome' && (
+          <>
+            {heading(old ? 'Update your plan' : 'Let\'s build your plan', 'About two minutes. Your answers set your daily calories and nutrients, and you can change them at any time.')}
+            <ul className="space-y-2 text-sm">
+              <li>✓ Everything stays on this device. No account.</li>
+              <li>✓ We only ask what changes your plan.</li>
+              <li>✓ Figures are estimates for guidance, not medical advice.</li>
+            </ul>
+            <Field label="What should we call you? (optional)"><input autoComplete="given-name" value={d.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
+            {!old && (
+              <label className="block text-sm underline">
+                I have a backup to restore
+                <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+              </label>
+            )}
+          </>
+        )}
+
+        {id === 'about' && (
+          <>
+            {heading('About you', 'These four figures estimate the energy your body uses at rest.')}
+            <div>
+              <p className="mb-1 text-xs font-semibold text-muted">Sex (used only in the energy formula)</p>
+              <Segmented label="Sex" options={[{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }, { value: 'unsaid', label: 'Rather not say' }]} value={d.sex} onChange={(sex) => set({ sex })} />
+            </div>
+            <NumberInput label="Age" value={age} onChange={(v) => { setAge(v); setError(''); }} />
+            <Segmented label="Units" options={[{ value: 1, label: 'kg and cm' }, { value: 0, label: 'st, lb and ft' }]} value={metric ? 1 : 0} onChange={(v) => setMetric(v === 1)} />
+            <Measure key={`h${metric}`} label="Height" metric={metric} value={d.heightCm} onChange={(heightCm) => set({ heightCm })} />
+            <Measure key={`w${metric}`} label="Weight" metric={metric} value={d.weightKg} onChange={(weightKg) => set({ weightKg })} />
+          </>
+        )}
+
+        {id === 'health' && (
+          <>
+            {heading('A quick health check', 'Some eating advice is not safe for everyone. Tick anything that applies, so we leave it out.')}
+            {HEALTH.map(([key, label]) => <Toggle key={key} label={label} checked={d.health!.includes(key)} onChange={() => toggle('health', key)} />)}
+            <p className="text-sm text-muted">None of these? Just continue.</p>
+            {g?.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
+          </>
+        )}
+
+        {id === 'goal' && (
+          <>
+            {heading('What matters most?', 'Pick one main goal. It decides how much you eat and how much protein you need.')}
+            <div role="radiogroup" aria-label="Main goal" className="space-y-2">
+              {(Object.keys(GOALS) as Goal[]).filter((k) => !(g?.noDeficit && k === 'lose')).map((k) => <Choice key={k} on={d.goal === k} title={GOALS[k].label} hint={GOALS[k].blurb} onClick={() => set({ goal: k, targetKg: k === d.goal ? d.targetKg : undefined })} />)}
+            </div>
+            {(d.goal === 'lose' || d.goal === 'muscle') && !g?.noDeficit && (
+              <Measure key={`t${metric}${d.goal}`} label="Target weight" metric={metric} value={d.targetKg} onChange={(targetKg) => set({ targetKg })} />
+            )}
+            {d.goal === 'lose' && !g?.noDeficit && (
+              <div>
+                <p className="mb-1 text-xs font-semibold text-muted">How fast?</p>
+                <Segmented label="Pace" options={PACES.map((p, i) => ({ value: p, label: ['Gentle', 'Steady', 'Faster'][i] }))} value={d.pace} onChange={(pace) => set({ pace })} />
+                <p className="mt-1 text-xs text-muted">About {((d.pace! / 100) * (d.weightKg ?? 0)).toFixed(1)} kg a week. Slower is easier to keep up and protects muscle.</p>
+              </div>
+            )}
+          </>
+        )}
+
+        {id === 'activity' && (
+          <>
+            {heading('How you move', 'This estimates what you burn on top of resting.')}
+            <p className="text-xs font-semibold text-muted">A normal day, outside exercise</p>
+            <Segmented label="Day job activity" options={Object.entries(DAY_JOB).map(([value, v]) => ({ value: value as Profile['dayJob'], label: v.label.replace('Mostly s', 'S').replace('On my feet a lot', 'On my feet').replace('Physical work', 'Physical') }))} value={d.dayJob} onChange={(dayJob) => set({ dayJob })} />
+            <p className="text-xs font-semibold text-muted">Exercise sessions a week</p>
+            <Segmented label="Sessions a week" options={[0, 1, 2, 3, 4, 5, 6, 7]} value={d.sessions} onChange={(sessions) => set({ sessions })} />
+            <p className="text-xs font-semibold text-muted">Typical session</p>
+            <Segmented label="Minutes per session" options={[20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} value={d.minutes} onChange={(minutes) => set({ minutes })} />
+            <p className="text-xs font-semibold text-muted">Training experience</p>
+            <Segmented label="Experience" options={[{ value: 'new', label: 'New' }, { value: 'regular', label: 'Regular' }, { value: 'experienced', label: 'Years' }]} value={d.experience} onChange={(experience) => set({ experience })} />
+            <p className="text-xs font-semibold text-muted">Anything sore? We will suggest kinder exercises.</p>
+            <div className="flex flex-wrap gap-2">
+              <Chip on={sore.lower} onClick={() => setSore((s) => ({ ...s, lower: !s.lower }))}>Achilles or knee</Chip>
+              <Chip on={sore.upper} onClick={() => setSore((s) => ({ ...s, upper: !s.upper }))}>Shoulder or elbow</Chip>
+            </div>
+          </>
+        )}
+
+        {id === 'eating' && (
+          <>
+            {heading('How you eat', 'Fasting is optional. It does not make a calorie target unnecessary, and many people do better without it.')}
+            <div role="radiogroup" aria-label="Eating pattern" className="space-y-2">
+              <Choice on={d.eating === 'open' || !!g?.noFasting} title="Regular meals" hint="No fasting. Eat when it suits you." onClick={() => set({ eating: 'open' })} />
+              {!g?.noFasting && (
+                <>
+                  <Choice on={d.eating === '16:8'} title="16:8" hint="Eat within eight hours, such as midday to 8pm." onClick={() => set({ eating: '16:8' })} />
+                  <Choice on={d.eating === '18:6'} title="18:6" hint="Eat within six hours. Harder to fit in your protein." onClick={() => set({ eating: '18:6' })} />
+                  {d.experience === 'experienced' && <Choice on={d.eating === 'programme'} title="Full programme" hint="Adds one-meal days and a 36 to 40 hour fast. Only for experienced, healthy adults." onClick={() => set({ eating: 'programme' })} />}
+                </>
+              )}
+            </div>
+            <p className="text-xs font-semibold text-muted">Any allergies or intolerances? We will warn you when a scanned product lists them.</p>
+            <div className="flex flex-wrap gap-2">{ALLERGENS.map(([key, label]) => <Chip key={key} on={d.allergens!.includes(key)} onClick={() => toggle('allergens', key)}>{label}</Chip>)}</div>
+          </>
+        )}
+
+        {id === 'routine' && (
+          <>
+            {heading('Your routine', 'Caffeine late in the day disturbs sleep, so we set your cut-off eight hours before bed.')}
+            <Field label="Usual bedtime"><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
+            <Toggle label={`Build a training fortnight for ${d.sessions} session${d.sessions === 1 ? '' : 's'} a week`} hint="Replaces the current 14-day schedule. You can edit it under Plan." checked={schedule} onChange={setSchedule} />
+          </>
+        )}
+
+        {id === 'plan' && profile && t && (
+          <>
+            {heading(`${profile.name ? `${profile.name}, here` : 'Here'} is your starting plan`, 'An estimate to begin with. Watch your weight trend for two to three weeks and adjust if it is not moving as expected.')}
+            {g!.hideNumbers ? <Banner tone="info" title="Calorie and macro targets are hidden"><p>You can still keep a food diary. Please plan meals with your clinician.</p></Banner> : (
+              <>
+                <div className="rounded-2xl border border-volt bg-volt/10 p-4 text-center">
+                  <p className="text-5xl font-black tabular-nums">{t.kcal.toLocaleString('en-GB')}</p>
+                  <p className="text-sm text-muted">kcal on an average day</p>
+                </div>
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                  {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-black">{v} g</dd></div>)}
+                </dl>
+                <div className="rounded-2xl bg-surface p-4 text-sm">
+                  <p className="font-bold">How we got there</p>
+                  <dl className="mt-1 space-y-1">
+                    {([['At rest', t.resting], ['Daily life', t.daily], ['Exercise, averaged', t.exercise], [t.adjustment < 0 ? 'Fat loss cut' : 'Goal surplus', t.adjustment]] as const).filter(([, v]) => v !== 0).map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-muted">{k}</dt><dd className="tabular-nums">{v > 0 ? '+' : '−'}{Math.abs(v).toLocaleString('en-GB')}</dd></div>)}
+                  </dl>
+                  {t.floored && <p className="mt-2 text-warn">We have not gone lower than this. Eating less than this is not advisable without supervision.</p>}
+                </div>
+                <p className="text-sm text-muted">Daily guides: fibre {t.fibre} g or more, saturated fat under {t.satFat} g, total sugars under {t.sugar} g, salt under {t.salt} g.</p>
+              </>
+            )}
+            {g!.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
+            {bmi(profile.weightKg, profile.heightCm) < 18.5 && <Banner tone="warn" title="It is worth talking to your GP about your weight." />}
+          </>
+        )}
+      </div>
+
+      <div className="sticky bottom-0 mt-4 space-y-2 bg-bg py-2">
+        {error && <p role="alert" className="text-sm font-semibold text-warn">▲ {error}</p>}
+        <Button variant="primary" className="w-full" onClick={id === 'plan' ? finish : next}>{id === 'plan' ? 'Start' : id === 'welcome' ? 'Get started' : 'Continue'}</Button>
+        {id === 'welcome' && <Button className="w-full" onClick={skip}>{old ? 'Cancel' : 'Skip for now'}</Button>}
+      </div>
+    </main>
+  );
+}

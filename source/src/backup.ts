@@ -67,6 +67,8 @@ export function parseBackup(text: string): Backup {
     const problem = shapeError(seed[key], b.config[key], key);
     if (problem) throw new Error(`Settings in the backup are malformed: ${problem}`);
   }
+  const profile = (b.config.state as { profile?: { weightKg?: unknown; heightCm?: unknown; age?: unknown; health?: unknown; allergens?: unknown } } | undefined)?.profile;
+  if (profile && !([profile.weightKg, profile.heightCm, profile.age].every((n) => typeof n === 'number') && Array.isArray(profile.health) && Array.isArray(profile.allergens))) throw new Error('The profile in the backup is malformed.');
   return b;
 }
 
