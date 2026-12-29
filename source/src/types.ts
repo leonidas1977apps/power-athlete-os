@@ -52,8 +52,20 @@ export interface AppState {
   lastBackup: string | null;
 }
 
+export interface FoodEntry {
+  id: string;
+  name: string;
+  source: 'barcode' | 'photo' | 'manual';
+  grams?: number;
+  kcal?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+}
+
 export interface Daily {
   date: string;
+  foods?: FoodEntry[];
   hrv?: number;
   sleepMin?: number;
   sleepScore?: number;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../data';
 import { db } from '../db';
 import { Badge, Button, Card, Chip, Field, Modal, NumberInput, Segmented, num } from '../components/ui';
+import InfoButton from '../components/Info';
 import { fmtDate } from '../engine/dates';
 import type { Food, LabMarker, LabPanel } from '../types';
 
@@ -29,7 +30,10 @@ function Dna() {
   const found = genetics.traits.filter((t) => (!cat || t.category === cat) && (!needle || [t.title, t.result, t.rule, t.category, ...t.genes].join(' ').toLowerCase().includes(needle)));
   return (
     <>
-      <p className="text-xs text-muted">{genetics.source} sample {genetics.sample}</p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-xs text-muted">{genetics.source} sample {genetics.sample}</p>
+        <InfoButton topic="notes" />
+      </div>
       <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
       {found.map((t) => (
@@ -60,10 +64,11 @@ function Foods() {
   const tierOf = (f: Food) => (f.uml >= redMin ? 'red' : f.uml >= amberMin ? 'amber' : f.uml >= watchMin ? 'watch' : f.uml > 0 ? 'low' : 'green');
   const needle = q.trim().toLowerCase();
   const match = foods.foods.filter((f) => !needle || [f.name, f.group, ...(f.aliases ?? [])].join(' ').toLowerCase().includes(needle));
+  const firstTier = TIERS.find((t) => (!tier || t.key === tier) && match.some((f) => tierOf(f) === t.key))?.key;
   return (
     <>
       {foods.date && <p className="text-xs text-muted">{foods.test}, {fmtDate(foods.date)}, ref {foods.ref}. {foods.disclaimer}</p>}
-      {!foods.foods.length && <Card><p className="text-sm">No foods yet. Import your private profile under <a className="underline" href="#plan">Plan</a>, or add foods there.</p></Card>}
+      {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">No foods yet. Import your private profile under <a className="underline" href="#plan">Plan</a>, or add foods there.</p></Card>}
       <input type="search" aria-label="Search foods" placeholder="Search a food (e.g. egg, whey, oats)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {TIERS.filter((t) => t.key !== 'low').map((t) => <Chip key={t.key} on={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}>{t.icon} {t.label.split(':')[0]}</Chip>)}
@@ -72,7 +77,7 @@ function Foods() {
         const items = match.filter((f) => tierOf(f) === t.key).sort((a, b) => b.uml - a.uml || a.name.localeCompare(b.name));
         if (!items.length) return null;
         return (
-          <Card key={t.key} title={`${t.icon} ${t.label}`}>
+          <Card key={t.key} title={`${t.icon} ${t.label}`} info={t.key === firstTier ? 'foods' : undefined}>
             <ul className="divide-y divide-line">
               {items.map((f) => (
                 <li key={f.name} className="flex items-start justify-between gap-3 py-2 text-sm">
@@ -121,7 +126,7 @@ function Labs() {
   return (
     <>
       {testosterone.length > 0 && (
-        <Card title="Total testosterone history">
+        <Card title="Total testosterone history" info="labs">
           <ul className="divide-y divide-line text-sm">
             {testosterone.map(({ p, m }) => (
               <li key={p.id} className="py-2">
@@ -136,8 +141,8 @@ function Labs() {
       )}
       <Button variant="primary" onClick={() => setAdding(!adding)}>{adding ? 'Close form' : 'Add New Blood Panel'}</Button>
       {adding && <AddPanel onDone={() => setAdding(false)} />}
-      {newest.map((p) => (
-        <Card key={p.id} title={p.lab} right={<span className="text-xs whitespace-nowrap text-muted">{p.dateLabel ?? fmtDate(p.date)}</span>}>
+      {newest.map((p, i) => (
+        <Card key={p.id} title={p.lab} info={i === 0 && !testosterone.length ? 'labs' : undefined} right={<span className="text-xs whitespace-nowrap text-muted">{p.dateLabel ?? fmtDate(p.date)}</span>}>
           <ul className="space-y-3">
             {p.markers.map((m) => (
               <li key={m.name} className="text-sm">

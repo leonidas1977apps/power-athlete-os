@@ -116,7 +116,7 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
     notes.push(`Working effort: RIR ${rir ?? (meso.isDeload ? '3 or more' : '1 to 2')}.`);
     if (meso.isDeload) notes.push(`Deload: working sets cut by about ${protocol.mesocycle.deloadSetCutPct}%.`);
   }
-  if (state.rehabLower || state.rehabUpper) notes.push(`Joint-friendly mode: ${protocol.rehab.reminders.join('; ')}.`);
+  if (state.rehabLower || state.rehabUpper) notes.push(`Protect mode is on. Recovery: ${protocol.rehab.reminders.join('; ')}.`);
 
   const mode: DayMode = nutrition === 'fast' ? 'fast' : nutrition === 'refeed' ? 'refeed' : meso.isDeload ? 'deload' : nutrition === 'omad' ? 'omad' : 'fed';
   const trainingDay = session.kind !== 'rest' && level !== 'red';

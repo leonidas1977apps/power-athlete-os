@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useApp, useNow } from '../data';
 import { patchState, saveDaily } from '../db';
-import { Badge, Banner, Button, Card, Chip, Field, Modal, Toggle } from '../components/ui';
+import { Badge, Banner, Button, Card, Field, Modal, Toggle } from '../components/ui';
+import InfoButton from '../components/Info';
+import PhaseTracks from '../components/PhaseTracks';
+import { AREAS, RehabButtons, RehabSheet, type Area } from '../components/Rehab';
 import { dayPlan, fastStartWarnings, type DayPlan } from '../engine/plan';
 import { readiness, type Readiness } from '../engine/readiness';
 import { supplementCards } from '../engine/supplements';
@@ -25,23 +28,17 @@ export default function Today() {
   const plan = dayPlan(today, { state, protocol, today, level: ready.level });
   const fasting = plan.nutrition === 'fast' || !!state.activeFast;
   const symptoms = log?.symptoms ?? [];
+  const [sore, setSore] = useState<Area | null>(null);
   const distortion = [today, addDays(today, -1)].map((d) => hydrationDistortion(scans, d, app.athlete.hydration.alertBelowPct)).find(Boolean);
 
   return (
     <>
       <header>
         <p className="text-sm text-muted">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="text-2xl font-black">Command Centre</h1>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Badge tone={plan.meso.isDeload ? 'warn' : 'volt'}>Week {plan.meso.week} of {protocol.mesocycle.weeks}: {plan.meso.isDeload ? 'Deload' : 'Build'}</Badge>
-          <Badge>Week {plan.meso.abWeek}, day {plan.meso.fortnightDay} of 14</Badge>
-          <Badge tone={plan.diet.inBreak ? 'good' : 'plain'}>
-            {plan.diet.inBreak ? `Diet break: day ${plan.diet.day} of ${plan.diet.length}` : `Diet break in ${plan.diet.daysUntilBreak} days`}
-          </Badge>
-        </div>
-        {(plan.diet.inBreak || plan.diet.daysUntilBreak <= 14) && <p className="mt-1 text-xs text-muted">{plan.diet.reason}. Starts {fmtDate(plan.diet.nextStart)}.</p>}
+        <h1 className="text-2xl font-black">Today's Plan</h1>
       </header>
 
+      <PhaseTracks plan={plan} />
       <ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} />
       <ReadinessCard ready={ready} />
 
@@ -63,13 +60,15 @@ export default function Today() {
       )}
       {symptoms.includes('niggle') && !(state.rehabLower || state.rehabUpper) && (
         <Banner tone="warn" title="Niggle logged: respect it">
-          <p>Early pain signals count. Switch on a joint-friendly mode?</p>
+          <p>Early pain signals count. Tap the sore area to see what would change.</p>
           <div className="flex gap-2">
-            <Button onClick={() => patchState({ rehabLower: true })}>Lower body</Button>
-            <Button onClick={() => patchState({ rehabUpper: true })}>Upper body</Button>
+            <Button onClick={() => setSore('lower')}>{AREAS.lower.button}</Button>
+            <Button onClick={() => setSore('upper')}>{AREAS.upper.button}</Button>
           </div>
         </Banner>
       )}
+
+      {sore && <RehabSheet area={sore} onClose={() => setSore(null)} />}
 
       <FastingCard plan={plan} />
       <CaffeineClock />
@@ -85,11 +84,14 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
   const window = plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad' ? windows[plan.nutrition] : null;
   return (
     <div className="rounded-2xl border border-volt bg-volt/10 p-4">
-      <p className="text-xs font-bold tracking-widest text-muted uppercase">Metabolic mode</p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-xs font-bold tracking-widest text-muted uppercase">Metabolic mode</p>
+        <InfoButton topic="metabolicMode" />
+      </div>
       <p className="text-xl font-black">{NUTRITION[plan.nutrition]}</p>
       <p className="text-sm">
         {window && `Eating window ${window.start} to ${window.end}. `}
-        {plan.protein ? `Protein ${plan.protein[0]} to ${plan.protein[1]} g.` : 'No food today: water and electrolytes.'}
+        {plan.protein ? `Protein ${plan.protein[0]} to ${plan.protein[1]}\u00a0g.` : 'No food today: water and electrolytes.'}
       </p>
       {plan.diet.inBreak && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
       {plan.meso.isDeload && <p className="mt-1 text-sm font-semibold text-warn">Deload overlay: lifting sets down, cardio capped at Zone 2 / mobility / light padel.</p>}
@@ -107,7 +109,7 @@ const LIGHTS = {
 function ReadinessCard({ ready }: { ready: Readiness }) {
   const l = LIGHTS[ready.level];
   return (
-    <Card title="Readiness">
+    <Card title="Readiness" info="readiness">
       <div className="flex items-center gap-4">
         <div aria-hidden className={`h-14 w-14 flex-none rounded-full ${l.ring}`} />
         <div>
@@ -151,7 +153,7 @@ function FastingCard({ plan }: { plan: DayPlan }) {
     const priming = target - 30 * 60_000;
     const hours = elapsed / 3_600_000;
     return (
-      <Card title="Fast in progress" right={<Badge tone="volt">Target {Number(fast.targetHours.toFixed(1))} h</Badge>}>
+      <Card title="Fast in progress" info="eatingWindow" right={<Badge tone="volt">Target {Number(fast.targetHours.toFixed(1))} h</Badge>}>
         <p className="text-4xl font-black tabular-nums">{fmtDuration(elapsed)}</p>
         <p className="text-sm">{now.getTime() < target ? `Re-feed in ${fmtDuration(target - now.getTime())}, at ${hhmm(new Date(target))} on ${fmtDate(localDate(new Date(target)), { weekday: 'short' })}.` : 'Target reached: re-feed now.'}</p>
         <div className="my-3 h-2 overflow-hidden rounded-full bg-raised"><div className="h-full bg-volt" style={{ width: `${Math.min(100, (elapsed / (target - started)) * 100)}%` }} /></div>
@@ -191,7 +193,7 @@ function FastingCard({ plan }: { plan: DayPlan }) {
   }
 
   return (
-    <Card title={title}>
+    <Card title={title} info="eatingWindow">
       {line && <p className="text-lg font-bold">{line}</p>}
       {plan.nutrition === 'refeed' && (
         <div className="space-y-2 text-sm">
@@ -216,7 +218,7 @@ function CaffeineClock() {
   const now = useNow(30_000);
   const left = atTime(now, protocol.caffeineCutoff).getTime() - now.getTime();
   return (
-    <Card title="Caffeine cut-off" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? '✓ Open' : '■ Closed'}</Badge>}>
+    <Card title="Caffeine cut-off" info="caffeine" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? '✓ Open' : '■ Closed'}</Badge>}>
       <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${protocol.caffeineCutoff}` : `No more caffeine today (after ${protocol.caffeineCutoff}).`}</p>
       <p className="text-xs text-muted">Hard cut-off. Daily cap 300 to 400 mg.</p>
     </Card>
@@ -224,10 +226,10 @@ function CaffeineClock() {
 }
 
 function TrainingCard({ plan }: { plan: DayPlan }) {
-  const { state, protocol, daily, today } = useApp();
+  const { daily, today } = useApp();
   const yesterdayHigh = daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H';
   return (
-    <Card title="Training and prehab" right={<Badge tone={plan.intensity === 'H' ? 'warn' : 'plain'}>{LOAD[plan.intensity]}</Badge>}>
+    <Card title="Training and prehab" info="training" right={<Badge tone={plan.intensity === 'H' ? 'warn' : 'plain'}>{LOAD[plan.intensity]}</Badge>}>
       <p className="font-bold">{plan.session.title}</p>
       <p className="text-sm text-muted">{plan.session.summary}</p>
       {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}
@@ -246,11 +248,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
         </ul>
       )}
       {plan.notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Chip on={state.rehabLower} onClick={() => patchState({ rehabLower: !state.rehabLower })}>Lower tendon / niggle mode</Chip>
-        <Chip on={state.rehabUpper} onClick={() => patchState({ rehabUpper: !state.rehabUpper })}>Upper joint-friendly mode</Chip>
-      </div>
-      {(state.rehabLower || state.rehabUpper) && <p className="mt-2 text-sm text-muted">Recovery: {protocol.rehab.reminders.join(' · ')}</p>}
+      <RehabButtons />
     </Card>
   );
 }
@@ -259,7 +257,7 @@ function NutritionCard({ plan }: { plan: DayPlan }) {
   const { protocol } = useApp();
   if (plan.nutrition === 'fast') return null;
   return (
-    <Card title="Meal sequence">
+    <Card title="Meal sequence" info="mealSequence">
       <ol className="list-decimal pl-5 text-sm">{protocol.mealSequence.map((s) => <li key={s}>{s}</li>)}</ol>
       {plan.protein === protocol.protein.training && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG} g leucine.</p>}
       <details className="mt-2 text-sm">
@@ -283,7 +281,7 @@ function Supplements({ plan }: { plan: DayPlan }) {
     void saveDaily(today, { taken: [...next] });
   };
   return (
-    <Card title="Supplements and hydration" right={<Badge>{{ fed: 'Fed', omad: 'OMAD', fast: 'Fasting Shield', refeed: 'Re-Feed', deload: 'Deload' }[plan.mode]}</Badge>}>
+    <Card title="Supplements and hydration" info="supplements" right={<Badge>{{ fed: 'Fed', omad: 'OMAD', fast: 'Fasting Shield', refeed: 'Re-Feed', deload: 'Deload' }[plan.mode]}</Badge>}>
       <Toggle label="High-sweat session today" hint="Turns on the electrolyte bolus." checked={!!log?.highSweat} onChange={(v) => saveDaily(today, { highSweat: v })} />
       {cards.map((block) => (
         <fieldset key={block.id} className="mt-3 border-t border-line pt-3">

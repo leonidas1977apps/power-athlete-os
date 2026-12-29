@@ -1,0 +1,235 @@
+// Every explanation behind an ⓘ button. Figures come from the live settings, so edits are reflected here.
+import type { Config } from './db';
+
+export interface Help { title: string; what: string; why?: string; how?: string[] }
+
+type Ctx = Pick<Config, 'protocol' | 'athlete'>;
+
+const entries = {
+  // ---- Today ----
+  trainingBlock: ({ protocol: p }: Ctx) => ({
+    title: 'Training block',
+    what: `A repeating ${p.mesocycle.weeks}-week wave: build for ${p.mesocycle.weeks - 1} weeks, then deload in week ${p.mesocycle.deloadWeek}.`,
+    why: 'Fatigue builds up more quickly than fitness shows. A planned easy week lets joints, tendons and the nervous system catch up before they force you to stop.',
+  }),
+  buildWeek: () => ({
+    title: 'Build week',
+    what: 'A normal training week. Add a little weight or a rep where the last week felt controlled.',
+    how: ['Stop each set with 1 to 2 good reps still in the tank (RIR 1 to 2).', 'Keep hard days apart by at least 48 hours.'],
+  }),
+  deloadWeek: ({ protocol: p }: Ctx) => ({
+    title: 'Deload week',
+    what: 'A deliberately easy week. You still train, just much less.',
+    why: 'This is when the work from the build weeks is absorbed.',
+    how: [`Lifting sets are cut by about ${p.mesocycle.deloadSetCutPct}%.`, 'Cardio stays at Zone 2, mobility or light padel.', 'Long fasts pause and you eat on a gentle 16:8.'],
+  }),
+  fortnight: () => ({
+    title: 'Fortnight: Week A and Week B',
+    what: 'The schedule repeats every 14 days, alternating two kinds of week.',
+    why: 'Alternating a harder reset week with a steadier one gives you the benefit of a long fast without doing it every week.',
+  }),
+  weekA: () => ({
+    title: 'Week A: metabolic reset',
+    what: 'Mostly 18:6 eating, one OMAD (one meal a day) on a rest day, and one 36 to 40 hour fast placed on rest or easy walking.',
+    how: ['Never combine the long fast with hard training.'],
+  }),
+  weekB: () => ({
+    title: 'Week B: performance consolidation',
+    what: 'Steady 18:6 eating with one OMAD on a rest day, and no long fast.',
+    why: 'It gives training quality and recovery the priority.',
+  }),
+  foodPhase: ({ protocol: p }: Ctx) => ({
+    title: 'Food phase',
+    what: `You alternate between fat loss and a planned diet break. A break of ${p.dietBreak.breakDays} days arrives after every ${p.dietBreak.deficitWeeks} weeks, or sooner when a weight milestone is reached.`,
+    why: 'Long stretches of dieting slow progress and wear down adherence. Planning the pause stops it happening by accident.',
+  }),
+  fatLoss: () => ({
+    title: 'Fat loss',
+    what: 'You are eating a little less than you burn, with protein kept high to protect muscle.',
+  }),
+  dietBreak: () => ({
+    title: 'Diet break',
+    what: 'A planned spell of eating at maintenance: enough to hold your weight steady. It is part of the plan, not a lapse.',
+    why: 'It helps recovery, hormones and your head before the next stretch of fat loss.',
+    how: ['Long fasts pause; eat on 16:8.', 'Keep training as planned.'],
+  }),
+  metabolicMode: ({ protocol: p }: Ctx) => ({
+    title: 'Metabolic mode',
+    what: 'How to eat today: your eating window and protein target.',
+    how: [
+      `18:6: fast for 18 hours and eat between ${p.windows['18:6'].start} and ${p.windows['18:6'].end}.`,
+      `16:8: a gentler window, ${p.windows['16:8'].start} to ${p.windows['16:8'].end}.`,
+      'OMAD: one meal a day.',
+      `36 to 40 hour fast: water and electrolytes only. Re-feed: the careful first meals afterwards.`,
+    ],
+  }),
+  readiness: ({ protocol: p }: Ctx) => ({
+    title: 'Readiness',
+    what: 'A traffic light for how hard to train today, set by your sleep, your HRV (heart rate variability, a recovery signal) and whether you have just had hard days.',
+    why: 'Training hard on a poorly recovered body is how injuries and stalls begin.',
+    how: [
+      `Green: sleep of ${p.readiness.greenSleepMin / 60} hours or more and HRV of ${p.readiness.greenHrvMs} ms or more. Train as planned.`,
+      'Amber: ease off. Leave 2 to 3 reps in reserve and skip intervals.',
+      `Red: sleep under ${p.readiness.redSleepBelowMin / 60} hours, HRV under ${p.readiness.redHrvBelowMs} ms, or two hard days in a row. Walk and sleep.`,
+    ],
+  }),
+  eatingWindow: () => ({
+    title: 'Eating window and fasting timer',
+    what: 'A countdown to when your eating window opens or closes. During a long fast it counts up, and shows when to prepare for your first meal.',
+    how: ['Tap "Start extended fast" only for the planned 36 to 40 hour fast. It always asks you to confirm.', 'End a fast early if you feel faint, confused or notice palpitations, and get medical advice.'],
+  }),
+  caffeine: ({ protocol: p }: Ctx) => ({
+    title: 'Caffeine cut-off',
+    what: `The time after which to have no more caffeine today: ${p.caffeineCutoff}.`,
+    why: 'Caffeine can still disturb sleep hours later, and sleep drives tomorrow\'s readiness.',
+  }),
+  training: () => ({
+    title: 'Training and prehab',
+    what: 'Today\'s session. Prehab means small exercises that strengthen tendons and joints before they start complaining.',
+    how: [
+      '3 × 8 to 10 means three sets of eight to ten reps.',
+      'RIR is "reps in reserve": how many more good reps you could have done.',
+      'Low, Med and High describe how hard the day is.',
+      'Sore somewhere? Use the buttons at the bottom to swap in kinder exercises.',
+    ],
+  }),
+  mealSequence: ({ protocol: p }: Ctx) => ({
+    title: 'Meal sequence',
+    what: 'The order to eat a meal in: greens, then protein, then carbohydrate.',
+    why: 'Fibre and protein first gives a gentler rise in blood sugar.',
+    how: [`On training days, spread protein across ${p.protein.pulses} meals or shakes.`],
+  }),
+  supplements: () => ({
+    title: 'Supplements and hydration',
+    what: 'A tick list by time of day. It changes with the type of day, so fasting and rest days show different items.',
+    how: ['Tick as you go; ticks are saved for today.', 'Switch on "High-sweat session" to add electrolytes.', 'Check anything new with a pharmacist or doctor, especially alongside medication.'],
+  }),
+
+  // ---- Log ----
+  checkin: () => ({
+    title: 'Morning check-in',
+    what: 'Thirty seconds after waking. It sets today\'s readiness light.',
+    how: [
+      'HRV: heart rate variability in milliseconds, from your wearable.',
+      'Resting HR: your lowest heart rate at rest.',
+      'Lumen: 1 to 5 from the breath device, if you use it. Higher means burning more carbohydrate.',
+      'Symptoms: tap any you notice.',
+    ],
+  }),
+  cleanScan: () => ({
+    title: 'Clean Scan',
+    what: 'A weigh-in taken the same way every time, so the trend can be trusted.',
+    how: ['After your first visit to the toilet and before drinking anything.', 'Both boxes must be ticked to save body readings.', 'Hume is the daily scale; BioAge is the occasional gym scan. They are kept apart because they read differently.'],
+  }),
+  foodDiary: () => ({
+    title: 'Food diary',
+    what: 'What you ate and drank on this date. Add it by barcode, from a photo, or by hand. You check the figures before anything is saved.',
+    how: [
+      'Barcode: looks the packet up in Open Food Facts, a free database filled in by volunteers, so compare it with the label. Only the barcode number is sent.',
+      'Photo: an AI estimate. Portion size, oil and sauces are easy to get wrong. Needs your own API key, set under Plan.',
+      'A food guide warning is a prompt to check. No warning does not mean a food is safe.',
+    ],
+  }),
+  photoAi: () => ({
+    title: 'Photo estimates',
+    what: 'Lets the food diary send a meal photo to Claude, which names what it sees and estimates the amounts.',
+    how: ['It needs an Anthropic API key, which is billed separately from a Claude subscription.', 'Set a low spend limit on the key in the Anthropic Console.', 'The photo is shrunk before it is sent, which also removes its location data.'],
+  }),
+  session: () => ({
+    title: 'Session and day',
+    what: 'Fill this in after training, or at the end of the day.',
+    why: 'Logged intensity is what lets the app spot back-to-back hard days.',
+    how: ['Intensity is how hard it felt, not how hard it was planned.', 'Pulsio is the leg compression system.'],
+  }),
+
+  // ---- Trends ----
+  weightChart: ({ athlete: a }: Ctx) => ({
+    title: 'Weight and the Gravity Well',
+    what: `Your weight and its 7-day average. The shaded band, ${a.gravityWell.lowKg} to ${a.gravityWell.highKg} kg, is where progress tends to stall.`,
+    why: 'Daily weight jumps around with water and food. Judge the average line, not a single morning.',
+  }),
+  compositionChart: ({ athlete: a }: Ctx) => ({
+    title: 'Body composition and hydration',
+    what: 'Body fat, lean mass (everything that is not fat) and body water over time.',
+    why: `Scales estimate lean mass through body water. Below ${a.hydration.alertBelowPct}% water they can show a loss that is not real.`,
+  }),
+  recoveryChart: () => ({
+    title: 'HRV, sleep and training',
+    what: 'Recovery and training side by side, with your average HRV the morning after low, medium and high days.',
+    why: 'It shows what your body actually tolerates. A link between two lines does not prove one caused the other.',
+  }),
+  calibration: () => ({
+    title: 'Hume and BioAge difference',
+    what: 'How far apart your two scales read when used within a day of each other. A plus figure means Hume reads higher.',
+    why: 'Knowing the gap stops you mistaking a change of scale for a change in you.',
+  }),
+  reference: () => ({
+    title: 'Reference and history',
+    what: 'Background notes that explain the rules, plus your own history if you have imported your private profile.',
+  }),
+
+  // ---- Biology ----
+  foods: () => ({
+    title: 'Food guide',
+    what: 'Foods sorted by how well they suit you: red to leave out, amber to limit, watchlist to keep an eye on, green as your staples.',
+    how: ['Search before eating something unfamiliar.', 'A food that is not listed has not been tested. It is not automatically safe.', 'This is not an allergy test.'],
+  }),
+  notes: () => ({
+    title: 'Reference notes',
+    what: 'The background findings and the rule each one led to. Search by name or keyword.',
+  }),
+  labs: () => ({
+    title: 'Blood work',
+    what: 'Results grouped by laboratory, each shown against that laboratory\'s own reference range.',
+    why: 'Different laboratories use different ranges, so results are never put on one shared scale.',
+    how: ['Add new results with "Add New Blood Panel".', 'Discuss anything outside its range with a doctor.'],
+  }),
+
+  // ---- Plan ----
+  backups: () => ({
+    title: 'Backup and restore',
+    what: 'Your records exist only on this device. A backup is your safety copy.',
+    how: ['Full backup (JSON): everything, and can be restored.', 'Daily logs (CSV): for a spreadsheet.', 'Back up weekly and keep the file somewhere else.'],
+  }),
+  scheduler: () => ({
+    title: 'Deload and diet-break scheduler',
+    what: 'When the easy training weeks and the pauses from dieting happen. Move or add them around holidays, matches or a rough patch.',
+  }),
+  schedule: () => ({
+    title: '14-day schedule',
+    what: 'The repeating two-week pattern: what you train, how hard and how you eat each day.',
+    why: 'The app warns you if hard days sit next to each other or a fast lands on a training day.',
+  }),
+  sessions: () => ({
+    title: 'Sessions and prehab',
+    what: 'The exercises inside each session, and the kinder swap used when something is sore.',
+  }),
+  matrix: () => ({
+    title: 'Supplement matrix',
+    what: 'Which supplements appear, at what dose, on which kinds of day. It drives the tick list on Today.',
+  }),
+  rehab: () => ({
+    title: 'Protect sore joints',
+    what: 'Temporary modes for a flare-up. They swap exercises that jar or stretch a sore area under load for steadier ones.',
+    how: ['Switch off again once it has settled.', 'Pain that is sharp, worsening or lasting needs a physiotherapist.'],
+  }),
+  profile: () => ({
+    title: 'Profile and targets',
+    what: 'The numbers the app measures you against: starting weight, phase target and final goals.',
+  }),
+  rules: () => ({
+    title: 'Rules and thresholds',
+    what: 'The limits behind the readiness light, the typo checks, fasting, protein and timings. Change them only if you mean to change the advice you get.',
+  }),
+  foodList: () => ({
+    title: 'Food list',
+    what: 'Add, remove or rescore foods in the guide. A score of 30 or more is red, 24 to 29 amber, 16 to 23 watchlist, 0 green.',
+  }),
+  advanced: () => ({
+    title: 'Advanced editing',
+    what: 'Every setting as raw text (JSON). A change that would break the app is refused.',
+  }),
+} satisfies Record<string, (ctx: Ctx) => Help>;
+
+export type HelpKey = keyof typeof entries;
+export const help = (key: HelpKey, ctx: Ctx): Help => entries[key](ctx);

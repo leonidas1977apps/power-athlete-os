@@ -1,12 +1,28 @@
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import InfoButton from './Info';
+import type { HelpKey } from '../help';
 
-export function Card({ title, right, children, className = '' }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
+/** Keeps the icon on the same line as the last word, so it never wraps on its own. */
+function WithInfo({ title, info }: { title: ReactNode; info: HelpKey }) {
+  const words = typeof title === 'string' ? title.split(' ') : null;
+  const last = words ? words.pop() : title;
+  return (
+    <>
+      {words && words.length > 0 && `${words.join(' ')} `}
+      <span className="whitespace-nowrap">{last}<span className="relative ml-1.5 inline-flex align-middle"><InfoButton topic={info} /></span></span>
+    </>
+  );
+}
+
+export function Card({ title, right, info, children, className = '' }: { title?: ReactNode; right?: ReactNode; info?: HelpKey; children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-2xl border border-line bg-surface p-4 ${className}`}>
-      {(title || right) && (
+      {(title || right || info) && (
         <header className="mb-3 flex items-start justify-between gap-3">
-          <h2 className="text-sm font-bold tracking-wide uppercase">{title}</h2>
-          {right}
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold tracking-wide uppercase">{info ? <WithInfo title={title} info={info} /> : title}</h2>
+          </div>
+          {right && <span className="flex-none">{right}</span>}
         </header>
       )}
       {children}
@@ -125,17 +141,20 @@ export function Modal({ title, children, actions }: { title: string; children: R
   );
 }
 
-export function Collapsible({ title, summary, children }: { title: string; summary?: string; children: ReactNode }) {
+export function Collapsible({ title, summary, info, children }: { title: string; summary?: string; info: HelpKey; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <section className="rounded-2xl border border-line bg-surface">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left">
-        <span>
-          <span className="block text-sm font-bold tracking-wide uppercase">{title}</span>
+      <div className="relative flex min-h-14 items-center justify-between gap-3 p-4">
+        <button type="button" aria-label={title} aria-expanded={open} onClick={() => setOpen(!open)} className="absolute inset-0 rounded-2xl" />
+        <div className="min-w-0">
+          <div>
+            <span className="text-sm font-bold tracking-wide uppercase"><WithInfo title={title} info={info} /></span>
+          </div>
           {summary && <span className="block text-xs text-muted">{summary}</span>}
-        </span>
+        </div>
         <span aria-hidden className="text-muted">{open ? '▲' : '▼'}</span>
-      </button>
+      </div>
       {open && <div className="space-y-3 border-t border-line p-4">{children}</div>}
     </section>
   );

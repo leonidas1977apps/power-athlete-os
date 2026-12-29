@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
 import { Banner, Button, Card, Chip, Field, Modal, NumberInput, Segmented, Toggle, num, str } from '../components/ui';
+import InfoButton from '../components/Info';
+import FoodDiary from '../components/FoodDiary';
+import { totals } from '../engine/food';
 import { outliers } from '../engine/validation';
 import { SYMPTOMS } from '../engine/symptoms';
 import { dayPlan } from '../engine/plan';
@@ -18,13 +21,14 @@ export default function Log() {
     <>
       <header>
         <h1 className="text-2xl font-black">Log</h1>
-        <p className="text-sm text-muted">30-second Clean Scan and session entry.</p>
+        <p className="text-sm text-muted">Check-in, food and session.</p>
       </header>
       <Field label={`Entry date${date === today ? ' (today)' : ''}`}>
         <input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </Field>
       {!hasLog && date !== today && <p className="text-sm text-muted">No entry yet for {fmtDate(date)}.</p>}
       <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
+      <FoodDiary key={`food-${date}`} date={date} />
       <SessionForm key={`session-${date}`} date={date} />
     </>
   );
@@ -108,7 +112,7 @@ function Morning({ date, device, onDevice }: { date: string; device: Device; onD
   };
 
   return (
-    <Card title="Morning check-in">
+    <Card title="Morning check-in" info="checkin">
       <div className="grid grid-cols-2 gap-3">
         <NumberInput label="HRV (ms)" value={v.hrv} onChange={set('hrv')} />
         <NumberInput label="Resting HR (bpm)" value={v.rhr} onChange={set('rhr')} />
@@ -127,7 +131,10 @@ function Morning({ date, device, onDevice }: { date: string; device: Device; onD
         ))}
       </div>
 
-      <h3 className="mt-5 mb-2 border-t border-line pt-4 text-sm font-bold uppercase">Clean Scan</h3>
+      <div className="mt-5 mb-2 flex items-center gap-1.5 border-t border-line pt-4">
+        <h3 className="text-sm font-bold uppercase">Clean Scan</h3>
+        <InfoButton topic="cleanScan" />
+      </div>
       <Segmented label="Scan device" options={[{ value: 'Hume', label: 'Hume Pod (daily)' }, { value: 'BioAge', label: 'BioAge (periodic)' }]} value={device} onChange={onDevice} />
       <div className="my-2">
         <Toggle label="Post-First Void" checked={body.postVoid} onChange={(x) => setBody({ postVoid: x })} />
@@ -179,7 +186,7 @@ function SessionForm({ date }: { date: string }) {
   };
 
   return (
-    <Card title="Session and day">
+    <Card title="Session and day" info="session">
       <p className="mb-1 text-xs font-semibold text-muted">Training intensity</p>
       <Segmented label="Training intensity" options={[{ value: 'none', label: 'None' }, { value: 'L', label: 'Low' }, { value: 'M', label: 'Med' }, { value: 'H', label: 'High' }]} value={intensity} onChange={(x) => { setIntensity(x); save.clear(); }} />
       {warnings.map((w) => <div key={w} className="mt-2"><Banner tone="warn" title={w} /></div>)}
@@ -196,6 +203,7 @@ function SessionForm({ date }: { date: string }) {
         <NumberInput label="Total calories (kcal)" value={calories} onChange={setCalories} />
         <NumberInput label="Protein (g)" value={protein} onChange={setProtein} />
       </div>
+      {!!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
       <div className="mt-2">
         <Toggle label="Pulsio compression flush" checked={pulsio} onChange={setPulsio} />
         <Toggle label="High-sweat session" checked={highSweat ?? !!d?.highSweat} onChange={setHighSweat} />

@@ -2,6 +2,8 @@
 
 A personal training, nutrition and recovery diary. It installs to a phone home screen, works offline, and keeps every record on the device. There is no server, account or analytics.
 
+Two optional features go online: a barcode lookup sends the barcode number to [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL), and a photo estimate sends the photo to Anthropic using your own API key, which is stored only on the device and left out of backups.
+
 This repository holds the app only. Logs, scans, lab panels and profile notes live in the phone's storage.
 
 ## Publish

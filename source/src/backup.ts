@@ -58,6 +58,7 @@ export function parseBackup(text: string): Backup {
   if (b?.app !== APP || b.version !== 1) throw new Error('That is not a Power Athlete OS v2 backup.');
   if (![b.daily, b.scans, b.labs].every(Array.isArray) || typeof b.config !== 'object' || !b.config) throw new Error('The backup is missing sections.');
   if (!b.daily.every((d) => isDate(d?.date))) throw new Error('A daily log has no valid date.');
+  if (!b.daily.every((d) => d.foods === undefined || (Array.isArray(d.foods) && d.foods.every((f) => typeof f?.id === 'string' && typeof f.name === 'string')))) throw new Error('A food diary entry is malformed.');
   if (!b.scans.every((s) => isDate(s?.date) && (s.device === 'Hume' || s.device === 'BioAge'))) throw new Error('A scan has no valid date or device.');
   if (!b.labs.every((l) => typeof l?.id === 'string' && isDate(l.date) && Array.isArray(l.markers))) throw new Error('A lab panel is malformed.');
   const seed = seedConfig();

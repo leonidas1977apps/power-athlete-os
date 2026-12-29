@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { db, patchState, saveConfig, seedConfig, type ConfigKey } from '../db';
 import { Badge, Banner, Button, Chip, Collapsible, Field, Modal, NumberInput, Segmented, SettingNumber, Toggle, num } from '../components/ui';
+import InfoButton from '../components/Info';
+import PhotoSettings from '../components/PhotoSettings';
+import { AREAS } from '../components/Rehab';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
@@ -14,7 +17,7 @@ export default function Settings() {
     <>
       <header>
         <h1 className="text-2xl font-black">Plan and Settings</h1>
-        <p className="text-sm text-muted">Everything here is stored only on this device.</p>
+        <p className="text-sm text-muted">Your records are stored only on this device.</p>
       </header>
       <Backups />
       <Calendar />
@@ -25,6 +28,7 @@ export default function Settings() {
       <Profile />
       <Rules />
       <FoodEditor />
+      <PhotoSettings />
       <Advanced />
     </>
   );
@@ -76,7 +80,10 @@ function Backups() {
 
   return (
     <section className="rounded-2xl border border-line bg-surface p-4">
-      <h2 className="mb-1 text-sm font-bold uppercase">Backup and restore</h2>
+      <div className="mb-1 flex items-center gap-1.5">
+        <h2 className="text-sm font-bold uppercase">Backup and restore</h2>
+        <InfoButton topic="backups" />
+      </div>
       <p className="mb-3 text-sm text-muted">{state.lastBackup ? `Last JSON backup: ${fmtDate(state.lastBackup)}.` : 'No backup yet.'} {stale && <span className="text-warn">▲ Back up weekly: your data exists only on this device.</span>}</p>
       <div className="grid gap-2">
         <Button variant="primary" onClick={() => run(exportJson)}>Export Full Backup (JSON)</Button>
@@ -136,7 +143,7 @@ function Calendar() {
   };
 
   return (
-    <Collapsible title="Deload and diet-break scheduler" summary={phase.inBreak ? 'Diet break in progress' : `Next break ${fmtDate(phase.nextStart)}`}>
+    <Collapsible info="scheduler" title="Deload and diet-break scheduler" summary={phase.inBreak ? 'Diet break in progress' : `Next break ${fmtDate(phase.nextStart)}`}>
       <Field label="Programme start (day 1, snaps to Monday)">
         <input type="date" value={state.programmeStart} onChange={(e) => e.target.value && patchState({ programmeStart: mondayOf(e.target.value) })} />
       </Field>
@@ -204,7 +211,7 @@ function Schedule() {
   const issues = scheduleIssues(protocol);
   const set = (day: number, patch: Partial<Slot>) => edit((p) => { p.schedule = Array.from({ length: 14 }, (_, i) => (i + 1 === day ? { ...slotFor(p, day), ...patch } : slotFor(p, i + 1))); });
   return (
-    <Collapsible title="14-day A/B schedule" summary={issues.length ? `▲ ${issues.length} conflict${issues.length > 1 ? 's' : ''}` : 'No conflicts'}>
+    <Collapsible info="schedule" title="14-day A/B schedule" summary={issues.length ? `▲ ${issues.length} conflict${issues.length > 1 ? 's' : ''}` : 'No conflicts'}>
       {issues.length > 0 && <Banner tone="warn" title="Schedule conflicts"><ul className="list-disc pl-5">{issues.map((i) => <li key={i}>{i}</li>)}</ul></Banner>}
       {Array.from({ length: 14 }, (_, i) => {
         const s = slotFor(protocol, i + 1);
@@ -233,7 +240,7 @@ function Schedule() {
 function Sessions() {
   const [protocol, edit] = useProtocol();
   return (
-    <Collapsible title="Sessions and prehab" summary="Exercises, sets, reps and joint-friendly swaps">
+    <Collapsible info="sessions" title="Sessions and prehab" summary="Exercises, sets, reps and joint-friendly swaps">
       {Object.entries(protocol.sessions).map(([key, session]) => (
         <details key={key} className="border-t border-line pt-2">
           <summary className="min-h-9 cursor-pointer text-sm font-bold">{session.title}</summary>
@@ -279,7 +286,7 @@ function SupplementEditor() {
     void saveConfig('supplements', next);
   };
   return (
-    <Collapsible title="Supplement matrix" summary="Doses, timing blocks and which day modes show each item">
+    <Collapsible info="matrix" title="Supplement matrix" summary="Doses, timing blocks and which day modes show each item">
       {supplements.blocks.map((block, b) => (
         <details key={block.id} className="border-t border-line pt-2">
           <summary className="min-h-9 cursor-pointer text-sm font-bold">{block.time} · {block.title}</summary>
@@ -312,9 +319,9 @@ function Rehab() {
   const { state } = useApp();
   const [protocol, edit] = useProtocol();
   return (
-    <Collapsible title="Rehab overrides" summary={state.rehabLower || state.rehabUpper ? 'Joint-friendly mode is on' : 'Off'}>
-      <Toggle label="Lower-body tendon / niggle mode" hint="Swaps impact, ballistic and end-range eccentric work for concentric-dominant, low-shear options." checked={state.rehabLower} onChange={(v) => patchState({ rehabLower: v })} />
-      <Toggle label="Upper-body joint-friendly mode" hint="Neutral-grip machine work; no racquet or overhead load." checked={state.rehabUpper} onChange={(v) => patchState({ rehabUpper: v })} />
+    <Collapsible info="rehab" title="Protect sore joints" summary={state.rehabLower || state.rehabUpper ? 'On' : 'Off'}>
+      <Toggle label={AREAS.lower.title} hint={AREAS.lower.how} checked={state.rehabLower} onChange={(v) => patchState({ rehabLower: v })} />
+      <Toggle label={AREAS.upper.title} hint={AREAS.upper.how} checked={state.rehabUpper} onChange={(v) => patchState({ rehabUpper: v })} />
       <Text label="Lower-body conditioning swap" value={protocol.rehab.lowerActivity} onCommit={(v) => edit((p) => { p.rehab.lowerActivity = v; })} />
       <Text label="Upper-body conditioning swap" value={protocol.rehab.upperActivity} onCommit={(v) => edit((p) => { p.rehab.upperActivity = v; })} />
       <p className="text-sm text-muted">Recovery reminders: {protocol.rehab.reminders.join(' · ')}</p>
@@ -330,7 +337,7 @@ function Profile() {
     void saveConfig('athlete', next);
   };
   return (
-    <Collapsible title="Athlete profile and targets" summary={`${athlete.target.weightKg} kg · ${athlete.target.bodyFatPct}% · visceral ${athlete.target.visceralFat}`}>
+    <Collapsible info="profile" title="Athlete profile and targets" summary={`${athlete.target.weightKg} kg · ${athlete.target.bodyFatPct}% · visceral ${athlete.target.visceralFat}`}>
       <Grid>
         <Text label="Name" value={athlete.name} onCommit={(v) => edit((a) => { a.name = v; })} />
         <SettingNumber label="Anchor weight until first Clean Scan (kg)" value={athlete.baselineWeightKg} onCommit={(n) => edit((a) => { a.baselineWeightKg = n; })} />
@@ -359,7 +366,7 @@ function Rules() {
     </Grid>
   );
   return (
-    <Collapsible title="Rules and thresholds" summary="Readiness, input checks, fasting, protein, windows">
+    <Collapsible info="rules" title="Rules and thresholds" summary="Readiness, input checks, fasting, protein, windows">
       <h3 className="text-sm font-bold">Readiness</h3>
       {group('readiness', [['greenSleepMin', 'Green sleep from (min)'], ['redSleepBelowMin', 'Red sleep below (min)'], ['greenHrvMs', 'Green HRV from (ms)'], ['redHrvBelowMs', 'Red HRV below (ms)'], ['hrvDropTolerancePct', 'HRV drop vs 7-day avg (%)']])}
       <h3 className="text-sm font-bold">Confirm or Fix limits</h3>
@@ -391,7 +398,7 @@ function FoodEditor() {
   const save = (list: typeof foods.foods) => saveConfig('foods', { ...foods, foods: list });
   const shown = q.trim() ? foods.foods.filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase())) : [];
   return (
-    <Collapsible title="Food list" summary={`${foods.foods.length} foods`}>
+    <Collapsible info="foodList" title="Food list" summary={`${foods.foods.length} foods`}>
       <input type="search" aria-label="Find a food to edit" placeholder="Find a food to edit" value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.map((f) => (
         <div key={f.name} className="space-y-2 rounded-xl bg-raised p-2">
@@ -431,7 +438,7 @@ function Advanced() {
     }
   };
   return (
-    <Collapsible title="Advanced: edit all seed data" summary="Targets, meal wording, reference notes and every other value">
+    <Collapsible info="advanced" title="Advanced: edit all seed data" summary="Targets, meal wording, reference notes and every other value">
       <Field label="Section">
         <select value={key} onChange={(e) => { setKey(e.target.value as typeof key); setDraft(null); setMessage(null); }}>
           {SECTIONS.map((s) => <option key={s}>{s}</option>)}

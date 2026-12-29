@@ -58,7 +58,7 @@ export default function Trends() {
       </header>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
 
-      <Card title="Weight and the Gravity Well">
+      <Card title="Weight and the Gravity Well" info="weightChart">
         <p className="mb-2 text-sm">
           {current == null ? `No Clean Scan in the last 7 days. ${noWeights ? `Anchor: ${athlete.baselineWeightKg.toFixed(1)} kg.` : ''}` : <>7-day average <strong className="text-lg">{current.toFixed(1)} kg</strong> · phase target {phase} kg · ultimate {athlete.target.weightKg} kg</>}
         </p>
@@ -74,7 +74,7 @@ export default function Trends() {
         <DataTable rows={rows} columns={[{ key: 'weight', label: 'Hume kg' }, { key: 'ma', label: '7-day' }, { key: 'bio', label: 'BioAge kg' }]} />
       </Card>
 
-      <Card title="Body composition and hydration">
+      <Card title="Body composition and hydration" info="compositionChart">
         <Panel title={`Body fat % (goal ${athlete.target.bodyFatPct}%, Hume)`}>
           <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.bodyFatPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.bodyFatPct + 5) + 1)]} unit="%">
             <ReferenceLine y={athlete.target.bodyFatPct} stroke="#c8f135" />
@@ -97,7 +97,7 @@ export default function Trends() {
         <DataTable rows={rows} columns={[{ key: 'bf', label: 'BF %' }, { key: 'lean', label: 'Lean kg' }, { key: 'water', label: 'Water %' }]} />
       </Card>
 
-      <Card title="HRV vs sleep and training">
+      <Card title="HRV vs sleep and training" info="recoveryChart">
         <Panel title={`HRV ms (green ${protocol.readiness.greenHrvMs}+, red under ${protocol.readiness.redHrvBelowMs})`}>
           <Chart rows={rows} syncId="recovery" domain={[(min: number) => Math.floor(Math.min(min, protocol.readiness.redHrvBelowMs) - 4), (max: number) => Math.ceil(Math.max(max, protocol.readiness.greenHrvMs) + 4)]} unit=" ms">
             <ReferenceLine y={protocol.readiness.greenHrvMs} stroke="#0aac23" strokeDasharray="4 3" />
@@ -131,7 +131,7 @@ export default function Trends() {
 
       <CalibrationCard />
 
-      <Card title="Reference and history">
+      <Card title="Reference and history" info="reference">
         {athlete.insights.map((i) => <p key={i.title} className="mb-2 text-sm"><strong>{i.title}.</strong> {i.text}</p>)}
         {athlete.legacy.length > 0 && (
           <ul className="divide-y divide-line">
@@ -157,7 +157,7 @@ export default function Trends() {
 function CalibrationCard() {
   const { scans } = useApp();
   return (
-    <Card title="Hume vs BioAge calibration delta">
+    <Card title="Hume vs BioAge calibration delta" info="calibration">
       <table className="w-full text-sm tabular-nums">
         <thead><tr className="text-left text-muted"><th className="py-1 font-semibold">Metric</th><th className="text-right font-semibold">Latest</th><th className="text-right font-semibold">Rolling</th><th className="text-right font-semibold">Pairs</th></tr></thead>
         <tbody>
