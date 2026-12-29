@@ -1,6 +1,6 @@
 // Offline app-shell cache. The build fills in VERSION and FILES (see vite.config.ts).
-const VERSION = '41a867289141';
-const FILES = ["./","./assets/esm-C5bvE22S.js","./assets/index-BiBjmTfe.css","./assets/index-DXDN24T_.js","./assets/node.browser-3gCiMBti.js","./assets/node.browser-D3X0xhzc.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-BBwlQq_O.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
+const VERSION = 'a8dd6c383621';
+const FILES = ["./","./assets/claude-DuAKh-Gv.js","./assets/esm-C5bvE22S.js","./assets/index-DiId9yrr.js","./assets/index-Drx8nn2U.css","./assets/node.browser-BdYHIOe8.js","./assets/node.browser-COEojnFq.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-CyiagDnF.js","./assets/readDocument-muppIvSe.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
 const CACHE = `athlete-os-${VERSION}`;
 
 self.addEventListener('install', (event) => {
