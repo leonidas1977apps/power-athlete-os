@@ -5,6 +5,8 @@ import FoodDiary from '../components/FoodDiary';
 import { Morning, SessionForm } from '../components/LogForms';
 import WeekView from '../components/WeekView';
 import { EventPlanner, InjuryLog } from '../components/Journal';
+import Wellbeing from '../components/Wellbeing';
+import WorkoutTracker from '../components/WorkoutTracker';
 import Photos from '../components/Photos';
 import { addDays, fmtDate } from '../engine/dates';
 import type { Device } from '../types';
@@ -35,7 +37,9 @@ export default function Log() {
           {!hasLog && date !== today && <p className="text-sm text-muted">No entry yet for {fmtDate(date)}.</p>}
           <FoodDiary key={`food-${date}`} date={date} />
           <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
+          <WorkoutTracker key={`work-${date}`} date={date} />
           <SessionForm key={`session-${date}`} date={date} />
+          <Wellbeing key={`mood-${date}`} date={date} />
           <InjuryLog />
           <EventPlanner />
           <Photos date={date} />

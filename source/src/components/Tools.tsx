@@ -39,10 +39,10 @@ export default function ToolsButton() {
   const simulating = prefs.dayOffset();
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-label="Pre-alpha testing tools" onClick={() => setOpen(true)} className={`min-h-11 rounded-full border px-3 text-xs font-bold ${simulating ? 'border-warn text-warn' : 'border-line text-muted'}`}>
-        {simulating ? `Day +${simulating}` : 'Pre-alpha'}
+      <button type="button" aria-haspopup="dialog" aria-label="Dev tools" onClick={() => setOpen(true)} className={`min-h-11 rounded-full border px-3 text-xs font-bold ${simulating ? 'border-warn text-warn' : 'border-line text-muted'}`}>
+        {simulating ? `Day +${simulating}` : 'Dev'}
       </button>
-      {open && <Sheet title="Testing tools" onClose={() => setOpen(false)}><TestTools onUsed={() => setOpen(false)} /></Sheet>}
+      {open && <Sheet title="Dev tools" onClose={() => setOpen(false)}><TestTools onUsed={() => setOpen(false)} /></Sheet>}
     </>
   );
 }

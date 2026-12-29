@@ -100,6 +100,10 @@ export interface FoodEntry {
 export interface Daily {
   date: string;
   foods?: FoodEntry[];
+  workout?: WorkoutExercise[];
+  /** 1 (really low) to 5 (great). */
+  mood?: number;
+  journal?: string;
   hrv?: number;
   sleepMin?: number;
   sleepScore?: number;
@@ -140,3 +144,19 @@ export interface Photo { id: string; date: string; image: Blob }
 
 export interface Injury { id: string; area: string; severity: 'niggle' | 'strain' | 'tear'; start: string; end?: string; notes?: string }
 export interface PlannedEvent { id: string; date: string; name: string; size: 'small' | 'medium' | 'big' }
+
+export interface WorkoutSet { reps?: number; kg?: number }
+export interface WorkoutExercise {
+  id: string;
+  name: string;
+  kind: 'strength' | 'cardio';
+  sets?: WorkoutSet[];
+  /** Rest between sets, in seconds. */
+  rest?: number;
+  minutes?: number;
+  distanceKm?: number;
+  level?: number;
+  kcal?: number;
+  /** Set for workouts brought in from a watch, so the same one is not added twice. */
+  watchId?: string;
+}

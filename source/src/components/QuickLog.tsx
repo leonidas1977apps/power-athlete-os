@@ -6,12 +6,16 @@ import { FoodAdd, LoggedFood } from './FoodDiary';
 import { Morning, SessionForm } from './LogForms';
 import { EventPlanner, InjuryLog } from './Journal';
 import Photos from './Photos';
+import Wellbeing from './Wellbeing';
+import WorkoutTracker from './WorkoutTracker';
 import type { Device } from '../types';
 
 const CHOICES = [
   ['food', 'food', 'Food', 'Camera, barcode or by hand'],
   ['body', 'weight', 'Weight and sleep', 'Your morning check-in'],
+  ['workout', 'training', 'Workout', 'Sets and reps, or cardio'],
   ['session', 'training', 'Training and day', 'Session, effort and notes'],
+  ['mood', 'mood', 'How you feel', 'Mood and journal'],
   ['injury', 'training', 'Injury', 'A niggle, strain or tear'],
   ['event', 'food', 'Planned event', 'Birthday, meal out, trip'],
   ['photo', 'camera', 'Progress photo', 'Kept only on this device'],
@@ -37,6 +41,8 @@ function LogSheet({ onClose }: { onClose: () => void }) {
       {kind === 'food' && <><FoodAdd date={today} /><LoggedFood date={today} /></>}
       {kind === 'body' && <Morning date={today} device={device} onDevice={setDevice} />}
       {kind === 'session' && <SessionForm date={today} />}
+      {kind === 'workout' && <WorkoutTracker date={today} />}
+      {kind === 'mood' && <Wellbeing date={today} />}
       {kind === 'injury' && <InjuryLog />}
       {kind === 'event' && <EventPlanner />}
       {kind === 'photo' && <Photos date={today} />}

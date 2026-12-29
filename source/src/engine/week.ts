@@ -11,6 +11,7 @@ export interface Week {
   average: ReturnType<typeof totals>;
   sessions: { L: number; M: number; H: number };
   sleepMin?: number;
+  mood?: number;
   weight?: { first: number; last: number; change: number };
 }
 
@@ -29,7 +30,9 @@ export function weekSummary(daily: Daily[], scans: Scan[], end: string): Week {
     .filter((s) => s.device === 'Hume' && s.weightKg != null && s.date >= days[0].date && s.date <= end)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((s) => s.weightKg!);
+  const moods = days.map((d) => d.log?.mood).filter((x): x is number => x != null);
   return {
+    mood: moods.length ? Math.round((moods.reduce((a, b) => a + b, 0) / moods.length) * 10) / 10 : undefined,
     days, foodDays, total, average,
     sessions: { L: count('L'), M: count('M'), H: count('H') },
     sleepMin: sleeps.length ? Math.round(sleeps.reduce((a, b) => a + b, 0) / sleeps.length) : undefined,

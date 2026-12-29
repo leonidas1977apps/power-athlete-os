@@ -160,6 +160,16 @@ const entries = {
     what: 'Reads a report you already have and copies its results into Biology, after you have checked them.',
     how: ['The file is sent to the AI service you chose under Plan, using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
   }),
+  workout: () => ({
+    title: 'Workout tracker',
+    what: 'Records each exercise: sets, reps, weight and rest, or time, distance, level and calories for cardio.',
+    how: ['Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. TCX files work too. The file is read on your phone and not sent anywhere.'],
+  }),
+  wellbeing: () => ({
+    title: 'Wellbeing check',
+    what: 'A quick note of how you feel, out of five, with a journal if you want one.',
+    how: ['It stays on this device and is never sent to any AI service.', 'Journal entries are included in your backup file, so keep that file somewhere private.', 'This is not a mental health assessment. If you are struggling, please talk to someone.'],
+  }),
   photos: () => ({
     title: 'Progress photos',
     what: 'Photos of you over time, to compare side by side. They are stored only on this device.',

@@ -5,6 +5,7 @@ import { Badge, Banner, Button, Card, Chip, Field, Modal, Toggle } from '../comp
 import InfoButton from '../components/Info';
 import PhaseTracks from '../components/PhaseTracks';
 import { activeInjuries, areaLabel } from '../engine/journal';
+import Wellbeing from '../components/Wellbeing';
 import DailyCard from '../components/DailyCard';
 import { SorePicker } from '../components/Rehab';
 import { GoalCard, useGoal } from '../components/GoalMeter';
@@ -16,7 +17,7 @@ import { hydrationDistortion } from '../engine/trends';
 import { ELECTROLYTE_SYMPTOMS } from '../engine/symptoms';
 import { addDays, atTime, fmtDate, fmtDuration, localDate } from '../engine/dates';
 
-const NUTRITION = { open: 'Regular meals', '18:6': '18:6 Fed', '16:8': '16:8 Fed (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
+const NUTRITION = { open: 'Regular meals', '18:6': '18:6 Fast', '16:8': '16:8 Fast (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
 const LOAD = { L: 'Low', M: 'Medium', H: 'High' };
 const hhmm = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const toLocalInput = (iso: string) => {
@@ -48,6 +49,7 @@ export default function Today() {
       <div data-tour="food"><GoalCard date={today} /></div>
       <div data-tour="training"><TrainingCard plan={plan} /></div>
       <ReadinessCard ready={ready} />
+      <Wellbeing key={today} date={today} />
 
       {distortion && (
         <Banner tone="info" title="Intracellular Dehydration Distortion">
@@ -277,6 +279,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
         </ul>
       )}
       {plan.notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Track this workout</a>
       <SorePicker />
     </Card>
   );

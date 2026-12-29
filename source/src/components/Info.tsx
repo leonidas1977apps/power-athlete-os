@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useApp } from '../data';
 import { help, type Help, type HelpKey } from '../help';
 import { Button } from './ui';
+import { useSheetMotion } from '../lib/sheetMotion';
 
 // Only the topmost sheet answers Escape, since one sheet can open another.
 const stack: object[] = [];
@@ -10,6 +11,7 @@ const stack: object[] = [];
 /** A bottom sheet that closes on its button, the backdrop or Escape. */
 export function Sheet({ title, children, actions, onClose }: { title: string; children: ReactNode; actions?: ReactNode; onClose: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
+  const motion = useSheetMotion();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useEffect(() => {
@@ -27,7 +29,7 @@ export function Sheet({ title, children, actions, onClose }: { title: string; ch
   }, []);
   // Rendered on the body, so a sheet opened from the header still sits above the bottom bar.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={motion} className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[80dvh] w-full max-w-md flex-col rounded-2xl border border-line bg-surface text-left tracking-normal normal-case">
         <div className="flex items-start justify-between gap-3 p-4 pb-2">
           <h2 className="text-lg font-bold">{title}</h2>

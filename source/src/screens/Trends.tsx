@@ -65,8 +65,6 @@ export default function Trends() {
       </header>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
 
-      <Milestones />
-
       <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart">
         <p className="mb-2 text-sm">
           {current == null
@@ -161,6 +159,7 @@ export default function Trends() {
           </>
         )}
       </Card>}
+      <Milestones />
     </>
   );
 }

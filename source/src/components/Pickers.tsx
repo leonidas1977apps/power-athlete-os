@@ -34,11 +34,11 @@ export function AllergyPicker({ value, onChange }: { value: string[]; onChange: 
 
 export function JointPicker({ value, onToggle }: { value: Joint[]; onToggle: (j: Joint) => void }) {
   return (
-    <div className="space-y-2">
+    <div className="mt-4 space-y-4 text-left">
       {(['upper', 'lower'] as const).map((side) => (
         <div key={side}>
-          <p className="mb-1 text-xs font-semibold text-muted">{side === 'upper' ? 'Neck, arms and upper back' : 'Lower back and legs'}</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="mb-3 text-xs font-semibold text-muted">{side === 'upper' ? 'Neck, arms and upper back' : 'Lower back and legs'}</p>
+          <div className="flex flex-wrap justify-start gap-2">
             {JOINTS.filter((j) => j.side === side).map((j) => <Chip key={j.key} on={value.includes(j.key)} onClick={() => onToggle(j.key)}>{j.label}</Chip>)}
           </div>
         </div>

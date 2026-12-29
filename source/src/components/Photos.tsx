@@ -81,6 +81,7 @@ function Compare({ photos, onClose }: { photos: Photo[]; onClose: () => void }) 
 export default function Photos({ date }: { date: string }) {
   const photos = useLiveQuery(() => db.photos.orderBy('date').toArray(), []) ?? [];
   const picker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [comparing, setComparing] = useState(false);
   const [viewing, setViewing] = useState<Photo | null>(null);
   const [removing, setRemoving] = useState<Photo | null>(null);
@@ -95,8 +96,13 @@ export default function Photos({ date }: { date: string }) {
   };
   return (
     <Card title="Progress photos" info="photos">
-      <Button variant="primary" className="flex w-full items-center justify-center gap-2" onClick={() => picker.current!.click()}><Icon name="camera" className="h-5 w-5" />Add a photo</Button>
-      <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void add(f); }} />
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="primary" className="flex items-center justify-center gap-2" onClick={() => camera.current!.click()}><Icon name="camera" className="h-5 w-5" />Take a photo</Button>
+        <Button onClick={() => picker.current!.click()}>Upload a photo</Button>
+      </div>
+      {[camera, picker].map((ref) => (
+        <input key={ref === camera ? 'camera' : 'library'} ref={ref} type="file" accept="image/*" capture={ref === camera ? 'environment' : undefined} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void add(f); }} />
+      ))}
       {error && <p role="alert" className="mt-2 text-sm text-critical">■ {error}</p>}
       {!photos.length ? <p className="mt-3 text-sm text-muted">Your first photo becomes your baseline. Take it in good light, and use the same spot each time.</p> : (
         <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">

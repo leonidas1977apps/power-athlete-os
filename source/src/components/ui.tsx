@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import InfoButton from './Info';
+import { useSheetMotion } from '../lib/sheetMotion';
 import type { HelpKey } from '../help';
 
 /** Keeps the icon on the same line as the last word, so it never wraps on its own. */
@@ -131,8 +132,9 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
 }
 
 export function Modal({ title, children, actions }: { title: string; children: ReactNode; actions: ReactNode }) {
+  const motion = useSheetMotion();
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center">
+    <div ref={motion} className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center">
       <div role="alertdialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl border border-line bg-surface p-4">
         <h2 className="mb-2 text-lg font-bold">{title}</h2>
         <div className="mb-4 space-y-2 text-sm">{children}</div>

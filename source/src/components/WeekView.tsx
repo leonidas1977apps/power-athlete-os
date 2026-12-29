@@ -1,4 +1,5 @@
 import { useApp } from '../data';
+import { workoutTotals } from '../engine/workout';
 import { weekSummary } from '../engine/week';
 import { fmtDate } from '../engine/dates';
 import { Card } from './ui';
@@ -12,6 +13,7 @@ export default function WeekView() {
   const target = useGoal(today)?.t.kcal;
   const top = Math.max(target ?? 0, ...w.days.map((d) => d.kcal), 1);
   const rows = [['Protein', 'protein'], ['Carbs', 'carbs'], ['of which sugars', 'sugar'], ['Fat', 'fat'], ['of which saturated', 'satFat'], ['Fibre', 'fibre'], ['Salt', 'salt']] as const;
+  const lifted = workoutTotals(w.days.flatMap((d) => d.log?.workout ?? []));
   const trained = w.sessions.L + w.sessions.M + w.sessions.H;
 
   return (
@@ -41,7 +43,9 @@ export default function WeekView() {
       <Card title="Training, sleep and weight">
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between gap-2"><dt>Training sessions</dt><dd className="font-bold">{trained}{trained > 0 && <span className="font-normal text-muted"> ({w.sessions.L} low, {w.sessions.M} medium, {w.sessions.H} high)</span>}</dd></div>
+          {(lifted.sets > 0 || lifted.minutes > 0) && <div className="flex justify-between gap-2"><dt>Tracked</dt><dd className="text-right font-bold">{[lifted.sets && `${lifted.sets} sets`, lifted.volumeKg && `${lifted.volumeKg.toLocaleString('en-GB')} kg lifted`, lifted.minutes && `${lifted.minutes} min`, lifted.distanceKm && `${lifted.distanceKm} km`].filter(Boolean).join(' · ')}</dd></div>}
           <div className="flex justify-between gap-2"><dt>Average sleep</dt><dd className="font-bold">{w.sleepMin == null ? 'Not logged' : `${Math.floor(w.sleepMin / 60)} h ${w.sleepMin % 60} min`}</dd></div>
+          <div className="flex justify-between gap-2"><dt>Average mood</dt><dd className="font-bold">{w.mood == null ? 'Not logged' : `${w.mood} out of 5`}</dd></div>
           <div className="flex justify-between gap-2"><dt>Weight change</dt><dd className="font-bold">{w.weight ? `${w.weight.change > 0 ? '+' : ''}${w.weight.change} kg` : 'Needs two weigh-ins'}</dd></div>
         </dl>
       </Card>

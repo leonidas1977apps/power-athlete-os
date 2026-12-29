@@ -24,7 +24,7 @@ export default function Settings() {
         <h1 className="text-2xl font-black">Plan and Settings</h1>
         <p className="text-sm text-muted">Your records are stored only on this device.</p>
       </header>
-      <Card title="Pre-alpha testing tools">
+      <Card title="Dev tools">
         <TestTools />
       </Card>
       <Backups />
