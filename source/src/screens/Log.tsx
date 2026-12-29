@@ -21,14 +21,15 @@ export default function Log() {
     <>
       <header>
         <h1 className="text-2xl font-black">Log</h1>
-        <p className="text-sm text-muted">Check-in, food and session.</p>
+        <p className="text-sm text-muted">Food, weight and training.</p>
       </header>
+      <Segmented label="Day" options={[{ value: today, label: 'Today' }, { value: addDays(today, -1), label: 'Yesterday' }]} value={date} onChange={setDate} />
       <Field label={`Entry date${date === today ? ' (today)' : ''}`}>
         <input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </Field>
       {!hasLog && date !== today && <p className="text-sm text-muted">No entry yet for {fmtDate(date)}.</p>}
-      <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
       <FoodDiary key={`food-${date}`} date={date} />
+      <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
       <SessionForm key={`session-${date}`} date={date} />
     </>
   );
@@ -71,7 +72,8 @@ const toBody = (s?: Scan) => ({
 });
 
 function Morning({ date, device, onDevice }: { date: string; device: Device; onDevice: (d: Device) => void }) {
-  const { daily, scans, protocol, athlete } = useApp();
+  const { daily, scans, protocol, athlete, state } = useApp();
+  const extras = state.extras !== false;
   const d = daily.find((x) => x.date === date);
   const stored = (dev: Device) => scans.find((x) => x.date === date && x.device === dev);
   const save = useGuardedSave();
@@ -100,7 +102,7 @@ function Morning({ date, device, onDevice }: { date: string; device: Device; onD
         if (stored(dev)) deletes.push(dev);
         continue;
       }
-      if (!(b.postVoid && b.preFluid)) return save.fail(`${dev}: tick both Clean Scan boxes (post-void and pre-fluid) before saving body readings.`);
+      if (extras && !(b.postVoid && b.preFluid)) return save.fail(`${dev}: tick both Clean Scan boxes (post-void and pre-fluid) before saving body readings.`);
       puts.push(JSON.parse(JSON.stringify({ date, device: dev, postVoid: true, preFluid: true, ...values })));
     }
     const issues = [...outliers(patch, null, scans, protocol), ...puts.flatMap((p) => outliers({}, p, scans, protocol).map((m) => `${p.device}: ${m}`))];
@@ -112,7 +114,32 @@ function Morning({ date, device, onDevice }: { date: string; device: Device; onD
   };
 
   return (
-    <Card title="Morning check-in" info="checkin">
+    <Card title={extras ? 'Morning check-in' : 'Weight and sleep'} info="checkin">
+      {!extras && (
+        <>
+          <NumberInput label="Weight this morning (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <NumberInput label="Sleep (hours)" value={v.sleepH} onChange={set('sleepH')} />
+            <NumberInput label="(minutes)" value={v.sleepM} onChange={set('sleepM')} />
+          </div>
+          <details className="mt-2 text-sm">
+            <summary className="min-h-11 cursor-pointer content-center font-semibold">More: heart readings and symptoms</summary>
+            <div className="grid grid-cols-2 gap-3">
+              <NumberInput label="Heart rate variability (ms)" value={v.hrv} onChange={set('hrv')} />
+              <NumberInput label="Resting heart rate" value={v.rhr} onChange={set('rhr')} />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {SYMPTOMS.filter((x) => x.key !== 'jaw').map((x) => (
+                <Chip key={x.key} on={symptoms.includes(x.key)} onClick={() => setSymptoms((all) => (all.includes(x.key) ? all.filter((k) => k !== x.key) : [...all, x.key]))}>{x.label}</Chip>
+              ))}
+            </div>
+          </details>
+          <Button variant="primary" className="mt-3 w-full" onClick={submit}>Save</Button>
+          {save.ui}
+        </>
+      )}
+      {extras && (
+        <>
       <div className="grid grid-cols-2 gap-3">
         <NumberInput label="HRV (ms)" value={v.hrv} onChange={set('hrv')} />
         <NumberInput label="Resting HR (bpm)" value={v.rhr} onChange={set('rhr')} />
@@ -150,12 +177,15 @@ function Morning({ date, device, onDevice }: { date: string; device: Device; onD
       {distortion && <div className="mt-3"><Banner tone="info" title="Intracellular Dehydration Distortion"><p>Do not panic; rehydrate and re-check after refeed.</p></Banner></div>}
       <Button variant="primary" className="mt-4 w-full" onClick={submit}>Save check-in and scan</Button>
       {save.ui}
+        </>
+      )}
     </Card>
   );
 }
 
 function SessionForm({ date }: { date: string }) {
   const { daily, scans, protocol, state, today } = useApp();
+  const extras = state.extras !== false;
   const d = daily.find((x) => x.date === date);
   const save = useGuardedSave();
   const plan = dayPlan(date, { state, protocol, today });
@@ -198,16 +228,24 @@ function SessionForm({ date }: { date: string }) {
             </select>
           </Field>
         </div>
+        {extras && (
+          <>
         <NumberInput label="Max HR (bpm)" value={maxHr} onChange={setMaxHr} />
         <NumberInput label="Sauna (min)" value={sauna} onChange={setSauna} />
         <NumberInput label="Total calories (kcal)" value={calories} onChange={setCalories} />
         <NumberInput label="Protein (g)" value={protein} onChange={setProtein} />
+          </>
+        )}
       </div>
+      {extras && (
+        <>
       {!!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
       <div className="mt-2">
         <Toggle label="Pulsio compression flush" checked={pulsio} onChange={setPulsio} />
         <Toggle label="High-sweat session" checked={highSweat ?? !!d?.highSweat} onChange={setHighSweat} />
       </div>
+        </>
+      )}
       <p className="mt-2 mb-1 text-xs font-semibold text-muted">Diet adherence</p>
       <Segmented label="Diet adherence" options={['Yes', 'Kinda', 'No'] as const} value={adherence} onChange={setAdherence} />
       <div className="mt-3">

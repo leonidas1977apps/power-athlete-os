@@ -2,7 +2,7 @@ import athlete from './seed/athlete.json';
 import foods from './seed/foods.json';
 
 export interface LegacyRow { period: string; weight: string; bodyFat: string; visceral: string; note: string }
-export type Athlete = Omit<typeof athlete, 'legacy' | 'failureAudit'> & { legacy: LegacyRow[]; failureAudit: string[] };
+export type Athlete = Omit<typeof athlete, 'insights' | 'legacy' | 'failureAudit'> & { insights: { title: string; text: string }[]; legacy: LegacyRow[]; failureAudit: string[] };
 export interface Trait { id: string; category: string; title: string; result: string; genes: string[]; rule: string }
 export interface Genetics { source: string; sample: string; traits: Trait[] }
 export type FoodDb = Omit<typeof foods, 'foods'> & { foods: Food[] };
@@ -43,6 +43,8 @@ export interface DietBreakEvent { id: string; start: string; days: number; reaso
 export interface AppState {
   /** undefined: not asked yet. null: skipped. */
   profile?: Profile | null;
+  /** Device readings, supplements and other athlete tracking. Undefined means on, for installs that predate it. */
+  extras?: boolean;
   programmeStart: string;
   rehabLower: boolean;
   rehabUpper: boolean;
@@ -72,6 +74,8 @@ export interface Profile {
   allergens: string[];
   health: string[];
   bedtime: string;
+  /** A daily calorie figure the person has set themselves. */
+  kcalTarget?: number;
 }
 
 export interface FoodEntry {

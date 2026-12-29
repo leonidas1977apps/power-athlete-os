@@ -19,7 +19,7 @@ export function outliers(daily: Partial<Daily>, scan: Scan | null, scans: Scan[]
   if (scan) {
     range(scan.weightKg, 60, 160, (x) => `Weight ${x} kg looks unusual.`);
     range(scan.bodyFatPct, 5, 50, (x) => `Body fat ${x}% looks unusual.`);
-    range(scan.leanMassKg, 50, 110, (x) => `Lean mass ${x} kg looks unusual.`);
+    range(scan.leanMassKg, 25, 120, (x) => `Lean mass ${x} kg looks unusual.`);
     range(scan.bodyWaterPct, 35, 75, (x) => `Body water ${x}% looks unusual.`);
     range(scan.visceralFat, 1, 30, (x) => `Visceral fat ${x} looks unusual.`);
     if (scan.weightKg != null) {

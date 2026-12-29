@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import protocolSeed from '../seed/protocol.json';
-import athlete from '../seed/athlete.json';
 import supplements from '../seed/supplements.json';
 import type { AppState, Daily, Protocol, Scan, Supplements } from '../types';
 import { addDays, mondayOf } from './dates';
@@ -13,6 +12,7 @@ import { supplementCards } from './supplements';
 import { calibrationDelta, hydrationDistortion } from './trends';
 import { csvCell, toCsv } from './export';
 
+const athlete = { baselineWeightKg: 90, gravityWell: { lowKg: 82, highKg: 85 }, target: { weightKg: 80 } };
 const protocol = protocolSeed as unknown as Protocol;
 const matrix = supplements as unknown as Supplements;
 const START = '2026-12-28';
@@ -46,20 +46,20 @@ describe('calendar', () => {
     expect(dietPhase(day(63), state, protocol)).toMatchObject({ inBreak: false, deficitWeek: 1, daysUntilBreak: 49 });
   });
   it('triggers one break on Gravity Well entry and never twice', () => {
-    // The rebuild starts at 110 kg, then three readings inside the well.
-    const scans = [scan(day(0), { weightKg: 110 }), ...[0, 1, 2].map((n) => scan(day(7 + n), { weightKg: 104.6 }))];
+    // The rebuild starts at 90 kg, then three readings inside the well.
+    const scans = [scan(day(0), { weightKg: 90 }), ...[0, 1, 2].map((n) => scan(day(7 + n), { weightKg: 84.6 }))];
     const result = evaluateTriggers(scans, state, protocol, athlete, day(9))!;
     expect(result.dietBreaks).toHaveLength(1);
     expect(result.dietBreaks[0].start).toBe(day(14));
-    expect(result.triggered).toEqual(['milestone-105', 'gravity-well']);
+    expect(result.triggered).toEqual(['milestone-85', 'gravity-well']);
     expect(evaluateTriggers(scans, { ...state, ...result }, protocol, athlete, day(9))).toBeNull();
   });
   it('does not fire on a rebuild that starts inside the Gravity Well', () => {
-    const scans = [0, 1, 2].map((n) => scan(day(n), { weightKg: 104 }));
+    const scans = [0, 1, 2].map((n) => scan(day(n), { weightKg: 84 }));
     expect(evaluateTriggers(scans, state, protocol, athlete, day(2))).toBeNull();
   });
   it('ignores a single low weigh-in', () => {
-    expect(evaluateTriggers([scan(day(1), { weightKg: 104 })], state, protocol, athlete, day(1))).toBeNull();
+    expect(evaluateTriggers([scan(day(1), { weightKg: 84 })], state, protocol, athlete, day(1))).toBeNull();
   });
 });
 

@@ -60,10 +60,10 @@ export default function PhaseTracks({ plan }: { plan: DayPlan }) {
   const block: Step[] = Array.from({ length: weeks }, (_, i) => {
     const week = i + 1;
     const deload = week === deloadWeek || (week === meso.week && meso.manual);
-    return { label: deload ? 'Deload' : `Build ${week}`, current: week === meso.week, done: week < meso.week };
+    return { label: deload ? 'Easy' : `Week ${week}`, current: week === meso.week, done: week < meso.week };
   });
   const untilDeload = (deloadWeek - meso.week + weeks) % weeks;
-  const blockStatus = meso.isDeload ? `Week ${meso.week} of ${weeks}: deload now.` : `Week ${meso.week} of ${weeks}. Deload ${untilDeload === 1 ? 'next week' : `in ${untilDeload} weeks`}.`;
+  const blockStatus = meso.isDeload ? `Week ${meso.week} of ${weeks}: easy week now.` : `Week ${meso.week} of ${weeks}. ${untilDeload === 1 ? 'Easy week next.' : `Easy week in ${untilDeload} weeks.`}`;
   const foodStatus = diet.inBreak ? `Diet break: day ${diet.day} of ${diet.length}.` : `Fat loss. Diet break in ${diet.daysUntilBreak} days, from ${fmtDate(diet.nextStart, { day: 'numeric', month: 'short' })}.`;
   const soon = diet.inBreak || diet.daysUntilBreak <= 14;
 
@@ -78,6 +78,7 @@ export default function PhaseTracks({ plan }: { plan: DayPlan }) {
 
   return (
     <section aria-label="Where you are" className="card rounded-3xl border border-line bg-surface px-4 pt-4">
+      <p className="mb-2 text-xs font-semibold text-muted">{weeks}-week training block · {blockStatus}</p>
       <Chevrons steps={block} onSelect={() => { setOpen(true); setSection('block'); }} />
       {soon && <p className="mt-2 text-xs text-muted">{foodStatus} {diet.reason}.</p>}
       {open && (

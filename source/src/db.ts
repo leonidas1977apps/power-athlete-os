@@ -57,7 +57,8 @@ export async function ensureSeeded() {
         continue;
       }
       // `seed:<key>` remembers the defaults last applied, so a newer build can update whatever was never edited.
-      const base = stored.get(`seed:${key}`);
+      // Body targets belong to the person. A newer build never rewrites them.
+      const base = key === 'athlete' && mine !== undefined ? undefined : stored.get(`seed:${key}`);
       const value = mine === undefined ? next : base === undefined ? mine : mergeDefaults(base, mine, next);
       if (!isEqual(mine, value)) await db.config.put({ key, value });
       if (!isEqual(base, next)) await db.config.put({ key: `seed:${key}`, value: next });

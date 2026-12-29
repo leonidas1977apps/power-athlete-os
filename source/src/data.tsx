@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, ensureSeeded, patchState, type Config } from './db';
 import { evaluateTriggers } from './engine/calendar';
 import { localDate } from './engine/dates';
+import { dayStartHour } from './engine/targets';
 import type { Daily, LabPanel, Scan } from './types';
 
 export interface AppData extends Config { daily: Daily[]; scans: Scan[]; labs: LabPanel[]; today: string }
@@ -27,7 +28,7 @@ export function useNow(intervalMs: number) {
 export function DataProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const today = localDate(useNow(30_000));
+  const now = useNow(30_000);
 
   useEffect(() => {
     ensureSeeded().then(() => setReady(true), (e) => setError(String(e)));
@@ -39,6 +40,8 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
     const [daily, scans, labs, config] = await Promise.all([db.daily.orderBy('date').toArray(), db.scans.toArray(), db.labs.orderBy('date').toArray(), db.config.toArray()]);
     return { daily, scans, labs, ...(Object.fromEntries(config.map((c) => [c.key, c.value])) as unknown as Config) };
   }, [ready]);
+
+  const today = localDate(new Date(now.getTime() - dayStartHour(data?.state?.profile?.bedtime) * 3_600_000));
 
   // Milestone / Gravity Well diet breaks are scheduled whenever new weights arrive.
   useEffect(() => {

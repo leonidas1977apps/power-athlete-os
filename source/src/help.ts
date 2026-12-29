@@ -81,7 +81,7 @@ const entries = {
   caffeine: ({ protocol: p }: Ctx) => ({
     title: 'Caffeine cut-off',
     what: `The time after which to have no more caffeine today: ${p.caffeineCutoff}.`,
-    why: 'Caffeine can still disturb sleep hours later, and sleep drives tomorrow\'s readiness.',
+    why: 'Caffeine can still disturb sleep hours later, and sleep drives tomorrow\'s readiness. In pregnancy the usual daily limit is 200 mg.',
   }),
   training: () => ({
     title: 'Training and prehab',

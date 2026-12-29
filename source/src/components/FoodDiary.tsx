@@ -17,6 +17,8 @@ const figuresOf = (d: Draft) => Object.fromEntries(MACROS.map((k) => [k, str(d[k
 const numbersOf = (r: Row) => Object.fromEntries(MACROS.map((k) => [k, num(r[k])]));
 const toRow = (d: Draft): Row => ({ name: d.name, grams: str(d.grams), ...figuresOf(d), per100: d.per100, kcalLow: d.kcalLow, kcalHigh: d.kcalHigh, ingredients: d.ingredients, allergens: d.allergens });
 
+const ROUGH = [['Small', 300, 15, 34, 12], ['Medium', 500, 25, 56, 19], ['Large', 800, 40, 90, 31]] as const;
+
 function Flags({ text }: { text: string }) {
   const found = flagFoods(text, useApp().foods);
   if (!found.length) return null;
@@ -53,6 +55,14 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
       {rows.map((r, i) => (
         <div key={i} className="space-y-2 rounded-xl bg-raised p-3">
           <Field label="Food"><input value={r.name} onChange={(e) => update(i, { name: e.target.value })} /></Field>
+          {source === 'manual' && (
+            <div>
+              <p className="mb-1 text-xs text-muted">Only the name is needed. Don't know the numbers? Pick a rough meal size.</p>
+              <div className="flex gap-2">
+                {ROUGH.map(([size, kcal, protein, carbs, fat]) => <Button key={size} className="flex-1 !px-2" onClick={() => update(i, { kcal: String(kcal), protein: String(protein), carbs: String(carbs), fat: String(fat), per100: undefined })}>{size}</Button>)}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <NumberInput label="Amount (g or ml)" value={r.grams} onChange={(g) => setGrams(i, g)} />
             {MACROS.slice(0, 4).map((k) => <NumberInput key={k} label={LABELS[k]} value={r[k]} onChange={(v) => update(i, { [k]: v, per100: undefined })} />)}
@@ -80,6 +90,13 @@ export default function FoodDiary({ date }: { date: string }) {
   const { daily } = useApp();
   const entries = daily.find((d) => d.date === date)?.foods ?? [];
   const sum = totals(entries);
+  // The last few different foods, newest first, so a regular meal is two taps.
+  const recent = [...new Map(daily.flatMap((d) => d.foods ?? []).map((e) => [e.name.toLowerCase(), e])).values()].slice(-6).reverse();
+  const again = (e: FoodEntry) => {
+    const figures = Object.fromEntries(MACROS.map((k) => [k, e[k]]));
+    setMessage('');
+    setReview({ source: e.source, drafts: [{ ...figures, name: e.name, grams: e.grams, per100: e.grams ? scale(figures, 10_000 / e.grams) : undefined }] });
+  };
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -134,6 +151,14 @@ export default function FoodDiary({ date }: { date: string }) {
         <Button onClick={photo} disabled={busy}>Photo</Button>
         <Button onClick={() => { setMessage(''); setReview({ source: 'manual', drafts: [{ name: '' }] }); }}>By hand</Button>
       </div>
+      {recent.length > 0 && (
+        <div className="mt-3">
+          <p className="mb-1 text-xs font-semibold text-muted">Had it before? Tap to add again</p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {recent.map((e) => <Button key={e.id} className="flex-none whitespace-nowrap" onClick={() => again(e)}>{e.name}</Button>)}
+          </div>
+        </div>
+      )}
       <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void estimate(f); }} />
       {!scanning && <p role="status" className="mt-2 text-sm font-semibold text-warn empty:hidden">{busy ? 'Estimating from your photo…' : message}</p>}
       {!scanning && !review && <div className="mt-3 empty:hidden"><Meter date={date} entries={entries} /></div>}

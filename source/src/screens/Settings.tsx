@@ -8,7 +8,8 @@ import { AREAS } from '../components/Rehab';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
-import { getTheme, setTheme } from '../lib/theme';
+import { getBigText, getTheme, setBigText, setTheme } from '../lib/theme';
+import { guard } from '../engine/targets';
 import { shapeError } from '../engine/shape';
 import { addDays, diffDays, fmtDate, mondayOf } from '../engine/dates';
 import type { DayMode, DietBreakEvent, Exercise, Nutrition, Protocol, Slot, SupplementItem } from '../types';
@@ -24,6 +25,7 @@ export default function Settings() {
       <Card title="Your profile and goals" info="dailyGoal">
         <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
         <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
+        <OwnTarget />
       </Card>
       <Appearance />
       <Calendar />
@@ -40,11 +42,29 @@ export default function Settings() {
   );
 }
 
+function OwnTarget() {
+  const { state } = useApp();
+  const profile = state.profile;
+  if (!profile || guard(profile).hideNumbers) return null;
+  return (
+    <div className="mt-3">
+      <SettingNumber label="Your own daily calorie target (0 to work it out for you)" value={profile.kcalTarget ?? 0}
+        onCommit={(n) => void patchState({ profile: { ...profile, kcalTarget: n > 0 ? Math.round(Math.min(n, 6000)) : undefined } })} />
+    </div>
+  );
+}
+
 function Appearance() {
   const [theme, choose] = useState(getTheme);
+  const [big, setBig] = useState(getBigText);
+  const { state } = useApp();
   return (
     <Card title="Appearance">
       <Segmented label="Appearance" options={[{ value: 'auto', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
+      <div className="mt-2">
+        <Toggle label="Larger text" checked={big} onChange={(x) => { setBigText(x); setBig(x); }} />
+        <Toggle label="Athlete tracking" hint="Scan devices, body composition, Lumen, supplements and meal order." checked={state.extras !== false} onChange={(extras) => void patchState({ extras })} />
+      </div>
     </Card>
   );
 }
@@ -352,7 +372,8 @@ function Profile() {
     void saveConfig('athlete', next);
   };
   return (
-    <Collapsible info="profile" title="Athlete profile and targets" summary={`${athlete.target.weightKg} kg · ${athlete.target.bodyFatPct}% · visceral ${athlete.target.visceralFat}`}>
+    <Collapsible info="profile" title="Athlete profile and targets" summary={athlete.target.weightKg ? `Target ${athlete.target.weightKg} kg` : 'No targets set'}>
+      <p className="text-sm text-muted">0 means not set.</p>
       <Grid>
         <Text label="Name" value={athlete.name} onCommit={(v) => edit((a) => { a.name = v; })} />
         <SettingNumber label="Anchor weight until first Clean Scan (kg)" value={athlete.baselineWeightKg} onCommit={(n) => edit((a) => { a.baselineWeightKg = n; })} />

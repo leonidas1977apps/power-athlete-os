@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedule, caffeineCutoff, guard, restingKcal, targets } from './targets';
+import { buildSchedule, caffeineCutoff, caffeineLeft, dayStartHour, guard, restingKcal, targets } from './targets';
 import type { Profile } from '../types';
 
 const base: Profile = { sex: 'male', age: 40, heightCm: 180, weightKg: 90, goal: 'lose', pace: 0.5, dayJob: 'seated', sessions: 4, minutes: 60, experience: 'regular', eating: 'open', allergens: [], health: [], bedtime: '23:00' };
@@ -49,6 +49,24 @@ describe('targets', () => {
   it('sets caffeine eight hours before bed', () => {
     expect(caffeineCutoff('23:00')).toBe('15:00');
     expect(caffeineCutoff('00:30')).toBe('16:30');
+    expect(caffeineCutoff('09:00')).toBe('01:00');
+  });
+
+  it('judges caffeine against the next sleep, day or night', () => {
+    const at = (h: number) => new Date(2026, 11, 29, h, 0);
+    expect(caffeineLeft(at(8), '15:00', '23:00')).toBeGreaterThan(0);
+    expect(caffeineLeft(at(0), '15:00', '23:00')).toBeLessThan(0);
+    expect(caffeineLeft(at(22), '01:00', '09:00')).toBe(3 * 3_600_000);
+    expect(caffeineLeft(at(3), '01:00', '09:00')).toBeLessThan(0);
+    expect(dayStartHour('09:00')).toBe(9);
+    expect(dayStartHour('23:00')).toBe(0);
+  });
+
+  it('honours a calorie figure the person sets, within the floor', () => {
+    expect(targets({ ...base, kcalTarget: 2200 }).kcal).toBe(2200);
+    expect(targets({ ...base, kcalTarget: 900 })).toMatchObject({ kcal: 1500, floored: true });
+    const pregnant = targets({ ...base, health: ['pregnant'], kcalTarget: 1200 });
+    expect(pregnant.adjustment).toBeGreaterThanOrEqual(-5);
   });
 
   it('matches the schedule to the sessions asked for', () => {

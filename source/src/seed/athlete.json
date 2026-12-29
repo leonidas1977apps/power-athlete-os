@@ -1,34 +1,25 @@
 {
   "name": "Athlete",
-  "baselineWeightKg": 110.0,
-  "phaseTargetKg": 105.0,
+  "baselineWeightKg": 0,
+  "phaseTargetKg": 0,
   "target": {
-    "weightKg": 100.0,
-    "bodyFatPct": 15.1,
+    "weightKg": 0,
+    "bodyFatPct": 0,
     "bodyFatSource": "Hume",
-    "visceralFat": 9,
+    "visceralFat": 0,
     "visceralSource": "BioAge",
-    "leanMassFloorKg": 80.0
+    "leanMassFloorKg": 0
   },
   "gravityWell": {
-    "lowKg": 102.0,
-    "highKg": 105.0
+    "lowKg": 0,
+    "highKg": 0
   },
   "hydration": {
-    "alertBelowPct": 58.0,
-    "optimalLowPct": 58.5,
-    "optimalHighPct": 60.0
+    "alertBelowPct": 0,
+    "optimalLowPct": 0,
+    "optimalHighPct": 0
   },
   "legacy": [],
-  "insights": [
-    {
-      "title": "The Gravity Well",
-      "text": "102.0 to 105.0 kg is a stall band: expect fat-loss velocity to slow and hold your nerve."
-    },
-    {
-      "title": "Hydration distortion rule",
-      "text": "BIA scales estimate lean mass from electrical conductivity. Below 58.0% body water, especially after a fast, lean mass is artificially hidden. Optimal: 58.5% to 60.0%."
-    }
-  ],
+  "insights": [],
   "failureAudit": []
 }

@@ -14,6 +14,10 @@ type Column = { key: keyof Row; label: string; format?: (n: number) => string };
 
 export default function Trends() {
   const { scans, daily, athlete, protocol, state, today } = useApp();
+  const extras = state.extras !== false;
+  const hasBody = scans.some((s) => s.bodyFatPct != null || s.leanMassKg != null || s.bodyWaterPct != null);
+  const hasRecovery = daily.some((d) => d.hrv != null || d.sleepMin != null || (d.intensity && d.intensity !== 'none'));
+  const hasBoth = scans.some((s) => s.device === 'BioAge');
   const [range, setRange] = useState<number>(90);
 
   const firstData = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
@@ -31,7 +35,7 @@ export default function Trends() {
     const ma = movingAverage(series, date);
     return {
       date,
-      weight: h?.weightKg ?? (noWeights && date === state.programmeStart ? athlete.baselineWeightKg : undefined),
+      weight: h?.weightKg ?? (noWeights && date === state.programmeStart && athlete.baselineWeightKg ? athlete.baselineWeightKg : undefined),
       ma: ma == null ? undefined : round(ma, 2),
       bio: bio.get(date)?.weightKg,
       bf: h?.bodyFatPct, lean: h?.leanMassKg, water: h?.bodyWaterPct,
@@ -47,7 +51,8 @@ export default function Trends() {
   const band = athlete.gravityWell.highKg > 0;
   const phase = current == null || current > athlete.phaseTargetKg ? athlete.phaseTargetKg : band && current > athlete.gravityWell.lowKg ? athlete.gravityWell.lowKg : goal;
   const weights = rows.flatMap((r) => [r.weight, r.bio].filter((x): x is number => x != null));
-  const yWeight: [number, number] = [Math.floor(Math.min(athlete.target.weightKg, ...weights) - 2), Math.ceil(Math.max(athlete.gravityWell.highKg + 2, ...weights) + 1)];
+  const marks = [...weights, ...(goal ? [goal] : [])];
+  const yWeight: [number, number] = marks.length ? [Math.floor(Math.min(...marks) - 2), Math.ceil(Math.max(...marks, band ? athlete.gravityWell.highKg + 2 : 0) + 1)] : [50, 100];
   const paired = rows.filter((r) => r.hrv != null && r.sleep != null).map((r) => [r.sleep!, r.hrv!] as [number, number]);
   const r = pearson(paired);
 
@@ -55,19 +60,21 @@ export default function Trends() {
     <>
       <header>
         <h1 className="text-2xl font-black">Trends</h1>
-        <p className="text-sm text-muted">Body composition from the Hume Pod; BioAge shown separately.</p>
+        <p className="text-sm text-muted">{extras ? 'Body composition from the Hume Pod; BioAge shown separately.' : 'Your weight over time, and anything else you log.'}</p>
       </header>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
 
       <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart">
         <p className="mb-2 text-sm">
-          {current == null ? `No Clean Scan in the last 7 days. ${noWeights ? `Anchor: ${athlete.baselineWeightKg.toFixed(1)} kg.` : ''}` : <>7-day average <strong className="text-lg">{current.toFixed(1)} kg</strong> · phase target {phase} kg · ultimate {athlete.target.weightKg} kg</>}
+          {current == null
+            ? 'Log your weight under Log to start the line.'
+            : <>7-day average <strong className="text-lg">{current.toFixed(1)} kg</strong>{goal > 0 && <> · {phase !== goal && `next step ${phase} kg · `}goal {goal} kg</>}</>}
         </p>
-        <Legend items={[[BLUE, 'Hume 7-day average'], [INK, 'Hume daily'], [ORANGE, 'BioAge'], ...(band ? [[WARN, `Gravity Well ${athlete.gravityWell.lowKg} to ${athlete.gravityWell.highKg} kg`] as [string, string]] : [])]} />
+        <Legend items={[[BLUE, '7-day average'], [INK, 'Daily'], ...(hasBoth ? [[ORANGE, 'BioAge'] as [string, string]] : []), ...(band ? [[WARN, `Gravity Well ${athlete.gravityWell.lowKg} to ${athlete.gravityWell.highKg} kg`] as [string, string]] : [])]} />
         <Chart rows={rows} height={260} domain={yWeight} unit=" kg">
           {band && <ReferenceArea y1={athlete.gravityWell.lowKg} y2={athlete.gravityWell.highKg} fill={WARN} fillOpacity={0.16} />}
-          {phase !== goal && <ReferenceLine y={phase} stroke={INK} strokeDasharray="6 4" label={refLabel(`Phase ${phase}`)} />}
-          <ReferenceLine y={athlete.target.weightKg} stroke="var(--color-volt)" label={refLabel(`Goal ${athlete.target.weightKg}`)} />
+          {goal > 0 && phase !== goal && <ReferenceLine y={phase} stroke={INK} strokeDasharray="6 4" label={refLabel(`Next ${phase}`)} />}
+          {goal > 0 && <ReferenceLine y={goal} stroke="var(--color-volt)" label={refLabel(`Goal ${goal}`)} />}
           <Line dataKey="weight" name="Hume daily" stroke="none" dot={{ r: 3, fill: INK, stroke: 'none' }} isAnimationActive={false} />
           <Line dataKey="ma" name="7-day average" stroke={BLUE} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
           <Line dataKey="bio" name="BioAge" stroke="none" dot={{ r: 5, fill: ORANGE, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
@@ -75,30 +82,30 @@ export default function Trends() {
         <DataTable rows={rows} columns={[{ key: 'weight', label: 'Hume kg' }, { key: 'ma', label: '7-day' }, { key: 'bio', label: 'BioAge kg' }]} />
       </Card>
 
-      <Card title="Body composition and hydration" info="compositionChart">
-        <Panel title={`Body fat % (goal ${athlete.target.bodyFatPct}%, Hume)`}>
-          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.bodyFatPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.bodyFatPct + 5) + 1)]} unit="%">
-            <ReferenceLine y={athlete.target.bodyFatPct} stroke="var(--color-volt)" />
+      {hasBody && <Card title="Body composition and hydration" info="compositionChart">
+        <Panel title={athlete.target.bodyFatPct ? `Body fat % (goal ${athlete.target.bodyFatPct}%)` : 'Body fat %'}>
+          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.bodyFatPct || min) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.bodyFatPct ? athlete.target.bodyFatPct + 5 : max) + 1)]} unit="%">
+            {athlete.target.bodyFatPct > 0 && <ReferenceLine y={athlete.target.bodyFatPct} stroke="var(--color-volt)" />}
             <Line dataKey="bf" name="Body fat" stroke={BLUE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
-        <Panel title={`Lean mass kg (protect ${athlete.target.leanMassFloorKg}+)`}>
-          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.leanMassFloorKg) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.leanMassFloorKg + 4) + 1)]} unit=" kg">
-            <ReferenceLine y={athlete.target.leanMassFloorKg} stroke={MUTED} strokeDasharray="6 4" />
+        <Panel title={athlete.target.leanMassFloorKg ? `Lean mass kg (protect ${athlete.target.leanMassFloorKg}+)` : 'Lean mass kg'}>
+          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.leanMassFloorKg || min) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.leanMassFloorKg ? athlete.target.leanMassFloorKg + 4 : max) + 1)]} unit=" kg">
+            {athlete.target.leanMassFloorKg > 0 && <ReferenceLine y={athlete.target.leanMassFloorKg} stroke={MUTED} strokeDasharray="6 4" />}
             <Line dataKey="lean" name="Lean mass" stroke={AQUA} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
-        <Panel title={`Body water % (alert below ${athlete.hydration.alertBelowPct}, optimal ${athlete.hydration.optimalLowPct} to ${athlete.hydration.optimalHighPct})`}>
-          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.hydration.alertBelowPct) - 1), (max: number) => Math.ceil(Math.max(max, athlete.hydration.optimalHighPct) + 1)]} unit="%">
-            <ReferenceArea y1={athlete.hydration.optimalLowPct} y2={athlete.hydration.optimalHighPct} fill="var(--color-good)" fillOpacity={0.16} />
-            <ReferenceLine y={athlete.hydration.alertBelowPct} stroke={WARN} strokeDasharray="4 3" />
+        <Panel title={athlete.hydration.alertBelowPct ? `Body water % (alert below ${athlete.hydration.alertBelowPct}, optimal ${athlete.hydration.optimalLowPct} to ${athlete.hydration.optimalHighPct})` : 'Body water %'}>
+          <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.hydration.alertBelowPct || min) - 1), (max: number) => Math.ceil(Math.max(max, athlete.hydration.optimalHighPct || max) + 1)]} unit="%">
+            {athlete.hydration.optimalHighPct > 0 && <ReferenceArea y1={athlete.hydration.optimalLowPct} y2={athlete.hydration.optimalHighPct} fill="var(--color-good)" fillOpacity={0.16} />}
+            {athlete.hydration.alertBelowPct > 0 && <ReferenceLine y={athlete.hydration.alertBelowPct} stroke={WARN} strokeDasharray="4 3" />}
             <Line dataKey="water" name="Body water" stroke={ORANGE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <DataTable rows={rows} columns={[{ key: 'bf', label: 'BF %' }, { key: 'lean', label: 'Lean kg' }, { key: 'water', label: 'Water %' }]} />
-      </Card>
+      </Card>}
 
-      <Card title="HRV vs sleep and training" info="recoveryChart">
+      {hasRecovery && <Card title="Sleep, recovery and training" info="recoveryChart">
         <Panel title={`HRV ms (green ${protocol.readiness.greenHrvMs}+, red under ${protocol.readiness.redHrvBelowMs})`}>
           <Chart rows={rows} syncId="recovery" domain={[(min: number) => Math.floor(Math.min(min, protocol.readiness.redHrvBelowMs) - 4), (max: number) => Math.ceil(Math.max(max, protocol.readiness.greenHrvMs) + 4)]} unit=" ms">
             <ReferenceLine y={protocol.readiness.greenHrvMs} stroke="var(--color-good)" strokeDasharray="4 3" />
@@ -128,11 +135,11 @@ export default function Trends() {
         </dl>
         <p className="mt-2 text-sm text-muted">{r == null ? 'Sleep / HRV correlation appears after 5 paired mornings.' : `Sleep vs HRV correlation r = ${r.toFixed(2)} across ${paired.length} mornings (association, not proof of cause).`}</p>
         <DataTable rows={rows} columns={[{ key: 'hrv', label: 'HRV' }, { key: 'sleep', label: 'Sleep', format: (n) => fmtSleep(Math.round(n * 60)) }, { key: 'load', label: 'Load', format: (n) => LOADS[n] }]} />
-      </Card>
+      </Card>}
 
-      <CalibrationCard />
+      {extras && hasBoth && <CalibrationCard />}
 
-      <Card title="Reference and history" info="reference">
+      {athlete.insights.length + athlete.legacy.length + athlete.failureAudit.length > 0 && <Card title="Reference and history" info="reference">
         {athlete.insights.map((i) => <p key={i.title} className="mb-2 text-sm"><strong>{i.title}.</strong> {i.text}</p>)}
         {athlete.legacy.length > 0 && (
           <ul className="divide-y divide-line">
@@ -150,7 +157,7 @@ export default function Trends() {
             <ol className="list-decimal pl-5 text-sm text-muted">{athlete.failureAudit.map((x) => <li key={x}>{x}</li>)}</ol>
           </>
         )}
-      </Card>
+      </Card>}
     </>
   );
 }

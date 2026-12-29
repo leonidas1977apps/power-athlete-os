@@ -70,6 +70,12 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
         <div className={left < 0 ? 'bg-critical' : 'bg-volt'} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
         {add.kcal > 0 && <div className={`opacity-45 ${left < 0 ? 'bg-critical' : 'bg-volt'}`} style={{ width: `${Math.max(0, Math.min(100 - (now.kcal / t.kcal) * 100, (add.kcal / t.kcal) * 100))}%` }} />}
       </div>
+      {extra.length > 0 && (
+        <p className="text-sm font-semibold">
+          {left >= 0 ? 'This fits your day.' : 'This goes past today\'s target. One day does not decide the result.'}
+          {t.protein - now.protein - add.protein > 5 && ` ${Math.round(t.protein - now.protein - add.protein)} g protein still to find.`}
+        </p>
+      )}
       <Bar r={row('protein', 'Protein', t.protein, 'aim')} />
       <Bar r={row('carbs', 'Carbs', t.carbs, 'limit')} />
       <Bar r={row('fat', 'Fat', t.fat, 'limit')} />
@@ -106,7 +112,7 @@ export function GoalCard({ date }: { date: string }) {
   return (
     <Card title="Today's food" info="dailyGoal">
       <Meter date={date} entries={entries} />
-      <p className="mt-1 text-xs text-muted">Target {goal.t.kcal.toLocaleString('en-GB')} = {goal.t.resting.toLocaleString('en-GB')} at rest + {goal.t.daily} daily life + {goal.t.exercise} exercise {goal.t.adjustment < 0 ? '−' : '+'} {Math.abs(goal.t.adjustment)} for your goal.</p>
+      <p className="mt-1 text-xs text-muted">Target {goal.t.kcal.toLocaleString('en-GB')} = {goal.t.resting.toLocaleString('en-GB')} at rest + {goal.t.daily} daily life + {goal.t.exercise} exercise {goal.t.adjustment < 0 ? '−' : '+'} {Math.abs(goal.t.adjustment)} for your goal. Within about 100 kcal is on target.</p>
       <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Add food</a>
     </Card>
   );

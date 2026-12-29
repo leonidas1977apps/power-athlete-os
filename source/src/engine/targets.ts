@@ -87,13 +87,19 @@ export function targets(p: Profile, { kg = p.weightKg, trained, maintenance }: D
     if (goal === 'strength') adjustment = burn * 0.05;
   }
   const floor = p.sex === 'male' ? 1500 : p.sex === 'female' ? 1200 : 1350;
-  const floored = adjustment < 0 && burn + adjustment < floor;
-  const kcal = Math.round((floored ? Math.min(floor, burn) : burn + adjustment) / 10) * 10;
-  if (floored) adjustment = kcal - burn;
+  let floored = adjustment < 0 && burn + adjustment < floor;
+  let kcal = Math.round((floored ? Math.min(floor, burn) : burn + adjustment) / 10) * 10;
+  if (p.kcalTarget && !maintenance) {
+    // Their own figure wins, but never below the floor, or below what they burn where a cut is unsafe.
+    const lowest = g.noDeficit ? Math.round(burn / 10) * 10 : floor;
+    floored = p.kcalTarget < lowest;
+    kcal = Math.max(p.kcalTarget, lowest);
+    adjustment = kcal - burn;
+  } else if (floored) adjustment = kcal - burn;
 
   // Protein per kg is taken on a weight no higher than BMI 27, so it stays sensible for heavier people.
   const reference = Math.min(kg, 27 * (p.heightCm / 100) ** 2);
-  const protein = Math.round((reference * Math.max(GOALS[goal].protein, p.age >= 65 ? 1.4 : 0)) / 5) * 5;
+  const protein = Math.round((reference * Math.max(goal === 'lose' && p.experience !== 'experienced' ? 1.6 : GOALS[goal].protein, p.age >= 65 ? 1.4 : 0)) / 5) * 5;
   const fat = Math.round((kcal * 0.3) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return {
@@ -105,11 +111,33 @@ export function targets(p: Profile, { kg = p.weightKg, trained, maintenance }: D
   };
 }
 
-/** Caffeine cut-off eight hours before bed, never before 10:00 or after 18:00. */
+/** Caffeine cut-off eight hours before bed, whenever that is. */
 export function caffeineCutoff(bedtime: string) {
-  const [h] = bedtime.split(':').map(Number);
-  const hour = Math.min(18, Math.max(10, (h < 12 ? h + 24 : h) - 8));
-  return `${String(hour).padStart(2, '0')}:${bedtime.split(':')[1] ?? '00'}`;
+  const [h, m = '00'] = bedtime.split(':');
+  return `${String((Number(h) + 16) % 24).padStart(2, '0')}:${m}`;
+}
+
+/** Milliseconds of caffeine time left, judged against the next sleep so night shifts work too. */
+export function caffeineLeft(now: Date, cutoff: string, bedtime?: string) {
+  const at = (base: Date, time: string, days = 0) => {
+    const [h, m] = time.split(':').map(Number);
+    const d = new Date(base);
+    d.setDate(d.getDate() + days);
+    d.setHours(h, m, 0, 0);
+    return d;
+  };
+  if (!bedtime) return at(now, cutoff).getTime() - now.getTime();
+  // The sleep we are heading for, counting the four hours after bedtime as still part of it.
+  const bed = [-1, 0, 1, 2].map((n) => at(now, bedtime, n)).find((b) => now.getTime() < b.getTime() + 4 * 3_600_000)!;
+  let cut = at(bed, cutoff);
+  if (cut > bed) cut = at(bed, cutoff, -1);
+  return cut.getTime() - now.getTime();
+}
+
+/** People who sleep through the day start their "today" when they go to sleep, not at midnight. */
+export function dayStartHour(bedtime?: string) {
+  const h = Number(bedtime?.split(':')[0]);
+  return h >= 4 && h < 17 ? h : 0;
 }
 
 /** A fortnight that matches how often the person wants to train. */

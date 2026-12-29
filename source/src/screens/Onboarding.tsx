@@ -89,7 +89,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     return '';
   };
   const next = () => { const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
-  const skip = () => { void patchState({ profile: state.profile ?? null }); onDone(); };
+  const skip = () => { void patchState({ profile: state.profile ?? null, ...(state.extras === undefined && !daily.length && !scans.length && { extras: false }) }); onDone(); };
   const finish = async () => {
     if (!profile) return;
     try {
@@ -228,7 +228,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         {id === 'routine' && (
           <>
             {heading('Your routine', 'Caffeine late in the day disturbs sleep, so we set your cut-off eight hours before bed.')}
-            <Field label="Usual bedtime"><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
+            <Field label="When do you usually go to sleep? Night shifts are fine."><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
             <Toggle label={`Build a training fortnight for ${d.sessions} session${d.sessions === 1 ? '' : 's'} a week`} hint="Replaces the current 14-day schedule. You can edit it under Plan." checked={schedule} onChange={setSchedule} />
           </>
         )}
@@ -240,7 +240,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               <>
                 <div className="rounded-2xl border border-volt bg-volt/10 p-4 text-center">
                   <p className="text-5xl font-black tabular-nums">{t.kcal.toLocaleString('en-GB')}</p>
-                  <p className="text-sm text-muted">kcal on an average day</p>
+                  <p className="text-sm text-muted">kcal on an average day. Within about 100 either way is on target.</p>
                 </div>
                 <dl className="grid grid-cols-3 gap-2 text-center">
                   {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-black">{v} g</dd></div>)}

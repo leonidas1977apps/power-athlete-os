@@ -1,6 +1,7 @@
 export type ThemeChoice = 'auto' | 'light' | 'dark';
 
 const KEY = 'athlete-os:theme';
+const BIG = 'athlete-os:big-text';
 const light = () => matchMedia('(prefers-color-scheme: light)');
 
 export function getTheme(): ThemeChoice {
@@ -12,7 +13,25 @@ export function getTheme(): ThemeChoice {
   }
 }
 
+export function getBigText() {
+  try {
+    return localStorage.getItem(BIG) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setBigText(on: boolean) {
+  try {
+    localStorage.setItem(BIG, on ? '1' : '');
+  } catch {
+    /* private browsing */
+  }
+  apply();
+}
+
 function apply() {
+  document.documentElement.style.fontSize = getBigText() ? '118%' : '';
   const choice = getTheme();
   const theme = choice === 'auto' ? (light().matches ? 'light' : 'dark') : choice;
   document.documentElement.dataset.theme = theme;

@@ -68,7 +68,7 @@ function Foods() {
   return (
     <>
       {foods.date && <p className="text-xs text-muted">{foods.test}, {fmtDate(foods.date)}, ref {foods.ref}. {foods.disclaimer}</p>}
-      {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">No foods yet. Import your private profile under <a className="underline" href="#plan">Plan</a>, or add foods there.</p></Card>}
+      {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">Optional. If you have a food sensitivity report, add its foods under <a className="underline" href="#plan">Plan</a> and your diary will flag them.</p></Card>}
       <input type="search" aria-label="Search foods" placeholder="Search a food (e.g. egg, whey, oats)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {TIERS.filter((t) => t.key !== 'low').map((t) => <Chip key={t.key} on={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}>{t.icon} {t.label.split(':')[0]}</Chip>)}
