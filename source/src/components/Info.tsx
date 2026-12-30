@@ -1,3 +1,4 @@
+import { dnaCutoff } from '../engine/dna';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../data';
@@ -59,8 +60,9 @@ export function HelpBody({ help: h }: { help: Help }) {
 }
 
 export function HelpSheet({ topic, onClose }: { topic: HelpKey; onClose: () => void }) {
-  const { protocol, athlete } = useApp();
-  const h = help(topic, { protocol, athlete });
+  const { protocol, athlete, genetics } = useApp();
+  const ctx = { athlete, protocol: { ...protocol, caffeineCutoff: dnaCutoff(protocol.caffeineCutoff, genetics).time } };
+  const h = help(topic, ctx);
   return (
     <Sheet title={h.title} onClose={onClose} actions={<Button variant="primary" onClick={onClose}>Got it</Button>}>
       <HelpBody help={h} />

@@ -1,3 +1,5 @@
+import { allergenLabel, resolveKey } from '../engine/allergens';
+import { dnaCautions, dnaCutoff } from '../engine/dna';
 import { useState } from 'react';
 import { useApp } from '../data';
 import { db } from '../db';
@@ -24,7 +26,9 @@ export default function Biology() {
 }
 
 function Dna() {
-  const { genetics } = useApp();
+  const { genetics, state, protocol } = useApp();
+  const cautions = dnaCautions(genetics, (state.profile?.allergens ?? []).map(resolveKey));
+  const cut = dnaCutoff(protocol.caffeineCutoff, genetics);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const cats = [...new Set(genetics.traits.map((t) => t.category))];
@@ -36,6 +40,14 @@ function Dna() {
         <p className="text-xs text-muted">{genetics.source} sample {genetics.sample}</p>
         <InfoButton topic="notes" />
       </div>
+      <Card title="What this changes in the app">
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {cautions.map((c) => <li key={c.key}>Foods mentioning {allergenLabel(c.key).toLowerCase()} are flagged ({c.from}).</li>)}
+          {cut.from && <li>Your caffeine cut-off is brought forward to {cut.time} ({cut.from}).</li>}
+          <li>Reports quote the advice that matters most.</li>
+        </ul>
+        <p className="mt-2 text-xs text-muted">It only adds caution. Anything you have declared yourself always stays.</p>
+      </Card>
       <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
       {found.map((t) => (

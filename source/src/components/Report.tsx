@@ -3,6 +3,7 @@ import { useApp } from '../data';
 import { PERIODS, localNextSteps, localNotes, metrics, range, type DayRow, type Metrics, type Period } from '../engine/report';
 import { PROMPT_VERSION, SCHEMA, available, parseAnalysis, prompt, type Analysis } from '../engine/reportPrompt';
 import { DEFAULT_GOAL } from '../engine/water';
+import { dnaAdvice } from '../engine/dna';
 import { addDays, fmtDate, mondayOf } from '../engine/dates';
 import { getKey, getModel, provider } from '../lib/aiSettings';
 import { prefs } from '../lib/prefs';
@@ -118,7 +119,8 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
   const [consent, setConsent] = useState(false);
   const [auto, setAuto] = useState(prefs.autoReport);
   const saved = stored(key);
-  const { daily } = useApp();
+  const { daily, genetics } = useApp();
+  const advice = dnaAdvice(genetics, m.limits);
   const invented = daily.some((d) => d.sample && d.date >= m.from && d.date <= m.to);
   const steps = localNextSteps(m);
   const run = async () => {
@@ -157,6 +159,13 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
           <div className="space-y-3 text-sm">
             <ul className="list-disc space-y-1 pl-5">{localNotes(m).map((n) => <li key={n}>{n}</li>)}</ul>
             {steps.length > 0 && <div><p className="font-bold text-volt">Try next</p><ol className="mt-1 list-decimal space-y-1 pl-5">{steps.map((s) => <li key={s}>{s}</li>)}</ol><p className="mt-1 text-xs text-muted">Worked out on this device from fixed rules, not by AI.</p></div>}
+          </div>
+        )}
+        {advice.length > 0 && (
+          <div className="mt-3 border-t border-line pt-3 text-sm">
+            <p className="font-bold text-volt">From your DNA report</p>
+            <ul className="mt-1 space-y-2">{advice.map((a) => <li key={a.title}><span className="font-semibold">{a.title}.</span> {a.advice}</li>)}</ul>
+            <p className="mt-1 text-xs text-muted">Quoted from the report you imported, and kept on this device. Not medical advice.</p>
           </div>
         )}
         {getKey() ? (

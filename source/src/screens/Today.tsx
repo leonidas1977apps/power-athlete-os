@@ -16,6 +16,7 @@ import { dayPlan, fastStartWarnings, type DayPlan } from '../engine/plan';
 import { readiness, type Readiness } from '../engine/readiness';
 import { supplementCards } from '../engine/supplements';
 import { hydrationDistortion } from '../engine/trends';
+import { dnaCutoff } from '../engine/dna';
 import { ELECTROLYTE_SYMPTOMS } from '../engine/symptoms';
 import { addDays, atTime, fmtDate, fmtDuration, localDate } from '../engine/dates';
 
@@ -242,14 +243,16 @@ function FastingCard({ plan }: { plan: DayPlan }) {
 }
 
 function CaffeineClock() {
-  const { protocol, state } = useApp();
+  const { protocol, state, genetics } = useApp();
   const now = useNow(30_000);
-  const left = caffeineLeft(now, protocol.caffeineCutoff, state.profile?.bedtime);
+  const cut = dnaCutoff(protocol.caffeineCutoff, genetics);
+  const left = caffeineLeft(now, cut.time, state.profile?.bedtime);
   const cap = state.profile?.health.includes('pregnant') ? '200 mg' : '300 to 400 mg';
   return (
     <Card title="Caffeine cut-off" info="caffeine" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? '✓ Open' : '■ Closed'}</Badge>}>
-      <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${protocol.caffeineCutoff}` : `No more caffeine today (after ${protocol.caffeineCutoff}).`}</p>
+      <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${cut.time}` : `No more caffeine today (after ${cut.time}).`}</p>
       <p className="text-xs text-muted">Later caffeine can cost you sleep. Daily limit {cap}.</p>
+      {cut.from && <p className="mt-1 text-xs font-semibold text-volt">Earlier because of your DNA report ({cut.from}).</p>}
     </Card>
   );
 }
@@ -310,7 +313,9 @@ function Supplements({ plan }: { plan: DayPlan }) {
   const log = daily.find((d) => d.date === today);
   const taken = new Set(log?.taken ?? []);
   const cards = supplementCards(supplements, plan.mode, plan.trainingDay, !!log?.highSweat);
-  const cutOff = caffeineLeft(now, protocol.caffeineCutoff, useApp().state.profile?.bedtime) <= 0;
+  const { state, genetics } = useApp();
+  const until = dnaCutoff(protocol.caffeineCutoff, genetics).time;
+  const cutOff = caffeineLeft(now, until, state.profile?.bedtime) <= 0;
   const toggle = (id: string) => {
     const next = new Set(taken);
     if (!next.delete(id)) next.add(id);
@@ -329,7 +334,7 @@ function Supplements({ plan }: { plan: DayPlan }) {
                 <input type="checkbox" checked={taken.has(item.id)} disabled={item.caffeine && cutOff && !taken.has(item.id)} onChange={() => toggle(item.id)} />
                 <span className={taken.has(item.id) ? 'text-muted line-through' : ''}>
                   {item.name} <span className="text-muted">· {item.dose}</span>
-                  {item.caffeine && cutOff && <span className="block text-xs text-critical">Past the {protocol.caffeineCutoff} cut-off.</span>}
+                  {item.caffeine && cutOff && <span className="block text-xs text-critical">Past the {until} cut-off.</span>}
                 </span>
               </label>
             ))}

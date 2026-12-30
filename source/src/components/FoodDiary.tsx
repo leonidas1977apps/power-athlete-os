@@ -9,7 +9,8 @@ import Icon, { type IconName } from './Icons';
 import { Banner, Button, Card, Modal, NumberInput, Field, num, str } from './ui';
 import { MACROS, flagFoods, scale, totals, type Draft } from '../engine/food';
 import { fmtDate } from '../engine/dates';
-import { allergenHits } from '../engine/allergens';
+import { allergenHits, allergenLabel, resolveKey } from '../engine/allergens';
+import { dnaCautions } from '../engine/dna';
 import { lookupBarcode } from '../lib/openFoodFacts';
 import { getKey } from '../lib/aiSettings';
 import type { FoodEntry } from '../types';
@@ -31,10 +32,12 @@ function Flags({ text }: { text: string }) {
 
 /** Nothing is saved until the figures have been looked over here. */
 function Review({ date, entries, source, drafts, onSave, onClose }: { date: string; entries: FoodEntry[]; source: FoodEntry['source']; drafts: Draft[]; onSave: (e: FoodEntry[]) => void; onClose: () => void }) {
-  const { state, foods } = useApp();
+  const { state, foods, genetics } = useApp();
   const avoid = state.profile?.allergens ?? [];
-  const watching = avoid.length + foods.foods.filter((f) => f.uml >= foods.tiers.amberMin).length;
-  const toCheck = (r: Row) => [...new Set([...allergenHits(avoid, r).map((h) => h.label), ...flagFoods(`${r.name} ${r.ingredients ?? ''}`, foods).map((f) => f.name)])];
+  // Added on top of what was declared, never instead of it.
+  const fromDna = dnaCautions(genetics, avoid.map(resolveKey)).map((c) => c.key);
+  const watching = avoid.length + fromDna.length + foods.foods.filter((f) => f.uml >= foods.tiers.amberMin).length;
+  const toCheck = (r: Row) => [...new Set([...allergenHits(avoid, r).map((h) => h.label), ...allergenHits(fromDna, r).map((h) => `${h.label} (DNA)`), ...flagFoods(`${r.name} ${r.ingredients ?? ''}`, foods).map((f) => f.name)])];
   const [rows, setRows] = useState(() => drafts.map(toRow));
   const update = (i: number, patch: Partial<Row>) => setRows((all) => all.map((r, n) => (n === i ? { ...r, ...patch } : r)));
   const setGrams = (i: number, grams: string) => {
@@ -83,6 +86,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
             </div>
           </details>
           {allergenHits(avoid, r).map((h) => <Banner key={h.label} tone={h.declared ? 'critical' : 'warn'} title={`${h.declared ? 'Lists' : source === 'photo' ? 'May contain' : 'Mentions'} ${h.label.toLowerCase()}, which you asked us to watch`} />)}
+          {allergenHits(fromDna, r).map((h) => <Banner key={`dna-${h.label}`} tone="warn" title={`Mentions ${allergenLabel(h.label.toLowerCase()).toLowerCase()}, flagged from your DNA report`} />)}
           {r.kcalLow != null && r.kcalHigh != null && <p className="text-xs text-muted">First guess: somewhere from {Math.round(r.kcalLow)} to {Math.round(r.kcalHigh)} kcal.</p>}
           {source === 'barcode' && (r.ingredients
             ? <p className="text-xs text-muted">Ingredients: {r.ingredients}</p>

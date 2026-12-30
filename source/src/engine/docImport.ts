@@ -1,7 +1,7 @@
 // Checks what was read from a document and files it where the app keeps such things. Nothing is made up:
 // a value the document did not give stays empty.
 import type { FoodDb, Genetics, LabMarker, Profile } from '../types';
-import { ALLERGENS, CUSTOM } from './allergens';
+import { CUSTOM, resolveKey } from './allergens';
 
 export interface Found {
   lab: string;
@@ -45,8 +45,7 @@ export function addFoods(db: FoodDb, found: Found['foods'], date: string): FoodD
 /** Allergies, intolerances and sensitivities without a measured figure go on the watch list that food entries are checked against. */
 export function watchList(profile: Profile, found: Found['foods']): string[] {
   const keys = found.filter((f) => f.level === 'allergy' || f.level === 'intolerance' || (f.level === 'sensitivity' && f.value == null)).map((f) => {
-    const word = f.name.toLowerCase();
-    return ALLERGENS.find(([, label]) => label.toLowerCase() === word)?.[0] ?? CUSTOM + word;
+    return resolveKey(CUSTOM + f.name.toLowerCase());
   });
   return [...new Set([...profile.allergens, ...keys])];
 }
