@@ -113,7 +113,7 @@ const entries = {
 
   dailyGoal: () => ({
     title: 'Your daily target',
-    what: 'How much to eat today, and how far you are through it. It is worked out from your age, height, weight, sex, activity and goal.',
+    what: 'What you burn, how much to eat for your goal, and how far you are through it. Burn is your resting energy, plus daily life, plus exercise. Workouts you record or import replace the exercise estimate, so add every session. Watch and formula figures are both estimates.',
     why: 'Body weight follows the balance between what you eat and what you burn, over weeks. One day either way matters very little.',
     how: [
       'Resting energy uses the Mifflin-St Jeor formula. Daily life and exercise are added on top.',
@@ -170,7 +170,7 @@ const entries = {
   workout: () => ({
     title: 'Workout tracker',
     what: 'Records each exercise: sets, reps, weight and rest, or time, distance, level and calories for cardio.',
-    how: ['Add an exercise, type the weight and reps, and tick each set when it is done. A rest timer starts.', 'Ticking an empty set copies last time\'s figures. "Previous" shows them.', 'History keeps every workout on this device. "Do this again" copies one into the day you are on.', 'Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. FIT files (Amazfit, Garmin and others) and TCX files work too: export the workout from your watch app, then choose the file here. The file is read on your device and not sent anywhere.'],
+    how: ['Add an exercise, type the weight and reps, and tick each set when it is done. A rest timer starts.', 'Ticking an empty set copies last time\'s figures. "Previous" shows them.', 'History keeps every workout on this device. "Do this again" copies one into the day you are on.', 'Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. FIT files (Amazfit, Garmin and others) and TCX files work too: export the workout from your watch app, then choose one file or several here. The file is read on your device and not sent anywhere.'],
   }),
   water: () => ({
     title: 'Water',
@@ -189,7 +189,7 @@ const entries = {
   }),
   lock: () => ({
     title: 'App lock',
-    what: 'A username and password, and Face ID or fingerprint, asked for when the app is opened.',
+    what: 'A username and password, and Face ID or fingerprint, asked for after you log out. You stay signed in until then, unless you switch that off in your account.',
     how: ['It keeps someone holding your device out of the app. It does not encrypt the records stored in the browser.', 'There is no account and nothing is sent. A forgotten password cannot be recovered, only erased along with your records.', 'Face ID and fingerprint use a passkey, which your device may sync through its own password manager.'],
   }),
   wellbeing: () => ({

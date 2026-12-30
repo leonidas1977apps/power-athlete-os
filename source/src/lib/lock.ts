@@ -16,16 +16,16 @@ export function loadLock(): Lock | null {
   }
 }
 export const hasLock = () => !!loadLock();
-// "Stay signed in" is remembered until someone logs out.
+// You stay signed in until you log out, unless this is switched off. Alpha default, until the rules for locking are agreed.
 const STAY = 'athlete-os:stay';
 const IN = 'athlete-os:signed-in';
-export const staysSignedIn = () => localStorage.getItem(STAY) === '1';
+export const staysSignedIn = () => localStorage.getItem(STAY) !== '0';
 export function setStaySignedIn(on: boolean) {
   if (on) {
     localStorage.setItem(STAY, '1');
     localStorage.setItem(IN, '1');
   } else {
-    localStorage.removeItem(STAY);
+    localStorage.setItem(STAY, '0');
     localStorage.removeItem(IN);
   }
 }
@@ -45,7 +45,7 @@ export function markSignedIn(on: boolean) {
   if (on && staysSignedIn()) localStorage.setItem(IN, '1');
   else localStorage.removeItem(IN);
 }
-export const removeLock = () => { localStorage.removeItem(KEY); setStaySignedIn(false); markSignedIn(false); };
+export const removeLock = () => { localStorage.removeItem(KEY); markSignedIn(false); localStorage.removeItem(STAY); };
 const save = (l: Lock) => localStorage.setItem(KEY, JSON.stringify(l));
 
 /** The password itself is never stored, only a slow salted hash of it. */

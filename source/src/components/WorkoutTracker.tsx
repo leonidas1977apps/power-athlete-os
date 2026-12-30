@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp, useNow } from '../data';
 import { db, saveDaily } from '../db';
 import { dayPlan } from '../engine/plan';
+import { guard } from '../engine/targets';
 import { bestKg, describe, filled, history, lastTime, matches, suggest, workoutTotals } from '../engine/workout';
 import type { Imported } from '../engine/watch';
 import { fmtDate, addDays } from '../engine/dates';
@@ -162,7 +163,7 @@ function History({ date, onRepeat }: { date: string; onRepeat: (list: WorkoutExe
 }
 
 /** Choose which watch workouts to bring in, each onto its own day. */
-function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => void; onDone: (message: string) => void }) {
+function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
   const { daily, today } = useApp();
   const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
   const recent = found.filter((w) => w.date >= addDays(today, -90) && !have.has(w.entry.watchId)).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
@@ -174,7 +175,8 @@ function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => 
         const stored = (await db.daily.get(date))?.workout ?? [];
         await saveDaily(date, { workout: [...stored, ...chosen.filter((w) => w.date === date).map((w) => ({ ...w.entry, id: crypto.randomUUID() }))] });
       }
-      onDone(`Added ${chosen.length} workout${chosen.length === 1 ? '' : 's'}.`);
+      const dates = [...new Set(chosen.map((w) => w.date))].sort();
+      onDone(`Added ${chosen.length} workout${chosen.length === 1 ? '' : 's'}: ${dates.map((d) => fmtDate(d)).join(', ')}.`, dates);
     } catch (e) {
       onDone(`Not saved: ${(e as Error).message}`);
     }
@@ -206,6 +208,7 @@ export default function WorkoutTracker({ date }: { date: string }) {
   const file = useRef<HTMLInputElement>(null);
   const planned = dayPlan(date, { state, protocol, today }).exercises.filter((e) => e.plannedSets).map((e) => ({ name: e.swappedFor ?? e.name, sets: e.plannedSets })).filter((p) => !list.some((x) => matches(x.name, p.name)));
   const t = workoutTotals(list);
+  const showKcal = !state.profile || !guard(state.profile).hideNumbers;
 
   const change = (fn: Change) => void db.transaction('rw', db.daily, async () => {
     const next = fn((await db.daily.get(date))?.workout ?? []);
@@ -218,12 +221,23 @@ export default function WorkoutTracker({ date }: { date: string }) {
     change((l) => [...l, entry]);
   };
   const kindOf = (name: string) => suggest(name, daily, library())[0]?.kind ?? 'strength';
-  const read = async (f: File) => {
+  const read = async (files: File[]) => {
     setBusy(true);
     setMessage('');
     try {
       const { readWatchFile } = await import('../lib/watchImport');
-      setFound(await readWatchFile(f));
+      const all: Imported[] = [];
+      const failed: string[] = [];
+      for (const one of files) {
+        try {
+          all.push(...await readWatchFile(one));
+        } catch (e) {
+          failed.push(`${one.name}: ${(e as Error).message}`);
+        }
+      }
+      // The same workout can arrive in two files.
+      if (failed.length < files.length) setFound([...new Map(all.map((w) => [w.entry.watchId, w])).values()]);
+      if (failed.length) setMessage(failed.join(' '));
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -251,8 +265,8 @@ export default function WorkoutTracker({ date }: { date: string }) {
         <>
           {date === today && <div className="mt-3"><TrainingAdvice compact /></div>}
           {list.length > 0 && (
-            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-              {([['Exercises', list.length], ['Sets', t.sets], t.volumeKg || !t.minutes ? ['Volume kg', t.volumeKg] : ['Minutes', t.minutes]] as const).map(([k, v]) => (
+            <dl className="mt-3 grid grid-flow-col auto-cols-fr gap-2 text-center">
+              {([['Exercises', list.length], ['Sets', t.sets], t.volumeKg || !t.minutes ? ['Volume kg', t.volumeKg] : ['Minutes', t.minutes], ...(t.kcal && showKcal ? [['Kcal burned', t.kcal] as const] : [])] as const).map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-raised p-2"><dt className="text-[0.6875rem] font-bold text-muted uppercase">{k}</dt><dd className="text-xl font-black tabular-nums">{v.toLocaleString('en-GB')}</dd></div>
               ))}
             </dl>
@@ -279,10 +293,10 @@ export default function WorkoutTracker({ date }: { date: string }) {
           </div>
         </>
       )}
-      <input ref={file} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
+      <input ref={file} type="file" multiple hidden onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) void read(files); }} />
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
       {picking && <Picker onClose={() => setPicking(false)} onPick={(name, kind) => { setPicking(false); add(name, kind); }} />}
-      {found && <Import found={found} onClose={() => setFound(null)} onDone={(m) => { setFound(null); setMessage(m); }} />}
+      {found && <Import found={found} onClose={() => setFound(null)} onDone={(m, dates) => { setFound(null); setMessage(m); if (dates?.some((d) => d !== date)) setView('history'); }} />}
       {removing && (
         <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => { change((l) => l.filter((x) => x.id !== removing.id)); setRemoving(null); }}>Remove</Button></>}>
           <p><strong>{removing.name}</strong> will be taken off your record for {fmtDate(date)}.</p>

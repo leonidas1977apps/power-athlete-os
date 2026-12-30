@@ -133,6 +133,8 @@ export function LockGate({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!open) return;
+    // Carries a sitting that was already open over to "stay signed in".
+    if (hasLock() && signedIn()) markSignedIn(true);
     const watch = () => {
       if (document.hidden) touchSession();
       else if (hasLock() && !signedIn()) { markSignedIn(false); setOpen(false); }

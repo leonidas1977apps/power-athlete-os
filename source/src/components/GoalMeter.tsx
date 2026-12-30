@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { useApp } from '../data';
 import { Card } from './ui';
 import { totals, type Macros } from '../engine/food';
-import { guard, targets, type Targets } from '../engine/targets';
+import { GOALS, guard, targets, type Targets } from '../engine/targets';
+import { workoutBurn, type Burn } from '../engine/energy';
 import { dayPlan } from '../engine/plan';
 import { healing, rebalance } from '../engine/journal';
 import { movingAverage } from '../engine/trends';
 import type { FoodEntry } from '../types';
 
 /** Today's targets, from the profile, the latest weigh-ins and what has been logged. */
-export function useGoal(date: string): { t: Targets; fasting: boolean; healing: boolean; trim: number } | null {
+export function useGoal(date: string): { t: Targets; fasting: boolean; healing: boolean; trim: number; burnFrom: Burn['from'] | 'logged' | 'usual' } | null {
   const { state, protocol, daily, scans, today } = useApp();
   const p = state.profile;
   if (!p || guard(p).hideNumbers) return null;
@@ -17,10 +18,11 @@ export function useGoal(date: string): { t: Targets; fasting: boolean; healing: 
   const plan = dayPlan(date, { state, protocol, today });
   const weights = scans.filter((s) => s.device === 'Hume' && s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
   const kg = movingAverage(weights, date) ?? p.weightKg;
-  const context = { kg, trained: log?.intensity, maintenance: plan.diet.inBreak, healing: healing(state.injuries, date) };
+  const burn = workoutBurn(log?.workout, p, kg, log?.intensity);
+  const context = { kg, workoutKcal: burn?.kcal, trained: log?.intensity, maintenance: plan.diet.inBreak, healing: healing(state.injuries, date) };
   const usual = targets(p, context);
   const t = targets(p, { ...context, trim: rebalance(date, state.events, daily, usual.kcal) });
-  return { t, fasting: plan.nutrition === 'fast', healing: context.healing, trim: usual.kcal - t.kcal };
+  return { t, fasting: plan.nutrition === 'fast', healing: context.healing, trim: usual.kcal - t.kcal, burnFrom: burn?.from ?? (log?.intensity ? 'logged' : 'usual') };
 }
 
 interface Row { key: string; label: string; value: number; extra: number; goal?: number; kind: 'limit' | 'aim' | 'info'; unit: string }
@@ -54,6 +56,46 @@ function Bar({ r, small }: { r: Row; small?: boolean }) {
   );
 }
 
+const FROM = { recorded: 'from your workouts', estimated: 'estimated from your workouts', logged: 'estimated from your session', usual: 'your usual week, until you record one' };
+const n = (x: number) => Math.round(x).toLocaleString('en-GB');
+
+/** What you burn, what your goal changes, and where the day ends up. */
+function Energy({ date, eaten }: { date: string; eaten: number }) {
+  const { state, today } = useApp();
+  const goal = useGoal(date);
+  const p = state.profile;
+  if (!goal || !p) return null;
+  const { t, burnFrom } = goal;
+  // Rounding the target to the nearest ten is not a change worth showing.
+  const gap = Math.abs(t.kcal - t.burn) < 10 ? 0 : t.kcal - t.burn;
+  const past = date < today;
+  const net = eaten - t.burn;
+  const line = (label: string, value: string, note?: string, total?: boolean) => (
+    <div className={`flex items-baseline justify-between gap-3 ${total ? 'border-t border-line pt-1 font-bold' : ''}`}>
+      <dt>{label}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</dt><dd className="tabular-nums">{value}</dd>
+    </div>
+  );
+  const word = (x: number) => (Math.abs(x) <= 100 ? 'about level with what you burn' : x < 0 ? `${n(-x)} kcal below what you burn (a deficit)` : `${n(x)} kcal above what you burn (a surplus)`);
+  return (
+    <section aria-label="Energy balance" className="rounded-xl bg-raised p-3 text-sm">
+      <dl className="space-y-1">
+        {line('At rest', n(t.resting))}
+        {line('Daily life', `+ ${n(t.daily)}`)}
+        {line('Exercise', `+ ${n(t.exercise)}`, FROM[burnFrom])}
+        {line(past ? 'You burned about' : 'You burn about', n(t.burn), undefined, true)}
+        {line(`Goal: ${GOALS[p.goal].label.toLowerCase()}`, gap === 0 ? '0' : `${gap < 0 ? '−' : '+'} ${n(Math.abs(gap))}`, p.kcalTarget ? 'you set your own target, so exercise does not change it' : undefined)}
+        {line('Eat', n(t.kcal), undefined, true)}
+      </dl>
+      <p className="mt-2 font-semibold">
+        {past
+          ? eaten ? `You finished ${word(net)}.` : 'No food logged, so there is no balance for this day.'
+          : net > 100 ? `So far you are ${word(net)}.` : `Eat to target and you finish ${word(gap)}.`}
+      </p>
+      {t.exercise >= 1000 && <p className="mt-1 text-warn">That is a lot of exercise for one day. Eat enough and plan some rest.</p>}
+    </section>
+  );
+}
+
 /** The day against its targets. `extra` previews food that has not been saved yet. */
 export function Meter({ date, entries, extra = [] }: { date: string; entries: FoodEntry[]; extra?: (Macros & { name?: string })[] }) {
   const goal = useGoal(date);
@@ -70,12 +112,13 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
       {fasting && <p className="text-sm font-semibold text-warn">Today is a planned fast day. These are your usual targets.</p>}
       <div aria-live="polite" className="flex items-end justify-between gap-3">
         <p><span className={`text-5xl font-black tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'remaining'}{extra.length > 0 ? ' after this' : ''}</span></p>
-        <p className="text-right text-sm text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} consumed<br />{t.kcal.toLocaleString('en-GB')} target</p>
+        <p className="flex-none text-right text-sm whitespace-nowrap text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} consumed<br />{t.kcal.toLocaleString('en-GB')} target</p>
       </div>
       <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-raised">
         <div className={left < 0 ? 'bg-critical' : 'bg-volt'} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
         {add.kcal > 0 && <div className={`opacity-45 ${left < 0 ? 'bg-critical' : 'bg-volt'}`} style={{ width: `${Math.max(0, Math.min(100 - (now.kcal / t.kcal) * 100, (add.kcal / t.kcal) * 100))}%` }} />}
       </div>
+      {!extra.length && <Energy date={date} eaten={now.kcal} />}
       {extra.length > 0 && (
         <p className="text-sm font-semibold">
           {left >= 0 ? 'This fits your day.' : 'This goes past today\'s target. One day does not decide the result.'}
@@ -118,7 +161,7 @@ export function GoalCard({ date }: { date: string }) {
   return (
     <Card title="Today's food" info="dailyGoal">
       <Meter date={date} entries={entries} />
-      <p className="mt-1 text-xs text-muted">Target {goal.t.kcal.toLocaleString('en-GB')} = {goal.t.resting.toLocaleString('en-GB')} at rest + {goal.t.daily} daily life + {goal.t.exercise} exercise {goal.t.adjustment < 0 ? '−' : '+'} {Math.abs(goal.t.adjustment)} for your goal. Within about 100 kcal is on target.</p>
+      <p className="mt-1 text-xs text-muted">Within about 100 kcal is on target.</p>
       {goal.trim > 0 && <p className="mt-2 text-sm">Today is {goal.trim} kcal gentler than usual, to even out a recent event.</p>}
       {goal.healing && <p className="mt-2 text-sm">You are healing, so any calorie cut is halved. Keep your protein up.</p>}
     </Card>

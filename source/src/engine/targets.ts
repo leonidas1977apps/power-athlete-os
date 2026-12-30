@@ -62,7 +62,7 @@ export function restingKcal(p: Profile, kg = p.weightKg) {
   return 10 * kg + 6.25 * p.heightCm - 5 * p.age + sex;
 }
 
-const sessionKcal = (kg: number, minutes: number, i: Intensity) => MET[i] * kg * (minutes / 60);
+export const sessionKcal = (kg: number, minutes: number, i: Intensity) => MET[i] * kg * (minutes / 60);
 
 export interface Targets {
   kcal: number; protein: number; carbs: number; fat: number; satFat: number; fibre: number; sugar: number; salt: number;
@@ -79,12 +79,14 @@ export interface DayContext {
   healing?: boolean;
   /** Calories to ease off today after a recent event. */
   trim?: number;
+  /** Worked out from the day's recorded workouts; replaces the estimate. */
+  workoutKcal?: number;
 }
 
-export function targets(p: Profile, { kg = p.weightKg, trained, maintenance, healing, trim = 0 }: DayContext = {}): Targets {
+export function targets(p: Profile, { kg = p.weightKg, trained, maintenance, healing, trim = 0, workoutKcal }: DayContext = {}): Targets {
   const resting = restingKcal(p, kg);
   const daily = resting * (DAY_JOB[p.dayJob].factor - 1);
-  const exercise = trained === 'none' ? 0 : trained ? sessionKcal(kg, p.minutes, trained) : (p.sessions * sessionKcal(kg, p.minutes, 'M')) / 7;
+  const exercise = workoutKcal != null ? workoutKcal : trained === 'none' ? 0 : trained ? sessionKcal(kg, p.minutes, trained) : (p.sessions * sessionKcal(kg, p.minutes, 'M')) / 7;
   const burn = resting + daily + exercise;
 
   const g = guard(p);

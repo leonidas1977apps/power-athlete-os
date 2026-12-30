@@ -34,7 +34,7 @@ export function lastTime(name: string, daily: Daily[], before: string): { date: 
 export function describe(e: WorkoutExercise): string {
   if (e.kind === 'strength') {
     const sets = (e.sets ?? []).filter(filled).map((s) => `${s.reps ?? '?'}${s.kg ? ` @ ${s.kg} kg` : ''}`).join(', ');
-    return [sets, e.rest && `${e.rest} s rest`].filter(Boolean).join(' · ');
+    return [sets, e.rest && `${e.rest} s rest`, e.minutes && `${e.minutes} min`, e.kcal && `${e.kcal} kcal`].filter(Boolean).join(' · ');
   }
   return [e.minutes && `${e.minutes} min`, e.distanceKm && `${e.distanceKm} km`, e.level && `level ${e.level}`, e.kcal && `${e.kcal} kcal`].filter(Boolean).join(' · ');
 }

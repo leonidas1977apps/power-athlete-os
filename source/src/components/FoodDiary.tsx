@@ -257,7 +257,7 @@ export default function FoodDiary({ date }: { date: string }) {
     <>
       <FoodAdd date={date} />
       <LoggedFood date={date} />
-      {goal && <Card title="Against your target" info="dailyGoal"><Meter date={date} entries={entries} /></Card>}
+      {goal && <Card title="Energy and food" info="dailyGoal"><Meter date={date} entries={entries} /></Card>}
     </>
   );
 }
