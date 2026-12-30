@@ -37,8 +37,8 @@ export default function Log() {
           </Field>
           {!hasLog && date !== today && <p className="text-sm text-muted">No entry yet for {fmtDate(date)}.</p>}
           <FoodDiary key={`food-${date}`} date={date} />
-          <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
           <WorkoutTracker key={`work-${date}`} date={date} />
+          <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
           <Water date={date} />
           <SessionForm key={`session-${date}`} date={date} />
           <Wellbeing key={`mood-${date}`} date={date} />

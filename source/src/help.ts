@@ -119,7 +119,7 @@ const entries = {
       'Resting energy uses the Mifflin-St Jeor formula. Daily life and exercise are added on top.',
       'When you log a session it replaces the weekly average, so a hard day allows more food than a rest day.',
       'Calories, carbs, fat, saturated fat, sugars and salt are limits. Protein and fibre are things to reach.',
-      'Total sugars include those naturally in fruit and milk. The NHS limit for added, "free" sugars is 30 g a day, within a total of 90 g.',
+      'Total sugars include those naturally in fruit and milk. The NHS limit for added, "free" sugars is 30g a day, within a total of 90g.',
       'Insulin rising after a meal is normal and healthy. There is no official sugar limit per meal. Fibre, protein, eating carbs last and a short walk all soften the rise.',
       'If you have diabetes or take blood sugar medicine, follow your care team rather than these figures.',
     ],
@@ -133,6 +133,7 @@ const entries = {
       'HRV: heart rate variability in milliseconds, from your wearable.',
       'Resting HR: your lowest heart rate at rest.',
       'Lumen: 1 to 5 from the breath device, if you use it. Higher means burning more carbohydrate.',
+      'Readiness score: the 0 to 100 figure from your watch or ring, such as Amazfit HybridCharge. Under 50 eases the day; under 25 makes it recovery.',
       'Symptoms: tap any you notice.',
     ],
   }),
@@ -169,7 +170,7 @@ const entries = {
   workout: () => ({
     title: 'Workout tracker',
     what: 'Records each exercise: sets, reps, weight and rest, or time, distance, level and calories for cardio.',
-    how: ['Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. TCX files work too. The file is read on your device and not sent anywhere.'],
+    how: ['Add an exercise, type the weight and reps, and tick each set when it is done. A rest timer starts.', 'Ticking an empty set copies last time\'s figures. "Previous" shows them.', 'History keeps every workout on this device. "Do this again" copies one into the day you are on.', 'Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. TCX files work too. The file is read on your device and not sent anywhere.'],
   }),
   water: () => ({
     title: 'Water',

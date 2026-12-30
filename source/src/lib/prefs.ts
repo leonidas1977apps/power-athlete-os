@@ -21,6 +21,8 @@ export const prefs = {
   setDayOffset: (n: number) => { write('day-offset', n ? String(n) : null); dispatchEvent(new Event('athlete-os:day')); },
   tipSeen: () => read('tip-seen'),
   setTipSeen: (date: string) => write('tip-seen', date),
+  streakOpen: () => read('streak-open') === '1',
+  setStreakOpen: (open: boolean) => write('streak-open', open ? '1' : null),
   waterGoal: () => Number(read('water-goal')) || 0,
   setWaterGoal: (ml: number) => write('water-goal', String(ml)),
   lockAsked: () => read('lock-asked') === '1',

@@ -302,7 +302,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                   <p className="text-sm text-muted">kcal on an average day. Within about 100 either way is on target.</p>
                 </div>
                 <dl className="grid grid-cols-3 gap-2 text-center">
-                  {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-black">{v} g</dd></div>)}
+                  {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-black">{v}g</dd></div>)}
                 </dl>
                 <div className="rounded-2xl bg-surface p-4 text-sm">
                   <p className="font-bold">How we got there</p>
@@ -311,7 +311,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                   </dl>
                   {t.floored && <p className="mt-2 text-warn">We have not gone lower than this. Eating less than this is not advisable without supervision.</p>}
                 </div>
-                <p className="text-sm text-muted">Daily guides: fibre {t.fibre} g or more, saturated fat under {t.satFat} g, total sugars under {t.sugar} g, salt under {t.salt} g.</p>
+                <p className="text-sm text-muted">Daily guides: fibre {t.fibre}g or more, saturated fat under {t.satFat}g, total sugars under {t.sugar}g, salt under {t.salt}g.</p>
               </>
             )}
             <div className="rounded-2xl bg-surface p-4 text-sm">

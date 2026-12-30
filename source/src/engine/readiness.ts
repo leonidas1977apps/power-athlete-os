@@ -40,11 +40,15 @@ export function readiness(daily: Daily[], date: string, protocol: Protocol): Rea
       reasons.push({ level: 'amber', text: `HRV ${today.hrv} ms is more than ${t.hrvDropTolerancePct}% below your 7-day average (${Math.round(avg)} ms).` });
     }
   }
+  if (today?.charge != null) {
+    if (today.charge < 25) reasons.push({ level: 'red', text: `Readiness score ${today.charge} is very low.` });
+    else if (today.charge < 50) reasons.push({ level: 'amber', text: `Readiness score ${today.charge} says hold back today.` });
+  }
   const streak = highStreak(daily, date);
   if (streak >= 2) reasons.push({ level: 'red', text: `${streak} consecutive High days behind you.` });
   else if (streak === 1) reasons.push({ level: 'amber', text: 'Yesterday was a High day (48 h spacing).' });
 
-  const checkedIn = today?.sleepMin != null || today?.hrv != null;
+  const checkedIn = today?.sleepMin != null || today?.hrv != null || today?.charge != null;
   let level: Level = checkedIn ? 'green' : 'pending';
   for (const r of reasons) if (rank[r.level] > rank[level]) level = r.level;
   return { level, reasons: reasons.map((r) => r.text), checkedIn, highStreak: streak };

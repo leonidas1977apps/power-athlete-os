@@ -28,8 +28,8 @@ export default function Water({ date }: { date: string }) {
       </ol>
       <p role="status" className="mt-2 text-sm font-semibold">{p.reached === 4 ? 'Goal reached. No need to force any more.' : `${p.label ? `${p.label}. ` : ''}${p.toNext} ml to your next milestone.`}</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <Button variant="primary" onClick={() => add(250)}>+ 250 ml</Button>
-        <Button variant="primary" onClick={() => add(500)}>+ 500 ml</Button>
+        <Button onClick={() => add(250)}>+ 250 ml</Button>
+        <Button onClick={() => add(500)}>+ 500 ml</Button>
         <Button disabled={!ml} onClick={() => add(-250)}>− 250 ml</Button>
       </div>
       {run > 0 && <p className="mt-2 text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row at your goal.</p>}

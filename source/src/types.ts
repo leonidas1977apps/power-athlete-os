@@ -122,6 +122,11 @@ export interface Daily {
   sessionType?: SessionKey;
   maxHr?: number;
   saunaMin?: number;
+  remSleepMin?: number;
+  deepSleepMin?: number;
+  restfulSleepMin?: number;
+  /** Readiness or charge score from a wearable, 0 to 100 (Amazfit calls it HybridCharge). */
+  charge?: number;
   pulsio?: boolean;
   adherence?: 'Yes' | 'Kinda' | 'No';
   calories?: number;
@@ -141,6 +146,11 @@ export interface Scan {
   leanMassKg?: number;
   bodyWaterPct?: number;
   visceralFat?: number;
+  fatMassKg?: number;
+  muscleKg?: number;
+  /** Extracellular and intracellular water, in litres. */
+  ecwL?: number;
+  icwL?: number;
   postVoid: boolean;
   preFluid: boolean;
 }
@@ -154,7 +164,7 @@ export interface Photo { id: string; date: string; image: Blob }
 export interface Injury { id: string; area: string; severity: 'niggle' | 'strain' | 'tear'; start: string; end?: string; notes?: string }
 export interface PlannedEvent { id: string; date: string; name: string; size: 'small' | 'medium' | 'big' }
 
-export interface WorkoutSet { reps?: number; kg?: number }
+export interface WorkoutSet { reps?: number; kg?: number; done?: boolean }
 export interface WorkoutExercise {
   id: string;
   name: string;

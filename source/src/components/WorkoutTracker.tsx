@@ -2,94 +2,162 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp, useNow } from '../data';
 import { db, saveDaily } from '../db';
 import { dayPlan } from '../engine/plan';
-import { describe, lastTime, suggest, workoutTotals } from '../engine/workout';
+import { bestKg, describe, filled, history, lastTime, matches, suggest, workoutTotals } from '../engine/workout';
 import type { Imported } from '../engine/watch';
 import { fmtDate, addDays } from '../engine/dates';
 import { downloaded, getLibrary, library } from '../lib/exerciseLibrary';
 import { Sheet } from './Info';
 import Icon from './Icons';
-import { Button, Card, Field, Modal, NumberInput, Segmented, num, str } from './ui';
-import type { WorkoutExercise } from '../types';
+import TrainingAdvice from './TrainingAdvice';
+import { Button, Card, Field, Modal, Segmented, num, str } from './ui';
+import type { WorkoutExercise, WorkoutSet } from '../types';
 
-type SetRow = { reps: string; kg: string };
-const BLANK = { name: '', kind: 'strength' as WorkoutExercise['kind'], sets: [{ reps: '', kg: '' }] as SetRow[], rest: '90', minutes: '', distanceKm: '', level: '', kcal: '' };
+type Kind = WorkoutExercise['kind'];
+/** Changes are made to what is stored, so two quick taps never overwrite each other. */
+type Change = (list: WorkoutExercise[]) => WorkoutExercise[];
 
-/** Counts a rest period down from when it was started. */
-function RestTimer({ seconds }: { seconds: number }) {
-  const [end, setEnd] = useState<number | null>(null);
-  const now = useNow(250);
-  const left = end == null ? 0 : Math.max(0, Math.ceil((end - Math.max(now.getTime(), end - seconds * 1000)) / 1000));
-  useEffect(() => { if (end != null && left === 0) navigator.vibrate?.(300); }, [end, left]);
+const blankSets = (n: number): WorkoutSet[] => Array.from({ length: n }, () => ({}));
+
+/** A new entry. Last time's set count and rest come with it; the figures wait to be ticked. */
+function fresh(name: string, kind: Kind, before?: WorkoutExercise): WorkoutExercise {
+  const base = { id: crypto.randomUUID(), name: name.trim(), kind: before?.kind ?? kind };
+  return base.kind === 'strength' ? { ...base, sets: blankSets(before?.sets?.filter(filled).length || 3), rest: before?.rest ?? 90 } : base;
+}
+
+/** A small figure box that keeps what is being typed, such as "22.", while saving the number. */
+function Figure({ label, value, placeholder, onChange }: { label: string; value?: number; placeholder?: string; onChange: (n: number | undefined) => void }) {
+  const [text, setText] = useState(str(value));
+  useEffect(() => { setText((t) => (num(t) === value ? t : str(value))); }, [value]);
   return (
-    <button type="button" onClick={() => setEnd(end == null || left === 0 ? Date.now() + seconds * 1000 : null)} className="min-h-9 rounded-full border border-line px-3 text-xs font-bold tabular-nums" aria-live="polite">
-      {end == null ? `Rest ${seconds} s` : left ? `${left} s left` : 'Go! Tap to rest again'}
-    </button>
+    <input aria-label={label} inputMode="decimal" value={text} placeholder={placeholder ?? '–'} className="!min-h-11 !px-1 text-center tabular-nums"
+      onChange={(e) => { const t = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); setText(t); onChange(num(t)); }} />
   );
 }
 
-/** Add or change one exercise. The name is free text, with matches offered as you type. */
-function Editor({ date, initial, onSave, onClose }: { date: string; initial: WorkoutExercise | { name: string } | null; onSave: (e: WorkoutExercise) => void; onClose: () => void }) {
-  const { daily } = useApp();
-  const existing = initial && 'id' in initial ? initial : null;
-  const fill = (e: WorkoutExercise) => ({
-    name: e.name, kind: e.kind, sets: e.sets?.length ? e.sets.map((s) => ({ reps: str(s.reps), kg: str(s.kg) })) : BLANK.sets,
-    rest: str(e.rest ?? 90), minutes: str(e.minutes), distanceKm: str(e.distanceKm), level: str(e.level), kcal: str(e.kcal),
-  });
-  const [f, setF] = useState(() => {
-    if (existing) return fill(existing);
-    if (!initial) return BLANK;
-    const before = lastTime(initial.name, daily, date)?.entry;
-    return before ? fill({ ...before, name: initial.name }) : { ...BLANK, name: initial.name, kind: suggest(initial.name, daily, library())[0]?.kind ?? 'strength' };
-  });
-  const [picked, setPicked] = useState(!!initial);
-  const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
-  const matches = picked ? [] : suggest(f.name, daily, library());
-  const last = picked ? lastTime(f.name, daily, date) : undefined;
-  const choose = (name: string, kind: WorkoutExercise['kind']) => {
-    const before = lastTime(name, daily, date)?.entry;
-    // Start from last time's figures, ready to adjust.
-    setF(before ? { ...fill(before), name } : { ...f, name, kind });
-    setPicked(true);
-  };
-  const save = () => {
-    const base = { id: existing?.id ?? crypto.randomUUID(), name: f.name.trim(), kind: f.kind, watchId: existing?.watchId };
-    onSave(JSON.parse(JSON.stringify(f.kind === 'strength'
-      ? { ...base, sets: f.sets.map((s) => ({ reps: num(s.reps), kg: num(s.kg) })).filter((s) => s.reps != null || s.kg != null), rest: num(f.rest), minutes: num(f.minutes), kcal: num(f.kcal) }
-      : { ...base, minutes: num(f.minutes), distanceKm: num(f.distanceKm), level: num(f.level), kcal: num(f.kcal) })));
-  };
+function RestBar({ until, onAdd, onEnd }: { until: number; onAdd: () => void; onEnd: () => void }) {
+  const left = Math.max(0, Math.ceil((until - useNow(250).getTime()) / 1000));
+  useEffect(() => { if (left === 0) navigator.vibrate?.(300); }, [left]);
   return (
-    <Sheet title={existing ? 'Change exercise' : 'Add exercise'} onClose={onClose}
-      actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!f.name.trim()} onClick={save}>Save</Button></>}>
-      <Field label="Exercise (type anything)"><input value={f.name} autoComplete="off" placeholder="e.g. leg press" onChange={(e) => { set({ name: e.target.value }); setPicked(false); }} /></Field>
-      {matches.length > 0 && (
-        <ul aria-label="Matching exercises" className="divide-y divide-line rounded-xl border border-line bg-raised">
-          {matches.map((m) => <li key={m.name}><button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left" onClick={() => choose(m.name, m.kind)}><span>{m.name}</span><span className="text-xs text-muted">{m.kind === 'cardio' ? 'Cardio' : 'Weights'}</span></button></li>)}
-        </ul>
-      )}
-      {last && <p className="text-xs text-muted">Last time, {fmtDate(last.date)}: {describe(last.entry)}</p>}
-      <Segmented label="Type" options={[{ value: 'strength', label: 'Weights' }, { value: 'cardio', label: 'Cardio' }]} value={f.kind} onChange={(kind) => set({ kind })} />
-      {f.kind === 'strength' ? (
+    <div role="timer" className="sticky bottom-2 z-10 mt-3 flex items-center gap-2 rounded-2xl border-2 border-volt bg-surface p-2 shadow-lg shadow-black/40">
+      <p className="flex-1 pl-2 text-lg font-black tabular-nums">{left ? `Rest ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Go!'}</p>
+      {left > 0 && <Button onClick={onAdd}>+15 s</Button>}
+      <Button variant="primary" onClick={onEnd}>{left ? 'Skip' : 'Done'}</Button>
+    </div>
+  );
+}
+
+function Exercise({ date, entry, edit, onRest, onRemove }: { date: string; entry: WorkoutExercise; edit: (fn: (e: WorkoutExercise) => WorkoutExercise) => void; onRest: (seconds: number) => void; onRemove: () => void }) {
+  const { daily } = useApp();
+  const last = lastTime(entry.name, daily, date);
+  const before = last?.entry.sets?.filter(filled) ?? [];
+  const best = bestKg(daily, entry.name);
+  const sets = entry.sets ?? [];
+  const setAt = (i: number, patch: WorkoutSet) => edit((e) => ({ ...e, sets: (e.sets ?? []).map((s, n) => (n === i ? JSON.parse(JSON.stringify({ ...s, ...patch })) : s)) }));
+  const tick = (i: number) => {
+    const s = sets[i];
+    if (s.done) return edit((e) => ({ ...e, sets: (e.sets ?? []).map((x, n) => (n === i ? { ...x, done: false } : x)) }));
+    // An empty box takes last time's figure, or the set above.
+    const from = before[i] ?? sets[i - 1] ?? before[before.length - 1];
+    setAt(i, { reps: s.reps ?? from?.reps, kg: s.kg ?? from?.kg, done: true });
+    if (entry.rest) onRest(entry.rest);
+  };
+  const figure = (k: 'minutes' | 'distanceKm' | 'level' | 'kcal', label: string) => (
+    <label className="block text-xs font-semibold text-muted">{label}<Figure label={`${entry.name}: ${label}`} value={entry[k]} onChange={(n) => edit((e) => ({ ...e, [k]: n }))} /></label>
+  );
+  return (
+    <li className="rounded-2xl border border-line bg-raised p-3">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold">{entry.name}</h3>
+          <p className="text-xs text-muted">{[last && `Last: ${fmtDate(last.date)}`, best > 0 && `Best ${best} kg`].filter(Boolean).join(' · ') || 'First time'}</p>
+        </div>
+        <button type="button" aria-label={`Remove ${entry.name}`} className="-mt-1 -mr-1 flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={onRemove}><Icon name="trash" className="h-5 w-5" /></button>
+      </div>
+      {entry.kind === 'strength' ? (
         <>
-          {f.sets.map((s, i) => (
-            <div key={i} className="flex items-end gap-2">
-              <span className="w-10 flex-none pb-3 text-xs font-bold text-muted">Set {i + 1}</span>
-              <div className="min-w-0 flex-1"><NumberInput label="Reps" value={s.reps} onChange={(reps) => set({ sets: f.sets.map((x, n) => (n === i ? { ...x, reps } : x)) })} /></div>
-              <div className="min-w-0 flex-1"><NumberInput label="Weight (kg)" value={s.kg} onChange={(kg) => set({ sets: f.sets.map((x, n) => (n === i ? { ...x, kg } : x)) })} /></div>
-              <button type="button" aria-label={`Remove set ${i + 1}`} disabled={f.sets.length === 1} className="h-11 w-9 flex-none text-muted disabled:opacity-30" onClick={() => set({ sets: f.sets.filter((_, n) => n !== i) })}>✕</button>
+          <div aria-hidden className="mt-2 grid grid-cols-[1.75rem_1fr_4rem_3.5rem_2.75rem] items-center gap-1.5 text-center text-[0.6875rem] font-bold text-muted uppercase">
+            <span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span>Done</span>
+          </div>
+          {sets.map((s, i) => (
+            <div key={`${entry.id}-${i}`} className={`mt-1 grid grid-cols-[1.75rem_1fr_4rem_3.5rem_2.75rem] items-center gap-1.5 rounded-xl ${s.done ? 'bg-volt/15' : ''}`}>
+              <span className="text-center text-sm font-black">{i + 1}</span>
+              <span className="text-center text-xs text-muted tabular-nums">{before[i] ? `${before[i].kg ? `${before[i].kg} kg × ` : ''}${before[i].reps ?? '?'}` : '–'}</span>
+              <Figure label={`${entry.name} set ${i + 1} weight in kg`} value={s.kg} placeholder={str(before[i]?.kg) || undefined} onChange={(kg) => setAt(i, { kg })} />
+              <Figure label={`${entry.name} set ${i + 1} reps`} value={s.reps} placeholder={str(before[i]?.reps) || undefined} onChange={(reps) => setAt(i, { reps })} />
+              <button type="button" aria-label={`Set ${i + 1} done`} aria-pressed={!!s.done} onClick={() => tick(i)} className={`h-11 rounded-xl border text-lg font-black ${s.done ? 'border-volt bg-volt text-on-volt' : 'border-line bg-surface text-muted'}`}>✓</button>
             </div>
           ))}
-          <Button className="w-full" onClick={() => set({ sets: [...f.sets, { ...f.sets[f.sets.length - 1] }] })}>Add a set</Button>
-          <NumberInput label="Rest between sets (seconds)" value={f.rest} onChange={(rest) => set({ rest })} />
+          <div className="mt-2 flex gap-2">
+            <Button className="flex-1" onClick={() => edit((e) => ({ ...e, sets: [...(e.sets ?? []), {}] }))}>+ Add set</Button>
+            <Button disabled={sets.length < 2} onClick={() => edit((e) => ({ ...e, sets: (e.sets ?? []).slice(0, -1) }))}>Remove set</Button>
+          </div>
+          <label className="mt-2 flex items-center justify-end gap-2 text-xs font-semibold text-muted">
+            Rest timer
+            <select className="!min-h-9 !w-auto" value={entry.rest ?? 0} onChange={(ev) => edit((e) => ({ ...e, rest: Number(ev.target.value) || undefined }))}>
+              {[...new Set([0, 45, 60, 90, 120, 180, 240, entry.rest ?? 0])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n ? `${n} s` : 'Off'}</option>)}
+            </select>
+          </label>
         </>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <NumberInput label="Time (minutes)" value={f.minutes} onChange={(minutes) => set({ minutes })} />
-          <NumberInput label="Distance (km)" value={f.distanceKm} onChange={(distanceKm) => set({ distanceKm })} />
-          <NumberInput label="Level" value={f.level} onChange={(level) => set({ level })} />
-          <NumberInput label="Calories (kcal)" value={f.kcal} onChange={(kcal) => set({ kcal })} />
+        <div className="mt-2 grid grid-cols-4 gap-2">{figure('minutes', 'Minutes')}{figure('distanceKm', 'km')}{figure('level', 'Level')}{figure('kcal', 'kcal')}</div>
+      )}
+    </li>
+  );
+}
+
+/** Search, tap, done. Your own exercises come first, and any name can be added. */
+function Picker({ onPick, onClose }: { onPick: (name: string, kind: Kind) => void; onClose: () => void }) {
+  const { daily } = useApp();
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState<Kind>('strength');
+  const found = suggest(q, daily, library(), 12);
+  const exact = found.some((m) => matches(m.name, q));
+  return (
+    <Sheet title="Add exercise" onClose={onClose}>
+      <Field label="Search, or type any name"><input value={q} autoComplete="off" placeholder="e.g. leg press" onChange={(e) => setQ(e.target.value)} /></Field>
+      {!q && found.length > 0 && <p className="text-xs font-bold text-muted uppercase">Recent</p>}
+      {found.length > 0 && (
+        <ul aria-label="Matching exercises" className="divide-y divide-line rounded-xl border border-line bg-raised">
+          {found.map((m) => <li key={m.name}><button type="button" className="flex min-h-12 w-full items-center justify-between gap-2 px-3 text-left" onClick={() => onPick(m.name, m.kind)}><span className="font-semibold">{m.name}</span><span className="text-xs text-muted">{m.kind === 'cardio' ? 'Cardio' : 'Weights'} +</span></button></li>)}
+        </ul>
+      )}
+      {q.trim() && !exact && (
+        <div className="space-y-2 rounded-xl border border-line p-3">
+          <Segmented label="Type" options={[{ value: 'strength', label: 'Weights' }, { value: 'cardio', label: 'Cardio' }]} value={kind} onChange={setKind} />
+          <Button variant="primary" className="w-full" onClick={() => onPick(q, kind)}>Add “{q.trim()}”</Button>
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Everything ever recorded, newest first. */
+function History({ date, onRepeat }: { date: string; onRepeat: (list: WorkoutExercise[]) => void }) {
+  const { daily } = useApp();
+  const [find, setFind] = useState('');
+  const [shown, setShown] = useState(10);
+  const days = history(daily, find);
+  return (
+    <div className="mt-3 space-y-2">
+      <Field label="Find an exercise"><input value={find} placeholder="e.g. squat" onChange={(e) => setFind(e.target.value)} /></Field>
+      <p className="text-xs text-muted">{days.length ? `${days.length} day${days.length === 1 ? '' : 's'} recorded, kept on this device.` : find ? 'Nothing by that name yet.' : 'Your workouts will appear here once you add one.'}</p>
+      {days.slice(0, shown).map((d) => {
+        const t = workoutTotals(d.list);
+        return (
+          <details key={d.date} open={!!find} className="rounded-2xl border border-line bg-raised px-3">
+            <summary className="min-h-12 cursor-pointer content-center py-2">
+              <span className="font-bold">{fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              <span className="block text-xs text-muted">{[`${d.list.length} exercise${d.list.length === 1 ? '' : 's'}`, t.sets && `${t.sets} sets`, t.volumeKg && `${t.volumeKg.toLocaleString('en-GB')} kg`, t.minutes && `${t.minutes} min`].filter(Boolean).join(' · ')}</span>
+            </summary>
+            <ul className="divide-y divide-line border-t border-line text-sm">
+              {d.list.map((e) => <li key={e.id} className="py-2"><span className="font-semibold">{e.name}</span><span className="block text-xs text-muted">{describe(e) || 'No figures recorded'}</span></li>)}
+            </ul>
+            {d.date !== date && <Button className="mb-3 w-full" onClick={() => onRepeat(d.list)}>Do this again</Button>}
+          </details>
+        );
+      })}
+      {days.length > shown && <Button className="w-full" onClick={() => setShown(shown + 20)}>Show older</Button>}
+    </div>
   );
 }
 
@@ -127,16 +195,29 @@ function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => 
 export default function WorkoutTracker({ date }: { date: string }) {
   const { daily, state, protocol, today } = useApp();
   const list = daily.find((d) => d.date === date)?.workout ?? [];
-  const [editing, setEditing] = useState<WorkoutExercise | { name: string } | 'new' | null>(null);
+  const [view, setView] = useState<'day' | 'history'>('day');
+  const [picking, setPicking] = useState(false);
   const [removing, setRemoving] = useState<WorkoutExercise | null>(null);
+  const [rest, setRest] = useState<number | null>(null);
   const [found, setFound] = useState<Imported[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [extra, setExtra] = useState(() => downloaded().length);
   const file = useRef<HTMLInputElement>(null);
-  const planned = dayPlan(date, { state, protocol, today }).exercises.filter((e) => e.plannedSets).map((e) => e.swappedFor ?? e.name).filter((n) => !list.some((x) => x.name === n));
+  const planned = dayPlan(date, { state, protocol, today }).exercises.filter((e) => e.plannedSets).map((e) => ({ name: e.swappedFor ?? e.name, sets: e.plannedSets })).filter((p) => !list.some((x) => matches(x.name, p.name)));
   const t = workoutTotals(list);
-  const save = (workout: WorkoutExercise[]) => saveDaily(date, { workout: workout.length ? workout : undefined }).catch((e: Error) => setMessage(`Not saved: ${e.message}`));
+
+  const change = (fn: Change) => void db.transaction('rw', db.daily, async () => {
+    const next = fn((await db.daily.get(date))?.workout ?? []);
+    await saveDaily(date, { workout: next.length ? next : undefined });
+  }).catch((e: Error) => setMessage(`Not saved: ${e.message}`));
+  const before = (name: string) => lastTime(name, daily, date)?.entry;
+  const add = (name: string, kind: Kind, sets?: number) => {
+    const entry = fresh(name, kind, before(name));
+    if (sets && entry.sets) entry.sets = blankSets(sets);
+    change((l) => [...l, entry]);
+  };
+  const kindOf = (name: string) => suggest(name, daily, library())[0]?.kind ?? 'strength';
   const read = async (f: File) => {
     setBusy(true);
     setMessage('');
@@ -165,42 +246,45 @@ export default function WorkoutTracker({ date }: { date: string }) {
 
   return (
     <Card title="Workout tracker" info="workout">
-      <Button variant="primary" className="flex w-full items-center justify-center gap-2" onClick={() => setEditing('new')}><Icon name="plus" className="h-5 w-5" />Add exercise</Button>
-      {planned.length > 0 && (
-        <div className="mt-3">
-          <p className="mb-2 text-xs font-semibold text-muted">From this day's plan</p>
-          <div className="flex gap-2 overflow-x-auto pb-1">{planned.map((n) => <Button key={n} className="flex-none whitespace-nowrap" onClick={() => setEditing({ name: n })}>{n}</Button>)}</div>
-        </div>
-      )}
-      {list.length > 0 && (
+      <Segmented label="Workout view" options={[{ value: 'day', label: date === today ? 'Today' : fmtDate(date) }, { value: 'history', label: 'History' }]} value={view} onChange={setView} />
+      {view === 'history' ? <History date={date} onRepeat={(old) => { change((l) => [...l, ...old.map((e) => fresh(e.name, e.kind, e))]); setView('day'); }} /> : (
         <>
-          <ul className="mt-3 divide-y divide-line">
-            {list.map((e) => (
-              <li key={e.id} className="py-2 text-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <button type="button" className="min-w-0 flex-1 text-left" aria-label={`Change ${e.name}`} onClick={() => setEditing(e)}>
-                    <span className="block font-semibold">{e.name}</span>
-                    <span className="block text-xs text-muted">{describe(e) || 'Tap to add the details'}</span>
-                  </button>
-                  <button type="button" aria-label={`Remove ${e.name}`} className="flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={() => setRemoving(e)}><Icon name="trash" className="h-5 w-5" /></button>
-                </div>
-                {e.kind === 'strength' && !!e.rest && <RestTimer seconds={e.rest} />}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{[t.sets && `${t.sets} sets`, t.volumeKg && `${t.volumeKg.toLocaleString('en-GB')} kg lifted`, t.minutes && `${t.minutes} min`, t.distanceKm && `${t.distanceKm} km`, t.kcal && `${t.kcal} kcal`].filter(Boolean).join(' · ')}</p>
+          {date === today && <div className="mt-3"><TrainingAdvice compact /></div>}
+          {list.length > 0 && (
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {([['Exercises', list.length], ['Sets', t.sets], t.volumeKg || !t.minutes ? ['Volume kg', t.volumeKg] : ['Minutes', t.minutes]] as const).map(([k, v]) => (
+                <div key={k} className="rounded-xl bg-raised p-2"><dt className="text-[0.6875rem] font-bold text-muted uppercase">{k}</dt><dd className="text-xl font-black tabular-nums">{v.toLocaleString('en-GB')}</dd></div>
+              ))}
+            </dl>
+          )}
+          {list.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {list.map((e) => <Exercise key={e.id} date={date} entry={e} edit={(fn) => change((l) => l.map((x) => (x.id === e.id ? fn(x) : x)))} onRest={(s) => setRest(Date.now() + s * 1000)} onRemove={() => setRemoving(e)} />)}
+            </ul>
+          )}
+          {rest != null && <RestBar until={rest} onAdd={() => setRest(rest + 15_000)} onEnd={() => setRest(null)} />}
+          <Button variant="primary" className="mt-3 flex w-full items-center justify-center gap-2" onClick={() => setPicking(true)}><Icon name="plus" className="h-5 w-5" />Add exercise</Button>
+          {planned.length > 0 && (
+            <div className="mt-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-muted">From the plan</p>
+                {planned.length > 1 && <button type="button" className="min-h-9 text-xs font-bold underline" onClick={() => change((l) => [...l, ...planned.map((p) => { const e = fresh(p.name, kindOf(p.name), before(p.name)); return e.sets ? { ...e, sets: blankSets(p.sets) } : e; })])}>Add all {planned.length}</button>}
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">{planned.map((p) => <Button key={p.name} className="flex-none whitespace-nowrap" onClick={() => add(p.name, kindOf(p.name), p.sets)}>+ {p.name}</Button>)}</div>
+            </div>
+          )}
+          <div className="mt-3 grid gap-2 border-t border-line pt-3">
+            <Button disabled={busy} onClick={() => file.current!.click()}>{busy ? 'Working…' : 'Import from your watch'}</Button>
+            {!extra && <Button disabled={busy} onClick={fetchLibrary}>Get the full exercise library (800+)</Button>}
+          </div>
         </>
       )}
-      <div className="mt-3 grid gap-2 border-t border-line pt-3">
-        <Button disabled={busy} onClick={() => file.current!.click()}>{busy ? 'Working…' : 'Import from your watch'}</Button>
-        {!extra && <Button disabled={busy} onClick={fetchLibrary}>Get the full exercise library (800+)</Button>}
-      </div>
       <input ref={file} type="file" accept=".zip,.xml,.tcx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
-      {editing && <Editor date={date} initial={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSave={(entry) => { setEditing(null); void save(list.some((x) => x.id === entry.id) ? list.map((x) => (x.id === entry.id ? entry : x)) : [...list, entry]); }} />}
+      {picking && <Picker onClose={() => setPicking(false)} onPick={(name, kind) => { setPicking(false); add(name, kind); }} />}
       {found && <Import found={found} onClose={() => setFound(null)} onDone={(m) => { setFound(null); setMessage(m); }} />}
       {removing && (
-        <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => { void save(list.filter((x) => x.id !== removing.id)); setRemoving(null); }}>Remove</Button></>}>
+        <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => { change((l) => l.filter((x) => x.id !== removing.id)); setRemoving(null); }}>Remove</Button></>}>
           <p><strong>{removing.name}</strong> will be taken off your record for {fmtDate(date)}.</p>
         </Modal>
       )}

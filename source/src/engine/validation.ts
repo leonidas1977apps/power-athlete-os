@@ -15,7 +15,10 @@ export function outliers(daily: Partial<Daily>, scan: Scan | null, scans: Scan[]
   range(daily.rhr, 30, 120, (x) => `Resting HR ${x} bpm looks unusual.`);
   range(daily.maxHr, 60, 220, (x) => `Max HR ${x} bpm looks unusual.`);
   range(daily.sleepScore, 0, 100, (x) => `Sleep score ${x} is outside 0 to 100.`);
-  range(daily.proteinG, 0, 350, (x) => `Protein ${x} g looks unusual.`);
+  range(daily.charge, 0, 100, (x) => `Readiness score ${x} is outside 0 to 100.`);
+  const stages = (daily.remSleepMin ?? 0) + (daily.deepSleepMin ?? 0) + (daily.restfulSleepMin ?? 0);
+  if (daily.sleepMin != null && stages > daily.sleepMin) out.push(`Sleep stages add up to ${fmtSleep(stages)}, more than the ${fmtSleep(daily.sleepMin)} total.`);
+  range(daily.proteinG, 0, 350, (x) => `Protein ${x}g looks unusual.`);
   if (scan) {
     range(scan.weightKg, 60, 160, (x) => `Weight ${x} kg looks unusual.`);
     range(scan.bodyFatPct, 5, 50, (x) => `Body fat ${x}% looks unusual.`);
@@ -23,6 +26,9 @@ export function outliers(daily: Partial<Daily>, scan: Scan | null, scans: Scan[]
     range(scan.bodyWaterPct, 35, 75, (x) => `Body water ${x}% looks unusual.`);
     range(scan.visceralFat, 1, 30, (x) => `Visceral fat ${x} looks unusual.`);
     if (scan.weightKg != null) {
+      for (const [label, x] of [['Fat mass', scan.fatMassKg], ['Skeletal muscle', scan.muscleKg]] as const) {
+        if (x != null && x >= scan.weightKg) out.push(`${label} ${x} kg is not less than your weight.`);
+      }
       // Compare with yesterday's and tomorrow's scans, same device only so calibration gaps don't fire it.
       const near = scans.filter((s) => s.device === scan.device && s.weightKg != null && (s.date === addDays(scan.date, -1) || s.date === addDays(scan.date, 1)));
       const worst = near.map((s) => Math.abs(scan.weightKg! - s.weightKg!)).sort((a, b) => b - a)[0];

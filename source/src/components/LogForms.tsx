@@ -1,4 +1,4 @@
-import { recoveryReminders } from '../engine/targets';
+import { guard, recoveryReminders } from '../engine/targets';
 import { useState } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
@@ -9,7 +9,7 @@ import { outliers } from '../engine/validation';
 import { SYMPTOMS } from '../engine/symptoms';
 import { dayPlan } from '../engine/plan';
 import { hydrationDistortion } from '../engine/trends';
-import { addDays } from '../engine/dates';
+import { addDays, fmtSleep } from '../engine/dates';
 import type { Daily, Device, Intensity, Scan } from '../types';
 
 /** Saves straight away unless something looks like a typo, then asks "Confirm or Fix". */
@@ -44,7 +44,7 @@ function useGuardedSave() {
 
 const DEVICES: Device[] = ['Hume', 'BioAge'];
 const toBody = (s?: Scan) => ({
-  weight: str(s?.weightKg), bf: str(s?.bodyFatPct), lean: str(s?.leanMassKg), water: str(s?.bodyWaterPct), visceral: str(s?.visceralFat),
+  weight: str(s?.weightKg), bf: str(s?.bodyFatPct), lean: str(s?.leanMassKg), water: str(s?.bodyWaterPct), visceral: str(s?.visceralFat), fat: str(s?.fatMassKg), muscle: str(s?.muscleKg), ecw: str(s?.ecwL), icw: str(s?.icwL),
   postVoid: !!s?.postVoid, preFluid: !!s?.preFluid,
 });
 
@@ -56,7 +56,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   const save = useGuardedSave();
   const [v, setV] = useState({
     hrv: str(d?.hrv), sleepH: str(d?.sleepMin == null ? undefined : Math.floor(d.sleepMin / 60)), sleepM: str(d?.sleepMin == null ? undefined : d.sleepMin % 60),
-    score: str(d?.sleepScore), rhr: str(d?.rhr),
+    score: str(d?.sleepScore), rhr: str(d?.rhr), charge: str(d?.charge),
+    rem: str(d?.remSleepMin), deep: str(d?.deepSleepMin), restful: str(d?.restfulSleepMin),
   });
   // Each device keeps its own draft, so switching toggles never loses what was typed.
   const [bodies, setBodies] = useState(() => ({ Hume: toBody(stored('Hume')), BioAge: toBody(stored('BioAge')) }));
@@ -67,14 +68,35 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   const setBody = (patch: Partial<typeof body>) => { setBodies((all) => ({ ...all, [device]: { ...all[device], ...patch } })); save.clear(); };
   const distortion = hydrationDistortion(scans, date, athlete.hydration.alertBelowPct);
 
+  // With no total typed, the stages add up to one.
+  const stages = (num(v.rem) ?? 0) + (num(v.deep) ?? 0) + (num(v.restful) ?? 0);
+  const sleepMin = v.sleepH || v.sleepM ? (num(v.sleepH) ?? 0) * 60 + (num(v.sleepM) ?? 0) : stages || undefined;
+  // Body composition is not asked for after an eating disorder history.
+  const composition = !state.profile || !guard(state.profile).hideNumbers;
+  const field = (k: keyof typeof v, label: string) => <NumberInput label={label} value={v[k]} onChange={set(k)} />;
+  const bodyField = (k: 'bf' | 'fat' | 'muscle' | 'ecw' | 'icw', label: string) => <NumberInput label={label} value={body[k]} onChange={(x) => setBody({ [k]: x })} />;
+  const sleepStages = (
+    <>
+      <p className="mt-3 mb-1 text-xs font-semibold text-muted">Sleep stages, in minutes (optional)</p>
+      <div className="grid grid-cols-3 gap-2">{field('rem', 'REM')}{field('deep', 'Deep')}{field('restful', 'Restful')}</div>
+      {stages > 0 && sleepMin != null && sleepMin > stages && <p className="mt-1 text-xs text-muted">Light sleep or awake: {fmtSleep(sleepMin - stages)}, worked out from your total.</p>}
+    </>
+  );
+  const charge = (
+    <div className="mt-3">
+      {field('charge', 'Readiness score, 0 to 100 (optional)')}
+      <p className="mt-1 text-xs text-muted">From your watch or ring, such as Amazfit HybridCharge. It steers what to train today.</p>
+    </div>
+  );
+  const moreBody = <>{bodyField('fat', 'Fat mass (kg)')}{bodyField('muscle', 'Skeletal muscle (kg)')}{bodyField('ecw', 'Extracellular water (L)')}{bodyField('icw', 'Intracellular water (L)')}</>;
+
   const submit = () => {
-    const sleepMin = v.sleepH || v.sleepM ? (num(v.sleepH) ?? 0) * 60 + (num(v.sleepM) ?? 0) : undefined;
-    const patch: Partial<Daily> = { hrv: num(v.hrv), sleepMin, sleepScore: num(v.score), rhr: num(v.rhr), lumen, symptoms: symptoms.length ? symptoms : undefined };
+    const patch: Partial<Daily> = { remSleepMin: num(v.rem), deepSleepMin: num(v.deep), restfulSleepMin: num(v.restful), charge: num(v.charge), hrv: num(v.hrv), sleepMin, sleepScore: num(v.score), rhr: num(v.rhr), lumen, symptoms: symptoms.length ? symptoms : undefined };
     const puts: Scan[] = [];
     const deletes: Device[] = [];
     for (const dev of DEVICES) {
       const b = bodies[dev];
-      const values = { weightKg: num(b.weight), bodyFatPct: num(b.bf), leanMassKg: num(b.lean), bodyWaterPct: num(b.water), visceralFat: num(b.visceral) };
+      const values = { weightKg: num(b.weight), bodyFatPct: num(b.bf), leanMassKg: num(b.lean), bodyWaterPct: num(b.water), visceralFat: num(b.visceral), fatMassKg: num(b.fat), muscleKg: num(b.muscle), ecwL: num(b.ecw), icwL: num(b.icw) };
       if (Object.values(values).every((x) => x == null)) {
         if (stored(dev)) deletes.push(dev);
         continue;
@@ -99,6 +121,14 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
             <NumberInput label="Sleep (hours)" value={v.sleepH} onChange={set('sleepH')} />
             <NumberInput label="(minutes)" value={v.sleepM} onChange={set('sleepM')} />
           </div>
+          {sleepStages}
+          {charge}
+          {composition && (
+            <details className="mt-2 text-sm">
+              <summary className="min-h-11 cursor-pointer content-center font-semibold">Body composition (optional)</summary>
+              <div className="grid grid-cols-2 gap-3">{bodyField('bf', 'Body fat (%)')}{moreBody}</div>
+            </details>
+          )}
           <details className="mt-2 text-sm">
             <summary className="min-h-11 cursor-pointer content-center font-semibold">More: heart readings and symptoms</summary>
             <div className="grid grid-cols-2 gap-3">
@@ -126,6 +156,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
         </div>
         <NumberInput label="Sleep score" value={v.score} onChange={set('score')} />
       </div>
+      {sleepStages}
+      {charge}
       <p className="mt-3 mb-1 text-xs font-semibold text-muted">Lumen level (optional)</p>
       <Segmented label="Lumen level" options={[1, 2, 3, 4, 5]} value={lumen} onChange={(n) => setLumen(n === lumen ? undefined : n)} />
       <p className="mt-3 mb-1 text-xs font-semibold text-muted">Symptoms</p>
@@ -150,6 +182,7 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
         <NumberInput label="Lean mass (kg)" value={body.lean} onChange={(lean) => setBody({ lean })} />
         <NumberInput label="Body water (%)" value={body.water} onChange={(water) => setBody({ water })} />
         <NumberInput label="Visceral fat" value={body.visceral} onChange={(visceral) => setBody({ visceral })} />
+        {composition && moreBody}
       </div>
       {distortion && <div className="mt-3"><Banner tone="info" title="Intracellular Dehydration Distortion"><p>Do not panic; rehydrate and re-check after refeed.</p></Banner></div>}
       <Button variant="primary" className="mt-4 w-full" onClick={submit}>Save check-in and scan</Button>

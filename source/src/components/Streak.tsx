@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { useApp } from '../data';
 import { saveDaily } from '../db';
 import { fmtDate } from '../engine/dates';
 import { MEDALS, currentStreak, scoreDay, weekOf, type GoalKey, type Medal, type StreakData } from '../engine/streaks';
 import { DEFAULT_GOAL } from '../engine/water';
 import { prefs } from '../lib/prefs';
-import { Button, Card } from './ui';
+import InfoButton from './Info';
+import { Button } from './ui';
 
 const COLOUR: Record<Medal, string> = { bronze: '#d08a4e', silver: '#c3ccd8', gold: '#f5c542', diamond: '#7fe3f5' };
 /** Where a tap on a goal goes. Supplements are ticked further down the same screen. */
@@ -27,6 +29,9 @@ export function MedalMark({ medal, className = 'h-8 w-8' }: { medal: Medal | nul
 }
 
 export default function Streak() {
+  // Only the week shows until it is asked for, and the choice is remembered.
+  const [expanded, setExpanded] = useState(prefs.streakOpen);
+  const toggle = () => { prefs.setStreakOpen(!expanded); setExpanded(!expanded); };
   const data = useStreakData();
   const { today } = data;
   const run = currentStreak(data);
@@ -38,7 +43,14 @@ export default function Streak() {
     else document.querySelector('[data-goal="supplements"]')?.scrollIntoView({ behavior: 'smooth' });
   };
   return (
-    <Card title="Your streak" info="streaks" right={<span className="text-sm font-black whitespace-nowrap">{run} day{run === 1 ? '' : 's'} in a row</span>}>
+    <section className="card rounded-3xl border border-line bg-surface p-4">
+      <header className="relative mb-2 flex min-h-11 items-center gap-2">
+        <button type="button" aria-label="Show today's streak goals" aria-expanded={expanded} onClick={toggle} className="absolute inset-0 rounded-xl" />
+        <h2 className="text-sm font-bold tracking-wide whitespace-nowrap uppercase">Your streak</h2>
+        <span className="relative inline-flex"><InfoButton topic="streaks" /></span>
+        <span className="ml-auto text-sm font-black whitespace-nowrap">{run} day{run === 1 ? '' : 's'} in a row</span>
+        <span aria-hidden className="text-muted">{expanded ? '▲' : '▼'}</span>
+      </header>
       <ol className="grid grid-cols-7 gap-1 text-center">
         {weekOf(today).map((date) => {
           const { medal } = date > today ? { medal: null } : scoreDay(date, data);
@@ -50,6 +62,7 @@ export default function Streak() {
           );
         })}
       </ol>
+      {expanded && <>
       <p className="mt-3 text-sm font-bold" role="status">{now.medal ? `Today: ${label(now.medal)}. ${now.done} of ${now.goals.length} done.` : 'Add one thing to keep your streak going.'}</p>
       <ul className="mt-2 divide-y divide-line">
         {now.goals.map((g) => (
@@ -67,6 +80,7 @@ export default function Streak() {
       <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
         {MEDALS.map((m) => <div key={m.value} className="flex flex-col items-center"><MedalMark medal={m.value} className="h-5 w-5" /><dt className="text-xs font-bold">{m.label}</dt><dd className="text-[0.625rem] leading-tight text-muted">{m.rule}</dd></div>)}
       </dl>
-    </Card>
+      </>}
+    </section>
   );
 }

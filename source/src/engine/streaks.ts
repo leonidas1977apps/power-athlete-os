@@ -1,6 +1,7 @@
 // Streaks reward turning up and writing things down. Any entry keeps the streak; the medal says how much of the day is in.
 import type { AppState, Daily, Protocol, Scan, Supplements } from '../types';
 import { addDays, mondayOf } from './dates';
+import { performed } from './workout';
 import { dayPlan } from './plan';
 import { supplementCards } from './supplements';
 
@@ -25,7 +26,7 @@ export function dayGoals(date: string, { daily, scans, state, protocol, suppleme
   const plan = dayPlan(date, { state, protocol, today });
   const weighed = scans.some((s) => s.date === date && s.weightKg != null);
   const water = log?.water ?? 0;
-  const moved = !!log?.workout?.length || (!!log?.intensity && log.intensity !== 'none');
+  const moved = !!log?.workout?.some(performed) || (!!log?.intensity && log.intensity !== 'none');
   const goals: DayGoal[] = [
     { key: 'mood', label: 'How you feel', done: log?.mood != null },
     { key: 'body', label: 'Weight or sleep', done: weighed || log?.sleepMin != null || log?.sleepScore != null || log?.hrv != null },

@@ -3,9 +3,10 @@ import { useApp } from '../data';
 import { db, patchState, saveConfig } from '../db';
 import { addFoods, addGenes, watchList, type Found } from '../engine/docImport';
 import { fmtDate } from '../engine/dates';
+import { allergenLabel } from '../engine/allergens';
 import { getKey, provider } from '../lib/aiSettings';
 import { Sheet } from './Info';
-import { Button, Card, Field, Modal } from './ui';
+import { Button, Card, Field, Modal, Toggle } from './ui';
 
 type Item = { id: string; label: string };
 const items = (f: Found): [string, Item[]][] => [
@@ -22,22 +23,67 @@ function Review({ found, onClose, onSaved }: { found: Found; onClose: () => void
   const [date, setDate] = useState(found.date ?? today);
   const [lab, setLab] = useState(found.lab || 'Imported results');
   const keep = <T,>(prefix: string, list: T[]) => list.filter((_, i) => !off.includes(`${prefix}${i}`));
-  const save = async () => {
+  // When the document overlaps with what is already here, the person chooses whether it adds to it or takes over.
+  const [step, setStep] = useState<'review' | 'choose' | 'override' | 'sure'>('review');
+  const [dropped, setDropped] = useState<string[]>([]);
+  const [newFoods, setNewFoods] = useState(true);
+  const [newGenes, setNewGenes] = useState(true);
+  const mine = state.profile?.allergens ?? [];
+  const theirs = state.profile ? watchList({ ...state.profile, allergens: [] }, keep('f', found.foods)) : [];
+  const all = [...new Set([...mine, ...theirs])];
+  const hasFoods = foods.foods.length > 0 && keep('f', found.foods).some((f) => f.value != null);
+  const hasGenes = genetics.traits.length > 0 && keep('g', found.genes).length > 0;
+  const stopping = mine.filter((k) => dropped.includes(k));
+  const next = () => (mine.length || hasFoods || hasGenes ? setStep('choose') : void save(false));
+  const save = async (override: boolean) => {
     try {
       const markers = keep('m', found.markers);
       const eaten = keep('f', found.foods);
       const genes = keep('g', found.genes);
       if (markers.length) await db.labs.add({ id: crypto.randomUUID(), lab: lab.trim() || 'Imported results', date, markers });
-      await saveConfig('foods', addFoods(foods, eaten, date));
-      await saveConfig('genetics', addGenes(genetics, genes, date));
-      if (state.profile) await patchState({ profile: { ...state.profile, allergens: watchList(state.profile, eaten) } });
+      await saveConfig('foods', addFoods(override && newFoods && hasFoods ? { ...foods, foods: [] } : foods, eaten, date));
+      await saveConfig('genetics', addGenes(override && newGenes && hasGenes ? { ...genetics, traits: [] } : genetics, genes, date));
+      if (state.profile) await patchState({ profile: { ...state.profile, allergens: override ? all.filter((k) => !dropped.includes(k)) : watchList(state.profile, eaten) } });
       onSaved('Saved. You will find it under Labs, Foods or DNA.');
     } catch (e) {
       onSaved(`Not saved: ${(e as Error).message}`);
     }
   };
+  if (step === 'choose') {
+    return (
+      <Sheet title="Override what you told us?" onClose={onClose} actions={<><Button onClick={() => setStep('override')}>Override</Button><Button variant="primary" onClick={() => save(false)}>Keep both</Button></>}>
+        <p>A report can be more reliable than memory. You can add it alongside your current answers, or let it take over and choose what stays.</p>
+        <p className="text-muted">Blood results are dated history, so they are always added and never replaced.</p>
+      </Sheet>
+    );
+  }
+  if (step === 'override' || step === 'sure') {
+    return (
+      <Sheet title="What should we keep watching?" onClose={onClose} actions={<><Button onClick={() => setStep('choose')}>Back</Button><Button variant="primary" onClick={() => (stopping.length ? setStep('sure') : void save(true))}>Save</Button></>}>
+        {all.length > 0 && (
+          <fieldset>
+            <legend className="font-bold text-volt">Allergies and intolerances</legend>
+            {all.map((k) => (
+              <label key={k} className="flex min-h-11 items-center gap-3">
+                <input type="checkbox" checked={!dropped.includes(k)} onChange={() => setDropped((d) => (d.includes(k) ? d.filter((x) => x !== k) : [...d, k]))} />
+                <span><span className="font-semibold">{allergenLabel(k)}</span> <span className="text-xs text-muted">{mine.includes(k) ? (theirs.includes(k) ? 'yours and the report' : 'you added this') : 'from the report'}</span></span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {hasFoods && <Toggle label="Replace my food guide with this report's" hint="Your current red, amber and green list is removed." checked={newFoods} onChange={setNewFoods} />}
+        {hasGenes && <Toggle label="Replace my DNA notes with this report's" checked={newGenes} onChange={setNewGenes} />}
+        <p className="text-muted">We will keep an eye on everything you leave ticked when you add food. A report that misses something does not prove it is safe.</p>
+        {step === 'sure' && (
+          <Modal title="Are you sure?" actions={<><Button variant="primary" onClick={() => setStep('override')}>Go back</Button><Button variant="danger" onClick={() => save(true)}>Yes, stop watching</Button></>}>
+            <p>You will no longer be warned about <strong>{stopping.map(allergenLabel).join(', ').toLowerCase()}</strong>. If it is an allergy, check with your doctor before eating it.</p>
+          </Modal>
+        )}
+      </Sheet>
+    );
+  }
   return (
-    <Sheet title="Check what was read" onClose={onClose} actions={<><Button onClick={onClose}>Discard</Button><Button variant="primary" disabled={!groups.length} onClick={save}>Save ticked</Button></>}>
+    <Sheet title="Check what was read" onClose={onClose} actions={<><Button onClick={onClose}>Discard</Button><Button variant="primary" disabled={!groups.length} onClick={next}>Save ticked</Button></>}>
       {!groups.length ? <p>Nothing usable was found in that document.</p> : <p className="text-muted">Compare these with the original. Reading documents can go wrong, so untick anything that is not right.</p>}
       {found.markers.length > 0 && (
         <div className="grid grid-cols-2 gap-2">

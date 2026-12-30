@@ -228,14 +228,14 @@ export function LoggedFood({ date }: { date: string }) {
               <li key={e.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                 <span className="min-w-0">
                   <span className="font-semibold">{e.name}</span>
-                  <span className="block text-xs text-muted">{[e.grams != null && `${e.grams} g`, e.kcal != null && `${Math.round(e.kcal)} kcal`, e.protein != null && `${Math.round(e.protein)} g protein`, e.source === 'photo' && 'estimated'].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-xs text-muted">{[e.grams != null && `${e.grams}g`, e.kcal != null && `${Math.round(e.kcal)} kcal`, e.protein != null && `${Math.round(e.protein)}g protein`, e.source === 'photo' && 'estimated'].filter(Boolean).join(' · ')}</span>
                   {e.check?.length ? <span className="block text-xs font-semibold text-warn">▲ Check: {e.check.join(', ')}</span> : null}
                 </span>
                 <button type="button" aria-label={`Remove ${e.name}`} className="flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={() => { setError(''); setRemoving(e); }}><Icon name="trash" className="h-5 w-5" /></button>
               </li>
             ))}
           </ul>
-          {entries.length > 0 && <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{sum.kcal} kcal · protein {sum.protein} g · carbs {sum.carbs} g · fat {sum.fat} g</p>}
+          {entries.length > 0 && <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{sum.kcal} kcal · protein {sum.protein}g · carbs {sum.carbs}g · fat {sum.fat}g</p>}
           {error && <p role="alert" className="mt-2 text-sm text-critical">■ {error}</p>}
         </div>
       )}

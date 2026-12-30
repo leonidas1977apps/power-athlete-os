@@ -70,6 +70,9 @@ const TIERS = [
   { key: 'green', label: 'Green: preferred core', tone: 'good', icon: '✓' },
 ] as const;
 
+// The same colours as the figures in the lists below, so the pills work as their key.
+const PILL = { red: 'border-critical bg-critical/20', amber: 'border-warn bg-warn/20', watch: 'border-volt bg-volt/20', low: 'border-line', green: 'border-good bg-good/20' } as const;
+
 function Foods() {
   const { foods } = useApp();
   const [q, setQ] = useState('');
@@ -85,7 +88,12 @@ function Foods() {
       {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">Optional. If you have a food sensitivity report, add its foods under <a className="underline" href="#plan">Plan</a> and your diary will flag them.</p></Card>}
       <input type="search" aria-label="Search foods" placeholder="Search a food (e.g. egg, whey, oats)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">
-        {TIERS.filter((t) => t.key !== 'low').map((t) => <Chip key={t.key} on={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}>{t.icon} {t.label.split(':')[0]}</Chip>)}
+        {TIERS.filter((t) => t.key !== 'low').map((t) => (
+          <button key={t.key} type="button" aria-pressed={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}
+            className={`min-h-10 rounded-full border-2 px-3 text-sm font-semibold ${PILL[t.key]} ${tier === t.key ? 'ring-2 ring-ink' : ''}`}>
+            <span aria-hidden>{t.icon} </span>{t.label.split(':')[0]}
+          </button>
+        ))}
       </div>
       {TIERS.filter((t) => !tier || t.key === tier).map((t) => {
         const items = match.filter((f) => tierOf(f) === t.key).sort((a, b) => b.uml - a.uml || a.name.localeCompare(b.name));

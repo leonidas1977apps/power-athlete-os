@@ -13,6 +13,7 @@ import DailyCard from '../components/DailyCard';
 import { SorePicker } from '../components/Rehab';
 import { GoalCard, useGoal } from '../components/GoalMeter';
 import { caffeineLeft, guard } from '../engine/targets';
+import TrainingAdvice from '../components/TrainingAdvice';
 import { dayPlan, fastStartWarnings, type DayPlan } from '../engine/plan';
 import { readiness, type Readiness } from '../engine/readiness';
 import { supplementCards } from '../engine/supplements';
@@ -53,6 +54,7 @@ export default function Today() {
       <PhaseTracks plan={plan} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
       <div data-tour="food"><GoalCard date={today} /></div>
+      <AdviceCard />
       <div data-tour="training"><TrainingCard plan={plan} /></div>
       <Water date={today} />
       <ReadinessCard ready={ready} />
@@ -121,7 +123,7 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
       <p className="text-xl font-black">{NUTRITION[plan.nutrition]}</p>
       <p className="text-sm">
         {window && `Eating window ${window.start} to ${window.end}. `}
-        {!plan.protein ? 'No food today: water and electrolytes.' : goal ? `Protein about ${goal.t.protein}\u00a0g.` : hidden || !plan.protein[1] ? '' : `Protein ${plan.protein[0]} to ${plan.protein[1]}\u00a0g.`}
+        {!plan.protein ? 'No food today: water and electrolytes.' : goal ? `Protein about ${goal.t.protein}g.` : hidden || !plan.protein[1] ? '' : `Protein ${plan.protein[0]} to ${plan.protein[1]}g.`}
       </p>
       {plan.diet.inBreak && !hidden && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
       <p className="text-sm">Training: {plan.session.title}</p>
@@ -261,6 +263,14 @@ function CaffeineClock() {
   );
 }
 
+function AdviceCard() {
+  return (
+    <Card title="What to train today" info="training">
+      <TrainingAdvice />
+    </Card>
+  );
+}
+
 function TrainingCard({ plan }: { plan: DayPlan }) {
   const { daily, today } = useApp();
   const [short, setShort] = useState(false);
@@ -302,7 +312,7 @@ function NutritionCard({ plan }: { plan: DayPlan }) {
   return (
     <Card title="Meal sequence" info="mealSequence">
       <ol className="list-decimal pl-5 text-sm">{protocol.mealSequence.map((s) => <li key={s}>{s}</li>)}</ol>
-      {plan.protein === protocol.protein.training && protocol.protein.leucineG && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG} g leucine.</p>}
+      {plan.protein === protocol.protein.training && protocol.protein.leucineG && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG}g leucine.</p>}
       {protocol.dailyTargets.length > 0 && <details className="mt-2 text-sm">
         <summary className="cursor-pointer font-semibold">Daily targets</summary>
         <dl className="mt-2 space-y-1">{protocol.dailyTargets.map((t) => <div key={t.label}><dt className="inline font-semibold">{t.label}: </dt><dd className="inline text-muted">{t.value}</dd></div>)}</dl>

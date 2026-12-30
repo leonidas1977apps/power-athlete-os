@@ -34,20 +34,22 @@ function Bar({ r, small }: { r: Row; small?: boolean }) {
   const met = r.kind === 'aim' && r.goal != null && after >= r.goal;
   const colour = over ? 'bg-critical' : (MACRO_COLOUR[r.key] ?? 'bg-volt');
   const fmt = (n: number) => (r.unit === 'kcal' ? Math.round(n).toLocaleString('en-GB') : Math.round(n * 10) / 10);
-  const note = r.goal == null ? '' : over ? `${fmt(after - r.goal)} ${r.unit} over` : met ? '✓ reached' : `${fmt(r.goal - after)} ${r.unit} ${r.kind === 'aim' ? 'to go' : 'left'}`;
+  // Grams sit tight against the figure; other units keep their space.
+  const unit = r.unit === 'g' ? 'g' : ` ${r.unit}`;
+  const note = r.goal == null ? '' : over ? `${fmt(after - r.goal)}${unit} over` : met ? '✓ reached' : `${fmt(r.goal - after)}${unit} remaining`;
   return (
     <div>
       <div className={`flex items-baseline justify-between gap-2 ${small ? 'text-xs' : 'text-sm'}`}>
         <span className="font-semibold">{r.label}</span>
         {note
           ? <span className={`text-right font-bold tabular-nums ${over ? 'text-critical' : ''}`}>{over ? '■ ' : ''}{note}</span>
-          : <span className="text-right tabular-nums">{fmt(after)} {r.unit}</span>}
+          : <span className="text-right tabular-nums">{fmt(after)}{unit}</span>}
       </div>
       <div aria-hidden className={`mt-1 flex overflow-hidden rounded-full bg-raised ${small ? 'h-1.5' : 'h-2.5'}`}>
         <div className={colour} style={{ width: `${(r.value / scale) * 100}%` }} />
         {r.extra > 0 && <div className={`${colour} opacity-45`} style={{ width: `${(r.extra / scale) * 100}%` }} />}
       </div>
-      {r.goal != null && <p className="mt-0.5 text-xs text-muted tabular-nums">{fmt(after)} of {fmt(r.goal)} {r.unit} eaten{r.extra > 0 ? ' with this' : ''}</p>}
+      {r.goal != null && <p className="mt-0.5 text-xs text-muted tabular-nums">{fmt(after)}{unit} of {fmt(r.goal)}{unit} consumed{r.extra > 0 ? ' with this' : ''}</p>}
     </div>
   );
 }
@@ -67,8 +69,8 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
     <div className="space-y-3">
       {fasting && <p className="text-sm font-semibold text-warn">Today is a planned fast day. These are your usual targets.</p>}
       <div aria-live="polite" className="flex items-end justify-between gap-3">
-        <p><span className={`text-5xl font-black tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}{extra.length > 0 ? ' after this' : ''}</span></p>
-        <p className="text-right text-sm text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} eaten<br />{t.kcal.toLocaleString('en-GB')} target</p>
+        <p><span className={`text-5xl font-black tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'remaining'}{extra.length > 0 ? ' after this' : ''}</span></p>
+        <p className="text-right text-sm text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} consumed<br />{t.kcal.toLocaleString('en-GB')} target</p>
       </div>
       <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-raised">
         <div className={left < 0 ? 'bg-critical' : 'bg-volt'} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
@@ -77,7 +79,7 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
       {extra.length > 0 && (
         <p className="text-sm font-semibold">
           {left >= 0 ? 'This fits your day.' : 'This goes past today\'s target. One day does not decide the result.'}
-          {t.protein - now.protein - add.protein > 5 && ` ${Math.round(t.protein - now.protein - add.protein)} g protein still to find.`}
+          {t.protein - now.protein - add.protein > 5 && ` ${Math.round(t.protein - now.protein - add.protein)}g protein still to find.`}
         </p>
       )}
       <Bar r={row('protein', 'Protein', t.protein, 'aim')} />

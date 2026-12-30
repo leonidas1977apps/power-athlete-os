@@ -77,7 +77,7 @@ function Infographic({ m, period }: { m: Metrics; period: Period }) {
   const moods = m.days.map((d) => d.mood).filter((x): x is number => x != null);
   const facts = [
     m.food && ['Calories a day', m.food.averageKcal.toLocaleString('en-GB')],
-    m.protein && ['Protein a day', `${m.protein.averageG} g`],
+    m.protein && ['Protein a day', `${m.protein.averageG}g`],
     m.training && ['Sets', `${m.training.sets}`],
     m.training && m.training.volumeKg > 0 && ['Weight lifted', `${m.training.volumeKg.toLocaleString('en-GB')} kg`],
     m.training && m.training.minutes > 0 && ['Training time', `${m.training.minutes} min`],

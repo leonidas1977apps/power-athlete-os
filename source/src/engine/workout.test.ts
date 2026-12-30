@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { describe, lastTime, suggest, workoutTotals } from './workout';
+import { bestKg, describe, history, lastTime, suggest, workoutTotals } from './workout';
 import { takeWorkouts, tcxWorkouts, type Imported } from './watch';
 import { EXERCISES } from '../content/exercises';
 import type { Daily } from '../types';
@@ -42,5 +42,18 @@ group('watch import', () => {
   it('adds up the laps of a TCX file', () => {
     const lap = '<Lap StartTime="x"><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>2000</DistanceMeters><Calories>100</Calories><Track><Trackpoint><DistanceMeters>5</DistanceMeters></Trackpoint></Track></Lap>';
     expect(tcxWorkouts(`<Activity Sport="Biking"><Id>2026-12-03T09:00:00Z</Id>${lap}${lap}</Activity>`)[0]).toMatchObject({ date: '2026-12-03', entry: { name: 'Biking', minutes: 20, distanceKm: 4, kcal: 200 } });
+  });
+});
+
+group('history', () => {
+  const days: Daily[] = [...daily, { date: '2026-12-22', workout: [{ id: '2', name: 'Zercher squat', kind: 'strength', sets: [{}, {}] }, { id: '3', name: 'Row', kind: 'strength', sets: [{ reps: 10, kg: 30 }, {}] }] }];
+  it('lists every day, newest first, and can find one exercise', () => {
+    expect(history(days).map((d) => d.date)).toEqual(['2026-12-22', '2026-12-20']);
+    expect(history(days, 'row')).toHaveLength(1);
+    expect(bestKg(days, 'zercher squat')).toBe(45);
+  });
+  it('ignores empty rows', () => {
+    expect(lastTime('Zercher squat', days, '2026-12-29')!.date).toBe('2026-12-20');
+    expect(workoutTotals(days[1].workout).sets).toBe(1);
   });
 });
