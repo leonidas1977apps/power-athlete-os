@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { googleWorkouts } from './googleHealth';
+import { relabel } from './watch';
 
 describe('Google Health workouts', () => {
   it('reads an exercise record', () => {
@@ -12,6 +13,13 @@ describe('Google Health workouts', () => {
     const [w] = googleWorkouts([{ exercise: { exerciseType: 'STRENGTH_TRAINING', interval: { startTime: '2026-12-29T12:00:00Z', endTime: '2026-12-29T12:45:00Z' } } }]);
     expect(w.entry).toMatchObject({ name: 'Strength training', kind: 'strength', minutes: 45 });
     expect(w.entry.kcal).toBeUndefined();
+  });
+
+  it('renames only unnamed watch sessions, keeping the watch id', () => {
+    expect(relabel({ name: 'Workout', watchId: 'a|Workout' }, ' Squash ')).toEqual({ name: 'Squash', watchId: 'a|Workout' });
+    expect(relabel({ name: 'Workout' }, 'Squash').name).toBe('Workout');
+    expect(relabel({ name: 'Running', watchId: 'b' }, 'Squash').name).toBe('Running');
+    expect(relabel({ name: 'Workout', watchId: 'c' }, '  ').name).toBe('Workout');
   });
 
   it('skips records with no workout or start', () => {

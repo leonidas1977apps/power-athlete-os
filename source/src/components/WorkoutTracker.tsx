@@ -4,7 +4,7 @@ import { db, saveDaily } from '../db';
 import { dayPlan } from '../engine/plan';
 import { guard } from '../engine/targets';
 import { bestKg, describe, filled, history, lastTime, matches, suggest, workoutTotals } from '../engine/workout';
-import type { Imported } from '../engine/watch';
+import { relabel, unnamed, type Imported } from '../engine/watch';
 import { fmtDate, addDays } from '../engine/dates';
 import { downloaded, getLibrary, library } from '../lib/exerciseLibrary';
 import { Sheet } from './Info';
@@ -164,6 +164,8 @@ function History({ date, onRepeat }: { date: string; onRepeat: (list: WorkoutExe
 }
 
 /** Choose which watch workouts to bring in, each onto its own day. */
+const WORKOUT_NAME = 'athlete-os:workout-name';
+
 function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
   const { daily, today } = useApp();
   const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
@@ -171,25 +173,35 @@ function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => 
   const recent = found.filter((w) => w.date >= addDays(today, -90) && !have.has(w.entry.watchId) && !started.has(w.entry.watchId!.slice(0, 16))).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
   const [off, setOff] = useState<string[]>([]);
   const chosen = recent.filter((w) => !off.includes(w.entry.watchId!));
+  const [name, setName] = useState(() => localStorage.getItem(WORKOUT_NAME) ?? '');
+  // Ones added earlier under the watch's word for it can be renamed too.
+  const earlier = daily.filter((d) => d.workout?.some(unnamed));
+  const renames = !!name.trim() && !/^workout$/i.test(name.trim()) ? earlier.reduce((n, d) => n + d.workout!.filter(unnamed).length, 0) : 0;
   const save = async () => {
     try {
-      for (const date of new Set(chosen.map((w) => w.date))) {
+      localStorage.setItem(WORKOUT_NAME, name.trim());
+      for (const date of new Set([...chosen.map((w) => w.date), ...(renames ? earlier.map((d) => d.date) : [])])) {
         const stored = (await db.daily.get(date))?.workout ?? [];
-        await saveDaily(date, { workout: [...stored, ...chosen.filter((w) => w.date === date).map((w) => ({ ...w.entry, id: crypto.randomUUID() }))] });
+        const added = chosen.filter((w) => w.date === date).map((w) => ({ ...w.entry, id: crypto.randomUUID() }));
+        await saveDaily(date, { workout: [...stored, ...added].map((e) => relabel(e, name)) });
       }
       const dates = [...new Set(chosen.map((w) => w.date))].sort();
-      onDone(`Added ${chosen.length} workout${chosen.length === 1 ? '' : 's'}: ${dates.map((d) => fmtDate(d)).join(', ')}.`, dates);
+      const renamed = renames ? ` Renamed ${renames} earlier one${renames === 1 ? '' : 's'} to ${name.trim()}.` : '';
+      onDone(`${chosen.length ? `Added ${chosen.length} workout${chosen.length === 1 ? '' : 's'}: ${dates.map((d) => fmtDate(d)).join(', ')}.` : ''}${renamed}`.trim(), dates);
     } catch (e) {
       onDone(`Not saved: ${(e as Error).message}`);
     }
   };
   return (
-    <Sheet title="New workouts" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length} onClick={save}>Add {chosen.length}</Button></>}>
+    <Sheet title="New workouts" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length && !renames} onClick={save}>{chosen.length || !renames ? `Add ${chosen.length}` : `Rename ${renames}`}</Button></>}>
       {!recent.length && <p>No new workouts from the last 90 days were found.</p>}
+      {(earlier.length > 0 || recent.some((w) => unnamed(w.entry))) && (
+        <Field label="Call sessions named “Workout”"><input value={name} placeholder="For example, your sport" onChange={(e) => setName(e.target.value)} /></Field>
+      )}
       {recent.map((w) => (
         <label key={w.entry.watchId} className="flex min-h-11 items-center gap-3">
           <input type="checkbox" checked={!off.includes(w.entry.watchId!)} onChange={() => setOff((o) => (o.includes(w.entry.watchId!) ? o.filter((x) => x !== w.entry.watchId) : [...o, w.entry.watchId!]))} />
-          <span><span className="font-semibold">{w.entry.name}</span> <span className="text-muted">{fmtDate(w.date)}</span><span className="block text-xs text-muted">{describe({ ...w.entry, kind: 'cardio', id: '' })}</span></span>
+          <span><span className="font-semibold">{relabel(w.entry, name).name}</span> <span className="text-muted">{fmtDate(w.date)}</span><span className="block text-xs text-muted">{describe({ ...w.entry, kind: 'cardio', id: '' })}</span></span>
         </label>
       ))}
     </Sheet>

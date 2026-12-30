@@ -26,6 +26,11 @@ export function make(name: string, start: string, minutes: number, distance: num
   };
 }
 
+/** Watches send "Workout" for a sport they have no name for. */
+export const unnamed = (e: { name: string; watchId?: string }) => !!e.watchId && /^workout$/i.test(e.name.trim());
+/** Gives those the person's own name for them. The watch id is left alone, so nothing is imported twice. */
+export const relabel = <E extends { name: string; watchId?: string }>(e: E, name: string): E => (name.trim() && unnamed(e) ? { ...e, name: name.trim() } : e);
+
 /** One <Workout> element. Newer exports keep distance and energy in child statistics. */
 export function appleWorkout(xml: string): Imported | null {
   const head = xml.slice(0, xml.indexOf('>') + 1);
