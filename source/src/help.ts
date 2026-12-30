@@ -170,7 +170,7 @@ const entries = {
   workout: () => ({
     title: 'Workout tracker',
     what: 'Records each exercise: sets, reps, weight and rest, or time, distance, level and calories for cardio.',
-    how: ['Add an exercise, type the weight and reps, and tick each set when it is done. A rest timer starts.', 'Ticking an empty set copies last time\'s figures. "Previous" shows them.', 'History keeps every workout on this device. "Do this again" copies one into the day you are on.', 'Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. TCX files work too. The file is read on your device and not sent anywhere.'],
+    how: ['Add an exercise, type the weight and reps, and tick each set when it is done. A rest timer starts.', 'Ticking an empty set copies last time\'s figures. "Previous" shows them.', 'History keeps every workout on this device. "Do this again" copies one into the day you are on.', 'Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. FIT files (Amazfit, Garmin and others) and TCX files work too: export the workout from your watch app, then choose the file here. The file is read on your device and not sent anywhere.'],
   }),
   water: () => ({
     title: 'Water',

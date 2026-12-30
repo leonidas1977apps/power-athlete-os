@@ -1,4 +1,5 @@
 // Opens the file and feeds it to the reader a piece at a time: a health export can be very large.
+import { fitWorkouts } from '../engine/fit';
 import { takeWorkouts, tcxWorkouts, type Imported } from '../engine/watch';
 
 /** Finds export.xml inside the zip without unpacking anything else. */
@@ -31,8 +32,9 @@ async function fromZip(file: Blob): Promise<ReadableStream<Uint8Array>> {
 }
 
 export async function readWatchFile(file: File): Promise<Imported[]> {
+  if (/\.fit$/i.test(file.name)) return fitWorkouts(await file.arrayBuffer());
   if (/\.tcx$/i.test(file.name)) return tcxWorkouts(await file.text());
-  if (!/\.(zip|xml)$/i.test(file.name)) throw new Error('Choose an Apple Health export (zip or xml) or a TCX file.');
+  if (!/\.(zip|xml)$/i.test(file.name)) throw new Error('Choose an Apple Health export (zip or xml), a FIT file or a TCX file.');
   const stream = /\.zip$/i.test(file.name) ? await fromZip(file) : file.stream();
   const reader = stream.getReader();
   const decoder = new TextDecoder();

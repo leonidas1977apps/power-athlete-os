@@ -1,4 +1,4 @@
-// Reads workouts out of an Apple Health export or a TCX file.
+// Reads workouts out of an Apple Health export or a TCX file (fit.ts reads .fit).
 import type { WorkoutExercise } from '../types';
 
 export interface Imported { date: string; start: string; entry: Omit<WorkoutExercise, 'id'> }
@@ -10,7 +10,7 @@ const kilocalories = (value: number, unit = 'kcal') => (unit === 'kJ' ? value / 
 
 const words = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
-function make(name: string, start: string, minutes: number, distance: number, kcal: number): Imported {
+export function make(name: string, start: string, minutes: number, distance: number, kcal: number): Imported {
   const strength = /strength|weight/i.test(name);
   return {
     date: start.slice(0, 10),

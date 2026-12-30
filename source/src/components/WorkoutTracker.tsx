@@ -279,7 +279,7 @@ export default function WorkoutTracker({ date }: { date: string }) {
           </div>
         </>
       )}
-      <input ref={file} type="file" accept=".zip,.xml,.tcx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
+      <input ref={file} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
       {picking && <Picker onClose={() => setPicking(false)} onPick={(name, kind) => { setPicking(false); add(name, kind); }} />}
       {found && <Import found={found} onClose={() => setFound(null)} onDone={(m) => { setFound(null); setMessage(m); }} />}
