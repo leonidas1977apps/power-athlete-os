@@ -52,28 +52,39 @@ export class AthleteDb extends Dexie {
 
 export const db = new AthleteDb(demoPattern() ? DEMO_DB : REAL_DB);
 
-/** Fills only what is missing, so edits made in the app survive every update. */
+type Row = { key: string; value: unknown };
+
+/** What a newer build still has to fill in, given what is stored. Fills only what is missing, so edits survive every update. */
+export function pendingSeed(stored: Map<string, unknown>): { rows: Row[]; labs: boolean } {
+  const rows: Row[] = [];
+  for (const [key, next] of Object.entries(seedConfig())) {
+    const mine = stored.get(key);
+    if (key === 'state') {
+      // Only a brand new install starts with athlete tracking off; anyone updating keeps what they had.
+      if (mine === undefined) rows.push({ key, value: { ...(next as AppState), extras: false } });
+      continue;
+    }
+    // `seed:<key>` remembers the defaults last applied, so a newer build can update whatever was never edited.
+    const applied = stored.get(`seed:${key}`);
+    // Body targets belong to the person. A newer build never rewrites them.
+    const base = key === 'athlete' && mine !== undefined ? undefined : applied;
+    const value = mine === undefined ? next : base === undefined ? mine : mergeDefaults(base, mine, next);
+    if (!isEqual(mine, value)) rows.push({ key, value });
+    if (!isEqual(applied, next)) rows.push({ key: `seed:${key}`, value: next });
+  }
+  const seeded = stored.has('labsSeeded');
+  if (!seeded) rows.push({ key: 'labsSeeded', value: true });
+  return { rows, labs: !seeded };
+}
+
 export async function ensureSeeded() {
+  const due = async () => pendingSeed(new Map((await db.config.toArray()).map((r) => [r.key, r.value])));
+  // Look first. Most starts have nothing to write, and asking to write can wait behind anything else using the database.
+  if (!(await db.transaction('r', db.config, due)).rows.length) return;
   await db.transaction('rw', db.config, db.labs, async () => {
-    const stored = new Map((await db.config.toArray()).map((r) => [r.key, r.value]));
-    for (const [key, next] of Object.entries(seedConfig())) {
-      const mine = stored.get(key);
-      if (key === 'state') {
-        // Only a brand new install starts with athlete tracking off; anyone updating keeps what they had.
-        if (mine === undefined) await db.config.add({ key, value: { ...(next as AppState), extras: false } });
-        continue;
-      }
-      // `seed:<key>` remembers the defaults last applied, so a newer build can update whatever was never edited.
-      // Body targets belong to the person. A newer build never rewrites them.
-      const base = key === 'athlete' && mine !== undefined ? undefined : stored.get(`seed:${key}`);
-      const value = mine === undefined ? next : base === undefined ? mine : mergeDefaults(base, mine, next);
-      if (!isEqual(mine, value)) await db.config.put({ key, value });
-      if (!isEqual(base, next)) await db.config.put({ key: `seed:${key}`, value: next });
-    }
-    if (!stored.has('labsSeeded')) {
-      await db.labs.bulkPut(labs as LabPanel[]);
-      await db.config.add({ key: 'labsSeeded', value: true });
-    }
+    const todo = await due();
+    if (todo.labs) await db.labs.bulkPut(labs as LabPanel[]);
+    await db.config.bulkPut(todo.rows);
   });
 }
 

@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 28, date: '2026-12-30', title: 'Reliable opening', items: ['If your records do not answer, the app tries again by itself', 'Apex lets go of your records when the phone freezes it in the background', 'Nothing is written at start-up unless something changed', 'The stuck screen says what to do and gives details you can copy'] },
   { build: 27, date: '2026-12-30', title: 'What’s new', items: ['After an update you see what changed', 'Choose to carry on, run setup again or start from the beginning', 'Change log under Plan, with a reference code for every item', 'The streak and training plan panels open with the same chevron', 'Medals are plain colours, without lines', 'The training plan panel has a title, and its week arrows are no longer buttons'] },
   { build: 26, date: '2026-12-30', title: 'Your eating times', items: ['Set your usual first meal, later nights and days off', 'A late meal moves the next opening, with a one-tap override', 'Prompts when your eating window opens and closes', 'The eating window sits near the top of Today'] },
   { build: 25, date: '2026-12-30', title: 'Workout logging redesigned', items: ['Log an activity: choose, fill in, save', 'Tap a saved activity to change or delete it', 'Unsaved entries are kept until you finish or cancel', 'Choose water, meal, supplement and sleep reminders at setup'] },
