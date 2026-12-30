@@ -310,6 +310,10 @@ const entries = {
     title: 'Advanced settings',
     what: 'Check for updates fetches and installs a newer version straight away. Below it, every setting as raw text (JSON): a change that would break the app is refused.',
   }),
+  changelog: () => ({
+    title: 'Change log',
+    what: 'What each version changed, newest first. Every item has a code, such as APX-27.1, to quote when something needs fixing.',
+  }),
 } satisfies Record<string, (ctx: Ctx) => Help>;
 
 export type HelpKey = keyof typeof entries;

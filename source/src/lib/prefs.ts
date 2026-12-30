@@ -15,6 +15,9 @@ export const prefs = {
   setSkin: (hex: string) => write('skin', hex),
   sound: () => read('sound') !== 'off',
   setSound: (on: boolean) => write('sound', on ? null : 'off'),
+  /** The last version whose changes were shown, such as "0.27.0". */
+  seenVersion: () => read('seen-version') ?? '',
+  setSeenVersion: (v: string) => write('seen-version', v),
   introSeen: () => read('intro-seen') === '1',
   setIntroSeen: () => write('intro-seen', '1'),
   tourDue: () => read('tour') === 'due',

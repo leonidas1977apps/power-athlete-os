@@ -10,6 +10,7 @@ import { db, patchState, saveConfig, seedConfig, type ConfigKey } from '../db';
 import { Badge, Banner, Button, Card, Chip, Collapsible, Field, Modal, NumberInput, Segmented, SettingNumber, Toggle, num } from '../components/ui';
 import InfoButton from '../components/Info';
 import PhotoSettings from '../components/PhotoSettings';
+import ChangeLog from '../components/ChangeLog';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
@@ -49,6 +50,7 @@ export default function Settings() {
       <FoodEditor />
       <PhotoSettings />
       <Advanced />
+      <ChangeLog />
     </>
   );
 }

@@ -4,7 +4,7 @@ import { permission } from './lib/reminders';
 import { hasLock } from './lib/lock';
 import AccountButton from './components/Account';
 import Brand from './components/Brand';
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DataProvider, useApp } from './data';
 import Onboarding from './screens/Onboarding';
 import { saveConfig, seedConfig } from './db';
@@ -14,6 +14,8 @@ import QuickLog from './components/QuickLog';
 import Tour from './components/Tour';
 import Intro from './screens/Intro';
 import { prefs } from './lib/prefs';
+import { WhatsNew, type AfterUpdate } from './components/ChangeLog';
+import { unseen } from './content/changelog';
 import ToolsButton from './components/Tools';
 import { demoPattern, exitDemo } from './lib/demo';
 import PullToRefresh from './components/PullToRefresh';
@@ -39,16 +41,46 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
   const { state } = useApp();
   const [introDue, setIntroDue] = useState(() => !prefs.introSeen());
   const [touring, setTouring] = useState(false);
+  const restarting = useRef(false);
   const [lockOffered, setLockOffered] = useState(() => prefs.lockAsked() || hasLock());
   // Not asked where the browser cannot notify at all, such as an iPhone before the app is on the home screen.
   const [remindersOffered, setRemindersOffered] = useState(() => prefs.remindersAsked() || permission() === 'unsupported');
   const first = state.profile === undefined;
   const home = () => { location.hash = '#today'; window.scrollTo(0, 0); };
   const ready = !first && tab === 'today';
+  const [seen, setSeen] = useState(prefs.seenVersion);
+  const markSeen = () => { prefs.setSeenVersion(__VERSION__); setSeen(__VERSION__); };
+  // Someone brand new has nothing to catch up on.
+  useEffect(() => { if (first) markSeen(); }, [first]);
+
+  const afterUpdate = (choice: AfterUpdate) => {
+    markSeen();
+    if (choice === 'carry-on') return home();
+    if (choice === 'fresh') {
+      // The whole first run again: intro, setup, lock, reminders and tour. Nothing recorded is touched.
+      restarting.current = true;
+      prefs.setTourDue(true);
+      setLockOffered(hasLock());
+      setRemindersOffered(permission() === 'unsupported');
+    }
+    location.hash = choice === 'fresh' ? '#intro' : '#setup';
+    window.scrollTo(0, 0);
+  };
 
   useEffect(() => { if (ready && lockOffered && remindersOffered && prefs.tourDue()) setTouring(true); }, [ready, lockOffered, remindersOffered]);
 
-  if (tab === 'intro' || (first && introDue)) return <Intro onDone={() => { prefs.setIntroSeen(); setIntroDue(false); if (tab === 'intro') home(); }} />;
+  if (!first && tab !== 'setup' && tab !== 'intro' && seen !== __VERSION__) {
+    const build = (v: string) => Number(v.split('.')[1]);
+    return <WhatsNew releases={unseen(build(__VERSION__), seen ? build(seen) : undefined)} onChoose={afterUpdate} />;
+  }
+  if (tab === 'intro' || (first && introDue)) {
+    return <Intro onDone={() => {
+      prefs.setIntroSeen();
+      setIntroDue(false);
+      if (tab !== 'intro') return;
+      if (restarting.current) { restarting.current = false; location.hash = '#setup'; } else home();
+    }} />;
+  }
   if (tab === 'setup' || first) return <Onboarding onDone={home} />;
   if (!lockOffered) return <LockSetup onDone={() => { prefs.setLockAsked(); setLockOffered(true); }} />;
   if (!remindersOffered) return <ReminderConsent onDone={() => { prefs.setRemindersAsked(); setRemindersOffered(true); }} />;
