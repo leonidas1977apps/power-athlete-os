@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { googleWorkouts } from './googleHealth';
+import { googleNights, googleWorkouts, sleepPatches } from './googleHealth';
 import { hollow, relabel } from './watch';
 
 describe('Google Health workouts', () => {
@@ -31,5 +31,24 @@ describe('Google Health workouts', () => {
 
   it('skips records with no workout or start', () => {
     expect(googleWorkouts([{}, { exercise: { exerciseType: 'WALKING' } }])).toEqual([]);
+  });
+});
+
+describe('Google Health sleep', () => {
+  const sleep = (endTime: string, asleep: string, metadata = {}) => ({ sleep: { interval: { endTime, endUtcOffset: '3600s' }, metadata, summary: { minutesAsleep: asleep, stagesSummary: [{ type: 'REM', minutes: '90' }, { type: 'DEEP', minutes: '70' }] } } });
+
+  it('logs a night against the day of waking, on the wearer’s clock', () => {
+    expect(googleNights([sleep('2026-12-28T23:30:00Z', '407')])).toEqual([{ date: '2026-12-29', sleepMin: 407, remSleepMin: 90, deepSleepMin: 70 }]);
+  });
+
+  it('keeps the main night and leaves naps out', () => {
+    const nights = googleNights([sleep('2026-12-29T06:00:00Z', '400', { mainSleep: true }), sleep('2026-12-29T08:00:00Z', '420'), sleep('2026-12-29T14:00:00Z', '30', { nap: true }), {}]);
+    expect(nights.map((n) => n.sleepMin)).toEqual([400]);
+  });
+
+  it('never replaces typed sleep, and updates its own imports', () => {
+    const nights = [{ date: '2026-12-27', sleepMin: 400 }, { date: '2026-12-28', sleepMin: 410 }, { date: '2026-12-29', sleepMin: 420 }];
+    const due = sleepPatches(nights, [{ date: '2026-12-27', sleepMin: 480 }, { date: '2026-12-28', sleepMin: 200, sleepFrom: 'google' }, { date: '2026-12-29', hrv: 40 }]);
+    expect(due.map((d) => d.date)).toEqual(['2026-12-28', '2026-12-29']);
   });
 });

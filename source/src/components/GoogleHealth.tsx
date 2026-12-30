@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../data';
 import type { Imported } from '../engine/watch';
-import { clientId, loadSignIn, saveClientId, syncWorkouts } from '../lib/googleHealth';
+import { sleepPatches } from '../engine/googleHealth';
+import { saveDaily } from '../db';
+import { clientId, loadSignIn, saveClientId, syncHealth } from '../lib/googleHealth';
 import { Sheet } from './Info';
 import { Button, Field } from './ui';
 
-export default function GoogleHealth({ onClose, onFound }: { onClose: () => void; onFound: (found: Imported[]) => void }) {
-  const { today } = useApp();
+export default function GoogleHealth({ onClose, onFound }: { onClose: () => void; onFound: (found: Imported[], sleep: string) => void }) {
+  const { today, daily } = useApp();
   const [saved, setSaved] = useState(clientId);
   const [typed, setTyped] = useState('');
   const [ready, setReady] = useState(false);
@@ -23,14 +25,21 @@ export default function GoogleHealth({ onClose, onFound }: { onClose: () => void
   const sync = () => {
     setBusy(true);
     setError('');
-    syncWorkouts(today).then(onFound, (e: Error) => { setError(e.message); setBusy(false); });
+    syncHealth(today).then(async ({ workouts, nights, sleepProblem }) => {
+      // Sleep has nothing to choose between, so it is saved straight away.
+      const due = sleepPatches(nights, daily);
+      for (const { date, patch } of due) await saveDaily(date, patch);
+      const slept = sleepProblem ?? (due.length ? `Sleep added or updated for ${due.length} night${due.length === 1 ? '' : 's'}.`
+        : nights.length ? 'Sleep is already up to date. Nights you typed in were left as they were.' : 'Google Health had no sleep to add.');
+      onFound(workouts, slept);
+    }).catch((e: Error) => { setError(e.message); setBusy(false); });
   };
 
   return (
     <Sheet title="Google Health" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button>{saved
       ? <Button variant="primary" disabled={!ready || busy} onClick={sync}>{busy ? 'Syncing…' : 'Sign in and sync'}</Button>
       : <Button variant="primary" disabled={!typed.trim()} onClick={save}>Save ID</Button>}</>}>
-      <p>Brings in your workouts from the last 90 days. APEX only reads them, and contacts Google only when you sync.</p>
+      <p>Brings in your workouts and sleep from the last 90 days. APEX only reads them, and contacts Google only when you sync.</p>
       {saved ? (
         <button type="button" className="min-h-11 text-sm font-semibold text-muted" onClick={() => { setTyped(saved); setSaved(''); }}>Change client ID</button>
       ) : (

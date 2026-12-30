@@ -16,7 +16,7 @@ export const CATEGORIES: Category[] = [
   { id: 'water', label: 'Water', daily: ['water'] },
   { id: 'workouts', label: 'Workouts, typed or imported', daily: ['workout'] },
   { id: 'session', label: 'Training session details', daily: ['intensity', 'sessionType', 'maxHr', 'saunaMin', 'rested', 'highSweat', 'pulsio'] },
-  { id: 'sleep', label: 'Sleep', daily: ['sleepMin', 'sleepScore', 'remSleepMin', 'deepSleepMin', 'restfulSleepMin'] },
+  { id: 'sleep', label: 'Sleep', daily: ['sleepMin', 'sleepScore', 'remSleepMin', 'deepSleepMin', 'restfulSleepMin', 'sleepFrom'] },
   { id: 'recovery', label: 'Recovery readings (HRV, heart rate, charge, Lumen)', daily: ['hrv', 'rhr', 'charge', 'lumen'] },
   { id: 'mood', label: 'Mood, journal and symptoms', daily: ['mood', 'journal', 'notes', 'symptoms'] },
   { id: 'supplements', label: 'Supplements taken', daily: ['taken'] },

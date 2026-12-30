@@ -1,5 +1,5 @@
 import { guard, recoveryReminders } from '../engine/targets';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
 import { Banner, Button, Card, Chip, Field, Modal, NumberInput, Segmented, Toggle, num, str } from './ui';
@@ -66,6 +66,11 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   const [symptoms, setSymptoms] = useState<string[]>(d?.symptoms ?? []);
   const set = (k: keyof typeof v) => (value: string) => { setV((x) => ({ ...x, [k]: value })); save.clear(); };
   const setBody = (patch: Partial<typeof body>) => { setBodies((all) => ({ ...all, [device]: { ...all[device], ...patch } })); save.clear(); };
+  // Sleep synced while this form is open shows in it, so saving does not wipe it.
+  useEffect(() => {
+    if (d?.sleepFrom !== 'google') return;
+    setV((x) => ({ ...x, sleepH: str(Math.floor((d.sleepMin ?? 0) / 60)), sleepM: str((d.sleepMin ?? 0) % 60), rem: str(d.remSleepMin), deep: str(d.deepSleepMin) }));
+  }, [d?.sleepFrom, d?.sleepMin, d?.remSleepMin, d?.deepSleepMin]);
   const distortion = hydrationDistortion(scans, date, athlete.hydration.alertBelowPct);
 
   // With no total typed, the stages add up to one.
@@ -92,6 +97,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
 
   const submit = () => {
     const patch: Partial<Daily> = { remSleepMin: num(v.rem), deepSleepMin: num(v.deep), restfulSleepMin: num(v.restful), charge: num(v.charge), hrv: num(v.hrv), sleepMin, sleepScore: num(v.score), rhr: num(v.rhr), lumen, symptoms: symptoms.length ? symptoms : undefined };
+    // Sleep changed by hand is yours from then on, and a later sync leaves it alone.
+    if (sleepMin !== d?.sleepMin || num(v.rem) !== d?.remSleepMin || num(v.deep) !== d?.deepSleepMin) patch.sleepFrom = undefined;
     const puts: Scan[] = [];
     const deletes: Device[] = [];
     for (const dev of DEVICES) {

@@ -136,6 +136,8 @@ export interface Daily {
   remSleepMin?: number;
   deepSleepMin?: number;
   restfulSleepMin?: number;
+  /** Set when the night's sleep was synced, so a later sync may update it. */
+  sleepFrom?: 'google';
   /** Readiness or charge score from a wearable, 0 to 100 (Amazfit calls it HybridCharge). */
   charge?: number;
   pulsio?: boolean;

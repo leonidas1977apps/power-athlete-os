@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 31, date: '2026-12-30', title: 'Sleep sync', items: ['Google Health sync brings in sleep, with REM and deep minutes', 'Sleep you typed in is never replaced'] },
   { build: 30, date: '2026-12-30', title: 'Training count fixed', items: ['The Week view counts imported and logged sessions, not only days given an intensity', 'The Week view says it covers the last 7 days'] },
   { build: 29, date: '2026-12-30', title: 'Streak spacing', items: ['The streak key has room above the line under it'] },
   { build: 28, date: '2026-12-30', title: 'Reliable opening', items: ['If your records do not answer, the app tries again by itself', 'Apex lets go of your records when the phone freezes it in the background', 'Nothing is written at start-up unless something changed', 'The stuck screen says what to do and gives details you can copy'] },

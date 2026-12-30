@@ -260,7 +260,7 @@ function History({ showKcal, onOpen }: { showKcal: boolean; onOpen: (date: strin
 /** Choose which watch workouts to bring in, each onto its own day. */
 const WORKOUT_NAME = 'athlete-os:workout-name';
 
-function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
+function Import({ found, note, onClose, onDone }: { found: Imported[]; note?: string; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
   const { daily, today } = useApp();
   const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
   const started = new Set([...have].map((id) => id?.slice(0, 16)));
@@ -296,6 +296,7 @@ function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => 
   };
   return (
     <Sheet title="New workouts" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length && !renames && !removals} onClick={save}>{chosen.length || !(renames || removals) ? `Add ${chosen.length}` : 'Save changes'}</Button></>}>
+      {note && <p className="font-semibold">{note}</p>}
       {!recent.length && <p>No new workouts from the last 90 days were found.</p>}
       {(earlier.length > 0 || recent.some((w) => unnamed(w.entry))) && (
         <Field label="Call sessions named “Workout”"><input value={name} placeholder="For example, your sport" onChange={(e) => setName(e.target.value)} /></Field>
@@ -329,6 +330,7 @@ export default function WorkoutTracker({ date, onDate }: { date: string; onDate:
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [slept, setSlept] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const planned = dayPlan(date, { state, protocol, today }).exercises.filter((e) => e.plannedSets).map((e) => ({ name: e.swappedFor ?? e.name, sets: e.plannedSets })).filter((p, i, all) => !list.some((x) => matches(x.name, p.name)) && all.findIndex((x) => matches(x.name, p.name)) === i);
   const t = workoutTotals(list);
@@ -375,6 +377,7 @@ export default function WorkoutTracker({ date, onDate }: { date: string; onDate:
   const read = async (files: File[]) => {
     setBusy(true);
     setMessage('');
+    setSlept('');
     try {
       const { readWatchFile } = await import('../lib/watchImport');
       const all: Imported[] = [];
@@ -428,10 +431,11 @@ export default function WorkoutTracker({ date, onDate }: { date: string; onDate:
       )}
       <input ref={file} type="file" multiple hidden onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) void read(files); }} />
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
+      {slept && <p role="status" className="mt-2 text-sm font-semibold">{slept}</p>}
       {picking && <Picker planned={planned} onClose={() => setPicking(false)} onPick={pick} />}
       {form && <EntryForm start={form} onSave={(d) => void write(d)} onCancel={discard} onClose={closeForm} onDelete={() => setRemoving(form)} />}
-      {syncing && <GoogleHealth onClose={() => setSyncing(false)} onFound={(list) => { setSyncing(false); setFound(list); }} />}
-      {found && <Import found={found} onClose={() => setFound(null)} onDone={(m, dates) => { setFound(null); setMessage(m); if (dates?.some((d) => d !== date)) setView('history'); }} />}
+      {syncing && <GoogleHealth onClose={() => setSyncing(false)} onFound={(list, sleep) => { setSyncing(false); setSlept(sleep); setFound(list); }} />}
+      {found && <Import found={found} note={slept} onClose={() => setFound(null)} onDone={(m, dates) => { setFound(null); setMessage(m); if (dates?.some((d) => d !== date)) setView('history'); }} />}
       {removing && (
         <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => void write(removing, true)}>Remove</Button></>}>
           <p><strong>{removing.entry.name}</strong> will be taken off your record for {fmtDate(removing.from!)}.</p>
