@@ -14,7 +14,8 @@ export default function WeekView() {
   const top = Math.max(target ?? 0, ...w.days.map((d) => d.kcal), 1);
   const rows = [['Protein', 'protein'], ['Carbs', 'carbs'], ['of which sugars', 'sugar'], ['Fat', 'fat'], ['of which saturated', 'satFat'], ['Fibre', 'fibre'], ['Salt', 'salt']] as const;
   const lifted = workoutTotals(w.days.flatMap((d) => d.log?.workout ?? []));
-  const trained = w.sessions.L + w.sessions.M + w.sessions.H;
+  const { sessions, days: trainingDays } = w.trained;
+  const rated = (['L', 'M', 'H'] as const).filter((i) => w.intensity[i]).map((i) => `${w.intensity[i]} ${{ L: 'low', M: 'medium', H: 'high' }[i]}`).join(', ');
 
   return (
     <>
@@ -41,8 +42,10 @@ export default function WeekView() {
       </Card>
 
       <Card title="Training, sleep and weight">
+        <p className="mb-2 text-xs text-muted">Last 7 days. Trends shows longer.</p>
         <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-2"><dt>Training sessions</dt><dd className="font-bold">{trained}{trained > 0 && <span className="font-normal text-muted"> ({w.sessions.L} low, {w.sessions.M} medium, {w.sessions.H} high)</span>}</dd></div>
+          <div className="flex justify-between gap-2"><dt>Training sessions</dt><dd className="text-right font-bold">{sessions}{sessions > 0 && <span className="font-normal text-muted"> on {trainingDays} day{trainingDays === 1 ? '' : 's'}</span>}</dd></div>
+          {rated && <div className="flex justify-between gap-2"><dt>Days rated</dt><dd className="text-right font-bold">{rated}</dd></div>}
           {(lifted.sets > 0 || lifted.minutes > 0) && <div className="flex justify-between gap-2"><dt>Tracked</dt><dd className="text-right font-bold">{[lifted.sets && `${lifted.sets} sets`, lifted.volumeKg && `${lifted.volumeKg.toLocaleString('en-GB')} kg lifted`, lifted.minutes && `${lifted.minutes} min`, lifted.distanceKm && `${lifted.distanceKm} km`, target && lifted.kcal && `${kcal(lifted.kcal)} kcal burned`].filter(Boolean).join(' · ')}</dd></div>}
           <div className="flex justify-between gap-2"><dt>Average sleep</dt><dd className="font-bold">{w.sleepMin == null ? 'Not logged' : `${Math.floor(w.sleepMin / 60)} h ${w.sleepMin % 60} min`}</dd></div>
           <div className="flex justify-between gap-2"><dt>Average mood</dt><dd className="font-bold">{w.mood == null ? 'Not logged' : `${w.mood} out of 5`}</dd></div>

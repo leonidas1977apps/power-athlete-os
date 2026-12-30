@@ -31,7 +31,7 @@ export default function TrainingAdvice({ compact = false }: { compact?: boolean 
   const ask = async () => {
     setBusy(true);
     setReply('');
-    const recent = Array.from({ length: 7 }, (_, i) => daily.find((d) => d.date === addDays(today, -i - 1))).map((d, i) => `${i + 1} days ago: ${d?.intensity ?? 'nothing logged'}`);
+    const recent = Array.from({ length: 7 }, (_, i) => daily.find((d) => d.date === addDays(today, -i - 1))).map((d, i) => `${i + 1} days ago: ${d?.intensity ?? (d?.workout?.length ? 'trained, intensity not recorded' : 'nothing logged')}`);
     const facts = { goal: GOALS[p?.goal ?? 'fitness'].label, readinessScoreOutOf100: log?.charge ?? null, sleepMinutes: log?.sleepMin ?? null, recentIntensity: recent, onDeviceSuggestion: title };
     try {
       const { askAI } = await import('../lib/ai');

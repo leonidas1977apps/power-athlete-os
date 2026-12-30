@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { weekSummary } from './week';
+import { sessionsOn, weekSummary } from './week';
 import type { Daily, Scan } from '../types';
 
 const food = (id: string, kcal: number) => ({ id, name: id, source: 'manual' as const, kcal, protein: 10 });
+
+describe('training sessions', () => {
+  const watch = (id: string, kind: 'cardio' | 'strength' = 'cardio') => ({ id, name: id, kind, minutes: 40, watchId: id });
+  const lift = (id: string) => ({ id, name: id, kind: 'strength' as const, sets: [{ reps: 5, kg: 60 }] });
+
+  it('counts imported sessions that were never given an intensity', () => {
+    const w = weekSummary([{ date: '2026-12-28', workout: [watch('padel'), watch('run')] }, { date: '2026-12-29', workout: [watch('padel2')] }], [], '2026-12-29');
+    expect(w.trained).toEqual({ sessions: 3, days: 2 });
+  });
+
+  it('counts a set of lifts as one session, and not twice alongside the watch', () => {
+    expect(sessionsOn({ date: 'd', workout: [lift('squat'), lift('press')], intensity: 'H' })).toBe(1);
+    expect(sessionsOn({ date: 'd', workout: [watch('gym', 'strength'), lift('squat')] })).toBe(1);
+    expect(sessionsOn({ date: 'd', workout: [{ id: 'x', name: 'blank', kind: 'cardio' }], intensity: 'none' })).toBe(0);
+  });
+});
 
 describe('weekSummary', () => {
   const daily: Daily[] = [
@@ -21,7 +37,8 @@ describe('weekSummary', () => {
   });
 
   it('reports training, sleep and weight change', () => {
-    expect(w.sessions).toEqual({ L: 1, M: 0, H: 1 });
+    expect(w.intensity).toEqual({ L: 1, M: 0, H: 1 });
+    expect(w.trained).toEqual({ sessions: 2, days: 2 });
     expect(w.sleepMin).toBe(450);
     expect(w.weight?.change).toBe(-0.8);
   });

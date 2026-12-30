@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 30, date: '2026-12-30', title: 'Training count fixed', items: ['The Week view counts imported and logged sessions, not only days given an intensity', 'The Week view says it covers the last 7 days'] },
   { build: 29, date: '2026-12-30', title: 'Streak spacing', items: ['The streak key has room above the line under it'] },
   { build: 28, date: '2026-12-30', title: 'Reliable opening', items: ['If your records do not answer, the app tries again by itself', 'Apex lets go of your records when the phone freezes it in the background', 'Nothing is written at start-up unless something changed', 'The stuck screen says what to do and gives details you can copy'] },
   { build: 27, date: '2026-12-30', title: 'What’s new', items: ['After an update you see what changed', 'Choose to carry on, run setup again or start from the beginning', 'Change log under Plan, with a reference code for every item', 'The streak and training plan panels open with the same chevron', 'Medals are plain colours, without lines', 'The training plan panel has a title, and its week arrows are no longer buttons'] },
