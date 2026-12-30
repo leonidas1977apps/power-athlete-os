@@ -7,6 +7,7 @@ import { removeSample } from '../lib/sampleData';
 import { eraseAll } from '../lib/eraseAll';
 import { prefs } from '../lib/prefs';
 import { Sheet } from './Info';
+import ClearData from './ClearData';
 import { Button, Modal } from './ui';
 
 /** Ways to try the app out: move through days, see the first run again, or start from nothing. */
@@ -26,6 +27,7 @@ export function TestTools({ onUsed }: { onUsed?: () => void }) {
         <Button className="col-span-2" onClick={() => go('#setup')}>Run setup again</Button>
       </div>
       <DemoMode />
+      <ClearData />
       <Button variant="danger" className="w-full" onClick={() => setConfirm(true)}>Erase all data and start again</Button>
       {confirm && (
         <Modal title="Start again from the beginning?" actions={<><Button variant="primary" onClick={() => setConfirm(false)}>Keep my data</Button><Button variant="danger" onClick={() => void eraseAll()}>Erase everything</Button></>}>
