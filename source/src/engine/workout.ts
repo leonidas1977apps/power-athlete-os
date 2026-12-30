@@ -9,6 +9,9 @@ export const filled = (s: WorkoutSet) => s.reps != null || s.kg != null;
 /** Something was actually done: a filled set, or any cardio figure or watch record. */
 export const performed = (e: WorkoutExercise) => !!e.sets?.some(filled) || e.minutes != null || e.distanceKm != null || e.kcal != null;
 
+/** What gets saved: rows of sets left empty are dropped. */
+export const tidy = (e: WorkoutExercise): WorkoutExercise => (e.sets ? { ...e, sets: e.sets.filter(filled) } : e);
+
 export const matches = (a: string, b: string) => key(a) === key(b);
 
 /** What to offer while someone types. Their own exercises come first, then names that start with the text. */

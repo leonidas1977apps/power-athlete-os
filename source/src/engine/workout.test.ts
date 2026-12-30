@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { bestKg, describe, history, lastTime, suggest, workoutTotals } from './workout';
+import { bestKg, describe, history, lastTime, suggest, workoutTotals, tidy } from './workout';
 import { takeWorkouts, tcxWorkouts, type Imported } from './watch';
 import { EXERCISES } from '../content/exercises';
 import type { Daily } from '../types';
@@ -55,5 +55,13 @@ group('history', () => {
   it('ignores empty rows', () => {
     expect(lastTime('Zercher squat', days, '2026-12-29')!.date).toBe('2026-12-20');
     expect(workoutTotals(days[1].workout).sets).toBe(1);
+  });
+});
+
+group('tidy', () => {
+  it('drops empty set rows and leaves cardio alone', () => {
+    expect(tidy({ id: 'a', name: 'Squat', kind: 'strength', sets: [{ reps: 5, kg: 60 }, {}] }).sets).toEqual([{ reps: 5, kg: 60 }]);
+    const run = { id: 'b', name: 'Running', kind: 'cardio' as const, minutes: 30 };
+    expect(tidy(run)).toEqual(run);
   });
 });

@@ -32,6 +32,8 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
   const { today, state } = useApp();
   const [kind, setKind] = useState<Kind | null>(initial);
   const [device, setDevice] = useState<Device>('Hume');
+  // A workout can be saved to an earlier day, which the tracker then shows.
+  const [workDate, setWorkDate] = useState(today);
   const title = CHOICES.find((c) => c[0] === kind)?.[2] ?? 'What are you logging?';
   return (
     <Sheet title={title} onClose={onClose}>
@@ -46,7 +48,7 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
       {kind === 'water' && <Water date={today} />}
       {kind === 'body' && <Morning date={today} device={device} onDevice={setDevice} />}
       {kind === 'session' && <SessionForm date={today} />}
-      {kind === 'workout' && <WorkoutTracker date={today} />}
+      {kind === 'workout' && <WorkoutTracker date={workDate} onDate={setWorkDate} />}
       {kind === 'mood' && <Wellbeing date={today} />}
       {kind === 'injury' && <InjuryLog />}
       {kind === 'event' && <EventPlanner />}
