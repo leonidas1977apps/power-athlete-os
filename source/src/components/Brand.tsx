@@ -12,7 +12,7 @@ export default function Brand({ className = '' }: { className?: string }) {
       <span className="inline-flex items-center gap-1 font-black tracking-wider uppercase italic">
         <Bolt className="h-[1em] w-[1em] text-volt" />Apex
       </span>
-      <span className="mt-1 text-[0.5625rem] font-bold tracking-[0.14em] uppercase opacity-70">Powered by Power Athlete OS</span>
+      <span className="mt-1 text-[0.4375rem] font-bold tracking-[0.1em] whitespace-nowrap uppercase opacity-70">Powered by Power Athlete OS</span>
     </span>
   );
 }
