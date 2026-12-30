@@ -31,6 +31,9 @@ export const unnamed = (e: { name: string; watchId?: string }) => !!e.watchId &&
 /** Gives those the person's own name for them. The watch id is left alone, so nothing is imported twice. */
 export const relabel = <E extends { name: string; watchId?: string }>(e: E, name: string): E => (name.trim() && unnamed(e) ? { ...e, name: name.trim() } : e);
 
+/** An unnamed session with no calories is left-over data rather than training. Judged by what the watch first called it, so renaming does not hide it. */
+export const hollow = (e: { watchId?: string; kcal?: number }) => /\|workout$/i.test(e.watchId ?? '') && e.kcal == null;
+
 /** One <Workout> element. Newer exports keep distance and energy in child statistics. */
 export function appleWorkout(xml: string): Imported | null {
   const head = xml.slice(0, xml.indexOf('>') + 1);

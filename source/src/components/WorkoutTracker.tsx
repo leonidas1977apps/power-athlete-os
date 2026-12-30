@@ -4,7 +4,7 @@ import { db, saveDaily } from '../db';
 import { dayPlan } from '../engine/plan';
 import { guard } from '../engine/targets';
 import { bestKg, describe, filled, history, lastTime, matches, suggest, workoutTotals } from '../engine/workout';
-import { relabel, unnamed, type Imported } from '../engine/watch';
+import { hollow, relabel, unnamed, type Imported } from '../engine/watch';
 import { fmtDate, addDays } from '../engine/dates';
 import { downloaded, getLibrary, library } from '../lib/exerciseLibrary';
 import { Sheet } from './Info';
@@ -170,33 +170,48 @@ function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => 
   const { daily, today } = useApp();
   const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
   const started = new Set([...have].map((id) => id?.slice(0, 16)));
-  const recent = found.filter((w) => w.date >= addDays(today, -90) && !have.has(w.entry.watchId) && !started.has(w.entry.watchId!.slice(0, 16))).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
+  const skipped = found.filter((w) => w.date >= addDays(today, -90) && hollow(w.entry)).length;
+  const recent = found.filter((w) => w.date >= addDays(today, -90) && !hollow(w.entry) && !have.has(w.entry.watchId) && !started.has(w.entry.watchId!.slice(0, 16))).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
   const [off, setOff] = useState<string[]>([]);
   const chosen = recent.filter((w) => !off.includes(w.entry.watchId!));
   const [name, setName] = useState(() => localStorage.getItem(WORKOUT_NAME) ?? '');
   // Ones added earlier under the watch's word for it can be renamed too.
-  const earlier = daily.filter((d) => d.workout?.some(unnamed));
-  const renames = !!name.trim() && !/^workout$/i.test(name.trim()) ? earlier.reduce((n, d) => n + d.workout!.filter(unnamed).length, 0) : 0;
+  // Any with sets typed in since are the person's own work, and stay.
+  const leftOver = (e: WorkoutExercise) => hollow(e) && !e.sets?.some(filled);
+  const [clear, setClear] = useState(true);
+  const stale = daily.filter((d) => d.workout?.some(leftOver));
+  const removals = clear ? stale.reduce((n, d) => n + d.workout!.filter(leftOver).length, 0) : 0;
+  const keep = (e: WorkoutExercise) => !(clear && leftOver(e));
+  const earlier = daily.filter((d) => d.workout?.some((e) => unnamed(e) && keep(e)));
+  const renames = !!name.trim() && !/^workout$/i.test(name.trim()) ? earlier.reduce((n, d) => n + d.workout!.filter((e) => unnamed(e) && keep(e)).length, 0) : 0;
   const save = async () => {
     try {
       localStorage.setItem(WORKOUT_NAME, name.trim());
-      for (const date of new Set([...chosen.map((w) => w.date), ...(renames ? earlier.map((d) => d.date) : [])])) {
+      for (const date of new Set([...chosen.map((w) => w.date), ...(renames ? earlier.map((d) => d.date) : []), ...(removals ? stale.map((d) => d.date) : [])])) {
         const stored = (await db.daily.get(date))?.workout ?? [];
         const added = chosen.filter((w) => w.date === date).map((w) => ({ ...w.entry, id: crypto.randomUUID() }));
-        await saveDaily(date, { workout: [...stored, ...added].map((e) => relabel(e, name)) });
+        const next = [...stored.filter(keep), ...added].map((e) => relabel(e, name));
+        await saveDaily(date, { workout: next.length ? next : undefined });
       }
       const dates = [...new Set(chosen.map((w) => w.date))].sort();
       const renamed = renames ? ` Renamed ${renames} earlier one${renames === 1 ? '' : 's'} to ${name.trim()}.` : '';
-      onDone(`${chosen.length ? `Added ${chosen.length} workout${chosen.length === 1 ? '' : 's'}: ${dates.map((d) => fmtDate(d)).join(', ')}.` : ''}${renamed}`.trim(), dates);
+      onDone(`${chosen.length ? `Added ${chosen.length} workout${chosen.length === 1 ? '' : 's'}: ${dates.map((d) => fmtDate(d)).join(', ')}.` : ''}${renamed}${removals ? ` Removed ${removals} with no calories.` : ''}`.trim(), dates);
     } catch (e) {
       onDone(`Not saved: ${(e as Error).message}`);
     }
   };
   return (
-    <Sheet title="New workouts" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length && !renames} onClick={save}>{chosen.length || !renames ? `Add ${chosen.length}` : `Rename ${renames}`}</Button></>}>
+    <Sheet title="New workouts" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length && !renames && !removals} onClick={save}>{chosen.length || !(renames || removals) ? `Add ${chosen.length}` : 'Save changes'}</Button></>}>
       {!recent.length && <p>No new workouts from the last 90 days were found.</p>}
       {(earlier.length > 0 || recent.some((w) => unnamed(w.entry))) && (
         <Field label="Call sessions named “Workout”"><input value={name} placeholder="For example, your sport" onChange={(e) => setName(e.target.value)} /></Field>
+      )}
+      {skipped > 0 && <p className="text-sm text-muted">Left out {skipped} “Workout” session{skipped === 1 ? '' : 's'} with no calories.</p>}
+      {stale.length > 0 && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" checked={clear} onChange={() => setClear(!clear)} />
+          <span>Also remove the ones with no calories that you added earlier ({stale.reduce((n, d) => n + d.workout!.filter(leftOver).length, 0)})</span>
+        </label>
       )}
       {recent.map((w) => (
         <label key={w.entry.watchId} className="flex min-h-11 items-center gap-3">

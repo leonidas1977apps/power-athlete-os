@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { googleWorkouts } from './googleHealth';
-import { relabel } from './watch';
+import { hollow, relabel } from './watch';
 
 describe('Google Health workouts', () => {
   it('reads an exercise record', () => {
@@ -20,6 +20,13 @@ describe('Google Health workouts', () => {
     expect(relabel({ name: 'Workout' }, 'Squash').name).toBe('Workout');
     expect(relabel({ name: 'Running', watchId: 'b' }, 'Squash').name).toBe('Running');
     expect(relabel({ name: 'Workout', watchId: 'c' }, '  ').name).toBe('Workout');
+  });
+
+  it('treats an unnamed session with no calories as left-over data', () => {
+    expect(hollow({ watchId: '2026-12-29 09:00:00|Workout' })).toBe(true);
+    expect(hollow({ watchId: '2026-12-29 09:00:00|Workout', kcal: 600 })).toBe(false);
+    expect(hollow({ watchId: '2026-12-29 09:00:00|Stretching' })).toBe(false);
+    expect(hollow({})).toBe(false);
   });
 
   it('skips records with no workout or start', () => {
