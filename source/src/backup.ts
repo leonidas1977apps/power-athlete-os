@@ -65,7 +65,9 @@ export function parseBackup(text: string): Backup {
   const seed = seedConfig();
   for (const key of Object.keys(seed) as ConfigKey[]) {
     if (!(key in b.config)) continue;
-    const problem = shapeError(seed[key], b.config[key], key);
+    // A private profile may carry just some of the protocol; the rest stays as it is on the device.
+    const value = b.kind === 'profile' && key === 'protocol' ? { ...seed.protocol, ...(b.config.protocol as object) } : b.config[key];
+    const problem = shapeError(seed[key], value, key);
     if (problem) throw new Error(`Settings in the backup are malformed: ${problem}`);
   }
   const profile = (b.config.state as { profile?: { weightKg?: unknown; heightCm?: unknown; age?: unknown; health?: unknown; allergens?: unknown } } | undefined)?.profile;
@@ -77,7 +79,8 @@ export async function restoreBackup(b: Backup) {
   if (b.kind === 'profile') {
     await db.transaction('rw', db.labs, db.config, async () => {
       await db.labs.bulkPut(b.labs);
-      await db.config.bulkPut(Object.entries(b.config).map(([key, value]) => ({ key, value })));
+      const protocol = b.config.protocol ? { ...((await db.config.get('protocol'))?.value as object), ...(b.config.protocol as object) } : undefined;
+      await db.config.bulkPut(Object.entries({ ...b.config, ...(protocol && { protocol }) }).map(([key, value]) => ({ key, value })));
     });
     return;
   }

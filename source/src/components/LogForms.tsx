@@ -1,3 +1,4 @@
+import { recoveryReminders } from '../engine/targets';
 import { useState } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
@@ -165,6 +166,8 @@ export function SessionForm({ date }: { date: string }) {
   const d = daily.find((x) => x.date === date);
   const save = useGuardedSave();
   const plan = dayPlan(date, { state, protocol, today });
+  // Recovery fields appear only for routines you have added, or where the day already has one logged.
+  const recovery = recoveryReminders(protocol.rehab.reminders, state.profile).join(' ');
   const [intensity, setIntensity] = useState<Intensity | 'none' | undefined>(d?.intensity);
   const [sessionType, setSessionType] = useState(d?.sessionType ?? plan.sessionKey);
   const [maxHr, setMaxHr] = useState(str(d?.maxHr));
@@ -207,7 +210,7 @@ export function SessionForm({ date }: { date: string }) {
         {extras && (
           <>
         <NumberInput label="Max HR (bpm)" value={maxHr} onChange={setMaxHr} />
-        <NumberInput label="Sauna (min)" value={sauna} onChange={setSauna} />
+        {(/sauna/i.test(recovery) || !!d?.saunaMin) && <NumberInput label="Sauna (min)" value={sauna} onChange={setSauna} />}
         <NumberInput label="Total calories (kcal)" value={calories} onChange={setCalories} />
         <NumberInput label="Protein (g)" value={protein} onChange={setProtein} />
           </>
@@ -217,7 +220,7 @@ export function SessionForm({ date }: { date: string }) {
         <>
       {!!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
       <div className="mt-2">
-        <Toggle label="Pulsio compression flush" checked={pulsio} onChange={setPulsio} />
+        {(/pulsio/i.test(recovery) || !!d?.pulsio) && <Toggle label="Pulsio compression flush" checked={pulsio} onChange={setPulsio} />}
         <Toggle label="High-sweat session" checked={highSweat ?? !!d?.highSweat} onChange={setHighSweat} />
       </div>
         </>

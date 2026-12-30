@@ -381,7 +381,8 @@ function Rehab() {
       <JointPicker value={sore} onToggle={(j) => void patchState(sorePatch(sore.includes(j) ? sore.filter((x) => x !== j) : [...sore, j]))} />
       <Text label="Lower-body conditioning swap" value={protocol.rehab.lowerActivity} onCommit={(v) => edit((p) => { p.rehab.lowerActivity = v; })} />
       <Text label="Upper-body conditioning swap" value={protocol.rehab.upperActivity} onCommit={(v) => edit((p) => { p.rehab.upperActivity = v; })} />
-      <p className="text-sm text-muted">Recovery reminders: {protocol.rehab.reminders.join(' · ')}</p>
+      <Text label="Your recovery routine (separate with ;)" value={protocol.rehab.reminders.join('; ')} onCommit={(v) => edit((p) => { p.rehab.reminders = v.split(';').map((x) => x.trim()).filter(Boolean); })} />
+      <p className="text-sm text-muted">Shown with sore joints and on amber days. Never shown under 18, in pregnancy or with a medical condition.</p>
     </Collapsible>
   );
 }

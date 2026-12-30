@@ -2,21 +2,21 @@
 
 /** Keys for the declared allergens match Open Food Facts tags. */
 export const ALLERGENS: [key: string, label: string, words: string[]][] = [
-  ['milk', 'Milk', ['milk', 'cheese', 'butter', 'cream', 'yoghurt', 'yogurt', 'whey', 'casein']],
-  ['eggs', 'Eggs', ['egg', 'mayonnaise', 'omelette']],
-  ['gluten', 'Gluten and wheat', ['gluten', 'wheat', 'barley', 'rye', 'bread', 'pasta', 'couscous']],
-  ['nuts', 'Tree nuts', ['almond', 'hazelnut', 'walnut', 'cashew', 'pecan', 'pistachio', 'macadamia', 'brazil nut']],
-  ['peanuts', 'Peanuts', ['peanut', 'groundnut']],
-  ['fish', 'Fish', ['fish', 'salmon', 'tuna', 'cod', 'haddock', 'mackerel', 'sardine', 'anchovy', 'anchovies', 'trout']],
-  ['crustaceans', 'Shellfish', ['prawn', 'shrimp', 'crab', 'lobster', 'crayfish', 'langoustine']],
-  ['molluscs', 'Molluscs', ['mussel', 'oyster', 'squid', 'calamari', 'scallop', 'clam', 'octopus']],
-  ['soybeans', 'Soya', ['soya', 'soy', 'tofu', 'edamame', 'tempeh']],
-  ['sesame-seeds', 'Sesame', ['sesame', 'tahini']],
+  ['milk', 'Milk', ['milk', 'cheese', 'butter', 'cream', 'yoghurt', 'yogurt', 'whey', 'casein', 'mozzarella', 'parmesan', 'cheddar', 'feta', 'halloumi', 'paneer', 'ricotta', 'mascarpone', 'brie', 'camembert', 'ghee', 'custard', 'latte', 'cappuccino', 'tzatziki', 'raita', 'lasagne', 'pizza', 'cheesecake', 'milkshake', 'buttermilk', 'nutella', 'praline', 'pesto', 'caesar']],
+  ['eggs', 'Eggs', ['egg', 'mayonnaise', 'mayo', 'omelette', 'meringue', 'aioli', 'frittata', 'quiche', 'hollandaise', 'carbonara', 'custard', 'pancake', 'waffle', 'brioche', 'caesar']],
+  ['gluten', 'Gluten and wheat', ['gluten', 'wheat', 'barley', 'rye', 'bread', 'pasta', 'couscous', 'soy sauce', 'cracker', 'pizza', 'sandwich', 'wrap', 'bagel', 'croissant', 'noodle', 'spaghetti', 'penne', 'macaroni', 'lasagne', 'naan', 'pitta', 'pita', 'chapati', 'roti', 'tortilla', 'toast', 'biscuit', 'cake', 'cookie', 'pastry', 'pastries', 'pie', 'muffin', 'crumpet', 'roll', 'bun', 'burger', 'semolina', 'bulgur', 'spelt', 'seitan', 'flour', 'ramen', 'udon', 'dumpling', 'crouton', 'crumble', 'pancake', 'waffle', 'brioche', 'beer', 'quiche', 'breaded', 'batter', 'caesar']],
+  ['nuts', 'Tree nuts', ['almond', 'hazelnut', 'walnut', 'cashew', 'pecan', 'pistachio', 'macadamia', 'brazil nut', 'nut', 'marzipan', 'praline', 'frangipane', 'nutella', 'pesto', 'baklava', 'nougat', 'gianduja', 'amaretti', 'macaroon', 'macaron']],
+  ['peanuts', 'Peanuts', ['peanut', 'groundnut', 'satay', 'pad thai']],
+  ['fish', 'Fish', ['fish', 'salmon', 'tuna', 'cod', 'haddock', 'mackerel', 'sardine', 'anchovy', 'anchovies', 'trout', 'caesar', 'worcestershire', 'sea bass', 'seabass', 'hake', 'pollock', 'halibut', 'kipper', 'sushi', 'nam pla', 'whitebait', 'swordfish', 'plaice', 'basa', 'tilapia', 'fishcake', 'fishfinger']],
+  ['crustaceans', 'Shellfish', ['prawn', 'shrimp', 'crab', 'lobster', 'crayfish', 'langoustine', 'scampi', 'paella']],
+  ['molluscs', 'Molluscs', ['mussel', 'oyster', 'squid', 'calamari', 'scallop', 'clam', 'octopus', 'whelk', 'cockle', 'paella']],
+  ['soybeans', 'Soya', ['soya', 'soy', 'tofu', 'edamame', 'tempeh', 'miso', 'teriyaki', 'natto', 'tamari']],
+  ['sesame-seeds', 'Sesame', ['sesame', 'tahini', 'hummus', 'houmous', 'halva', "za'atar"]],
   ['celery', 'Celery', ['celery', 'celeriac']],
   ['mustard', 'Mustard', ['mustard']],
   ['lupin', 'Lupin', ['lupin']],
   ['sulphur-dioxide-and-sulphites', 'Sulphites', ['sulphite', 'sulfite', 'sulphur dioxide']],
-  ['lactose', 'Lactose', ['lactose', 'milk', 'cream', 'whey']],
+  ['lactose', 'Lactose', ['lactose', 'milk', 'cream', 'whey', 'custard', 'latte', 'cappuccino', 'milkshake', 'buttermilk']],
   ['onion-garlic', 'Onion and garlic', ['onion', 'garlic', 'shallot', 'leek']],
   ['caffeine', 'Caffeine', ['caffeine', 'coffee', 'espresso', 'guarana', 'matcha']],
 ];
@@ -40,18 +40,27 @@ export function resolveKey(key: string): string {
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Plant "milks" and "butters" that hold no dairy. */
-const NOT_DAIRY = /(peanut|almond|cashew|cocoa|shea|apple) butter|(coconut|almond|oat|soya|soy|rice|cashew) (milk|cream|yoghurt|yogurt)/g;
+
+/** Phrases that contain a watch word without containing the thing itself. They are removed before matching. */
+const NOT_DAIRY = /(peanut|almond|cashew|cocoa|shea|apple) butter|(coconut|almond|oat|soya|soy|rice|cashew) (milk|cream|yoghurt|yogurt)|butter beans?|cream of tartar/g;
+const freeFrom = (words: string) => new RegExp(`\\b(${words})[- ]free( [a-z]+)?`, 'g');
+const NOT: Record<string, RegExp[]> = {
+  milk: [NOT_DAIRY, freeFrom('dairy|milk'), /\bvegan [a-z]+/g],
+  lactose: [NOT_DAIRY, freeFrom('dairy|milk|lactose'), /\bvegan [a-z]+/g],
+  eggs: [freeFrom('egg'), /\bvegan [a-z]+/g],
+  gluten: [freeFrom('gluten|wheat'), /\b(rice|glass) noodles?\b|\b(rice|almond|coconut|corn|gram|chickpea|potato) flour\b|\bcorn tortillas?\b|\brice (cakes?|crackers?)\b|\blettuce wraps?\b|\b(cottage|shepherd'?s|fish) pie\b/g],
+  nuts: [freeFrom('nut')],
+};
 
 /** What on someone's list a food declares, or mentions by name or ingredient. */
 export function allergenHits(avoid: string[], food: { name: string; ingredients?: string; allergens?: string[] }): { label: string; declared: boolean }[] {
-  const text = `${food.name} ${food.ingredients ?? ''}`.toLowerCase();
+  const text = `${food.name} ${food.ingredients ?? ''}`.toLowerCase().replaceAll('’', "'");
   return avoid.flatMap((key): { label: string; declared: boolean }[] => {
     const known = resolveKey(key);
     if (food.allergens?.includes(known)) return [{ label: allergenLabel(key), declared: true }];
     // Keep the person's own word too, alongside the built-in list it stands for.
     const words = [...(ALLERGENS.find((a) => a[0] === known)?.[2] ?? []), ...(key.startsWith(CUSTOM) ? [key.slice(CUSTOM.length)] : [])];
-    const haystack = known === 'milk' || known === 'lactose' ? text.replace(NOT_DAIRY, ' ') : text;
+    const haystack = (NOT[known] ?? []).reduce((t, pattern) => t.replace(pattern, ' '), text);
     const found = words.some((w) => new RegExp(`(^|[^a-z])${escape(w.toLowerCase())}(e?s)?($|[^a-z])`).test(haystack));
     return found ? [{ label: allergenLabel(key), declared: false }] : [];
   });

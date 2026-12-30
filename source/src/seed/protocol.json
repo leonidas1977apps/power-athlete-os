@@ -27,15 +27,15 @@
   },
   "protein": {
     "training": [
-      180,
-      200
+      0,
+      0
     ],
     "rest": [
-      120,
-      150
+      0,
+      0
     ],
     "pulses": 3,
-    "leucineG": "3 to 5"
+    "leucineG": ""
   },
   "windows": {
     "18:6": {
@@ -63,56 +63,11 @@
     "Clean low-GI carbs (quinoa, oats, rice, sweet potato)"
   ],
   "refeed": {
-    "priming": "T-30 min: 3 to 5 g Leucine + 1 tsp Ceylon Cinnamon + 500 ml Hydrogen Water (5000 ppb).",
-    "firstMeal": "High protein, unsaturated fat, from your safe foods: e.g. salmon or chicken, avocado, cruciferous greens and quinoa or sweet potato, plus fat-soluble supplements.",
+    "priming": "Have water and a small protein snack first.",
+    "firstMeal": "A high-protein meal from foods you know suit you, with vegetables and slow carbohydrate.",
     "avoid": []
   },
-  "dailyTargets": [
-    {
-      "label": "Carbohydrate",
-      "value": "About 35% of kcal max, lower on rest days. Glycaemic load 60 or less, added sugar 5% max."
-    },
-    {
-      "label": "Saturated fat",
-      "value": "Below 7% of kcal."
-    },
-    {
-      "label": "Salt (fed days)",
-      "value": "About 5.5 g salt (2.2 g sodium). No hidden processed sodium."
-    },
-    {
-      "label": "Omega-3",
-      "value": "3 g/day minimum."
-    },
-    {
-      "label": "Vegetables",
-      "value": "5 to 7 portions, plus 2 to 3 low-GI fruit or berries."
-    },
-    {
-      "label": "Cruciferous",
-      "value": "5 to 7 portions a week, plus daily garlic or onion."
-    },
-    {
-      "label": "Chargrilled / smoked meat",
-      "value": "1 to 2 portions a week max."
-    },
-    {
-      "label": "Antioxidants",
-      "value": "Vit A 1,500 mcg, Vit C over 105 mg, Vit E 150 mg, Selenium 100 mcg."
-    },
-    {
-      "label": "Bone",
-      "value": "Vit D3 800 to 1,000+ IU (+K2), Calcium 1,300 mg."
-    },
-    {
-      "label": "Caffeine",
-      "value": "300 to 400 mg max, none after 16:00."
-    },
-    {
-      "label": "Alcohol",
-      "value": "Minimise."
-    }
-  ],
+  "dailyTargets": [],
   "schedule": [
     {
       "day": 1,
@@ -407,9 +362,6 @@
   "rehab": {
     "lowerActivity": "Incline walk, sled push or resistance bike (no impact, no sprinting)",
     "upperActivity": "Incline walk or resistance bike (no racquet or overhead load)",
-    "reminders": [
-      "Sauna 15 to 20 min at 80\u00b0C+ with 1 L water",
-      "Pulsio compression flush"
-    ]
+    "reminders": []
   }
 }

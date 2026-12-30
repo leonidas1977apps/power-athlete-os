@@ -2,7 +2,8 @@ import type { AppState, DayMode, Daily, Exercise, Intensity, Nutrition, Protocol
 import { dietPhase, mesoInfo, type DietPhase, type Meso } from './calendar';
 import { addDays, diffDays, localDate } from './dates';
 import type { Level } from './readiness';
-import { guard } from './targets';
+import { guard, recoveryReminders } from './targets';
+import { STARTER_EFFORT, STARTER_NOTES, starterReason, starterSession } from './starter';
 import { adapt, soreOf } from './joints';
 import { activeInjuries, injuryJoints, injurySide, muscleRest } from './journal';
 
@@ -90,6 +91,9 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
   }
   if ((nutrition === 'fast' || nutrition === 'refeed') && intensity === 'H') intensity = 'L';
 
+  const starter = starterReason(state.profile);
+  const reminders = recoveryReminders(protocol.rehab.reminders, state.profile);
+  if (starter && intensity === 'H') intensity = 'M';
   let rir: string | null = null;
   if (level === 'red') {
     sessionKey = 'zone2';
@@ -100,10 +104,11 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
     if (sessionKey === 'padel') notes.push('Amber: keep padel to a relaxed hit, or swap for Zone 2.');
     if (intensity === 'H') intensity = 'M';
     rir = '2 to 3';
-    notes.push('Amber: cap lifting at RIR 2 to 3; add Sauna and Pulsio recovery.');
+    notes.push(`Amber: ${starter ? 'take it easier today' : 'cap lifting at RIR 2 to 3'}${reminders.length ? '; add your recovery routine' : ''}.`);
   }
 
   let session = protocol.sessions[sessionKey] ?? protocol.sessions.rest;
+  if (starter) session = starterSession(sessionKey, session);
   if (sessionKey === 'zone2' && level === 'red') session = { ...session, title: 'Active Recovery: Zone 2 walk + Sleep Rescue' };
 
   // Logged injuries protect the same way as a sore joint, and drop away once marked healed.
@@ -112,7 +117,7 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
   const upper = state.rehabUpper || injured.some((i) => injurySide(i) === 'upper');
   const lowerHit = lower && (session.kind === 'conditioning' || session.kind === 'aerobic');
   const upperHit = upper && session.kind === 'conditioning';
-  if (lowerHit || upperHit) {
+  if (!starter && (lowerHit || upperHit)) {
     session = { ...session, title: `${session.title} → swapped`, summary: lowerHit ? protocol.rehab.lowerActivity : protocol.rehab.upperActivity };
     if (intensity === 'H') intensity = 'M';
   }
@@ -121,13 +126,17 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
   const sore = [...new Set([...soreOf(state), ...injuryJoints(injured)])];
   const exercises = session.exercises.map((e, i): PlannedExercise => {
     const rest = muscleRest(e.name, injured);
-    return { ...e, plannedSets: rest ? 0 : sets[i], ...(rest ? { caution: rest } : adapt(e, sore)) };
+    const change = rest ? { caution: rest } : adapt(e, sore);
+    // Starter exercises are never swapped for heavier gym alternatives.
+    return { ...e, plannedSets: rest ? 0 : sets[i], ...(starter && change.swappedFor ? { caution: 'Go easy, and skip it if it hurts.' } : change) };
   });
-  if (session.kind === 'lift') {
+  if (starter) notes.unshift(STARTER_NOTES[starter]);
+  if (starter && session.kind === 'lift') notes.push(STARTER_EFFORT);
+  if (!starter && session.kind === 'lift') {
     notes.push(`Working effort: RIR ${rir ?? (meso.isDeload ? '3 or more' : '1 to 2')}.`);
     if (meso.isDeload) notes.push(`Deload: working sets cut by about ${protocol.mesocycle.deloadSetCutPct}%.`);
   }
-  if (lower || upper) notes.push(`Protect mode is on. Recovery: ${protocol.rehab.reminders.join('; ')}.`);
+  if (lower || upper) notes.push(`Protect mode is on.${reminders.length ? ` Recovery: ${reminders.join('; ')}.` : ''}`);
 
   const mode: DayMode = nutrition === 'fast' ? 'fast' : nutrition === 'refeed' ? 'refeed' : meso.isDeload ? 'deload' : nutrition === 'omad' ? 'omad' : 'fed';
   const trainingDay = session.kind !== 'rest' && level !== 'red';

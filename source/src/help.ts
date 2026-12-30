@@ -219,7 +219,7 @@ const entries = {
     title: 'Session and day',
     what: 'Fill this in after training, or at the end of the day.',
     why: 'Logged intensity is what lets the app spot back-to-back hard days.',
-    how: ['Intensity is how hard it felt, not how hard it was planned.', 'Pulsio is the leg compression system.'],
+    how: ['Intensity is how hard it felt, not how hard it was planned.'],
   }),
 
   // ---- Trends ----

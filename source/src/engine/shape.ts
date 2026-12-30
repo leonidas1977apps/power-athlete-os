@@ -1,6 +1,12 @@
 // Guards hand-edited or imported settings so a typo cannot brick the app.
 const OPEN_MAPS = new Set(['protocol.sessions']);
 
+// What a list item looks like when the public starter list is empty.
+const TEMPLATES: Record<string, unknown[]> = {
+  'supplements.blocks': [{ id: '', time: '', title: '', note: '', items: [{ id: '', name: '', dose: '', modes: [''] }] }],
+  'protocol.dailyTargets': [{ label: '', value: '' }],
+};
+
 const kind = (v: unknown) => (Array.isArray(v) ? 'list' : v === null ? 'null' : typeof v);
 
 /** Returns a description of the first mismatch with the seed's shape, or null. */
@@ -11,18 +17,19 @@ export function shapeError(seed: unknown, value: unknown, path: string): string 
   }
   if (kind(seed) !== kind(value)) return `${path} should be a ${kind(seed)}.`;
   if (Array.isArray(seed)) {
-    if (!seed.length) return null;
+    const sample: unknown[] = seed.length ? seed : (TEMPLATES[path] ?? []);
+    if (!sample.length) return null;
     const items = value as unknown[];
-    if (typeof seed[0] !== 'object') {
-      const bad = items.findIndex((x) => typeof x !== typeof seed[0]);
-      return bad < 0 ? null : `${path}[${bad}] should be a ${typeof seed[0]}.`;
+    if (typeof sample[0] !== 'object') {
+      const bad = items.findIndex((x) => typeof x !== typeof sample[0]);
+      return bad < 0 ? null : `${path}[${bad}] should be a ${typeof sample[0]}.`;
     }
-    const required = Object.keys(seed[0] as object).filter((k) => seed.every((s) => k in (s as object)));
+    const required = Object.keys(sample[0] as object).filter((k) => sample.every((s) => k in (s as object)));
     for (let i = 0; i < items.length; i++) {
       const item = items[i] as Record<string, unknown>;
       if (kind(item) !== 'object') return `${path}[${i}] should be an object.`;
       for (const k of required) {
-        const problem = k in item ? shapeError((seed[0] as Record<string, unknown>)[k], item[k], `${path}[${i}].${k}`) : `${path}[${i}].${k} is missing.`;
+        const problem = k in item ? shapeError((sample[0] as Record<string, unknown>)[k], item[k], `${path}[${i}].${k}`) : `${path}[${i}].${k} is missing.`;
         if (problem) return problem;
       }
     }

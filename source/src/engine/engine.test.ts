@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import protocolSeed from '../seed/protocol.json';
-import supplements from '../seed/supplements.json';
 import type { AppState, Daily, Protocol, Scan, Supplements } from '../types';
 import { addDays, mondayOf } from './dates';
 import { mergeDefaults } from './merge';
@@ -14,7 +13,11 @@ import { csvCell, toCsv } from './export';
 
 const athlete = { baselineWeightKg: 90, gravityWell: { lowKg: 82, highKg: 85 }, target: { weightKg: 80 } };
 const protocol = protocolSeed as unknown as Protocol;
-const matrix = supplements as unknown as Supplements;
+const item = (id: string, modes: string[], highSweat = false) => ({ id, name: id, dose: '', modes, highSweat });
+const matrix = { blocks: [
+  { id: 'pre', time: '', title: '', note: '', trainingOnly: true, items: [item('citrulline', ['fed'])] },
+  { id: 'day', time: '', title: '', note: '', items: [item('salt', ['fast'], true), item('mag', ['fed', 'fast']), item('creatine', ['fed'])] },
+] } as unknown as Supplements;
 const START = '2026-12-28';
 const state: AppState = { programmeStart: START, rehabLower: false, rehabUpper: false, dietBreaks: [], triggered: [], extraDeloadWeeks: [], activeFast: null, lastFast: null, lastBackup: null };
 const day = (n: number) => addDays(START, n);

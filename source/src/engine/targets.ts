@@ -48,6 +48,11 @@ export function guard(p: Profile): Guard {
   };
 }
 
+/** Saunas and recovery devices are never suggested under 18, in pregnancy or with a medical condition. */
+export const heatOk = (p?: Profile | null) => !p || (p.age >= 18 && !p.health.some((h) => ['pregnant', 'condition', 'diabetes'].includes(h)));
+/** Only what the person has added themselves. */
+export const recoveryReminders = (reminders: string[], p?: Profile | null) => (heatOk(p) ? reminders : []);
+
 export const bmi = (kg: number, cm: number) => kg / (cm / 100) ** 2;
 export const minHealthyKg = (cm: number) => Math.ceil(18.5 * (cm / 100) ** 2);
 

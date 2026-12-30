@@ -121,7 +121,7 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
       <p className="text-xl font-black">{NUTRITION[plan.nutrition]}</p>
       <p className="text-sm">
         {window && `Eating window ${window.start} to ${window.end}. `}
-        {!plan.protein ? 'No food today: water and electrolytes.' : goal ? `Protein about ${goal.t.protein}\u00a0g.` : hidden ? '' : `Protein ${plan.protein[0]} to ${plan.protein[1]}\u00a0g.`}
+        {!plan.protein ? 'No food today: water and electrolytes.' : goal ? `Protein about ${goal.t.protein}\u00a0g.` : hidden || !plan.protein[1] ? '' : `Protein ${plan.protein[0]} to ${plan.protein[1]}\u00a0g.`}
       </p>
       {plan.diet.inBreak && !hidden && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
       <p className="text-sm">Training: {plan.session.title}</p>
@@ -132,7 +132,7 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
 
 const LIGHTS = {
   green: { label: 'GREEN', text: 'Proceed as planned.', ring: 'bg-good' },
-  amber: { label: 'AMBER', text: 'Auto-regulate: RIR 2 to 3, no HIIT, Zone 2 plus Sauna / Pulsio.', ring: 'bg-warn' },
+  amber: { label: 'AMBER', text: 'Auto-regulate: RIR 2 to 3, no HIIT, Zone 2 instead.', ring: 'bg-warn' },
   red: { label: 'RED', text: 'CNS protection: Active Recovery / Zone 2 walk and Sleep Rescue.', ring: 'bg-critical' },
   pending: { label: 'CHECK IN', text: 'Optional: log last night\'s sleep to see whether to push or take it easy.', ring: 'bg-line' },
 };
@@ -249,11 +249,13 @@ function CaffeineClock() {
   const now = useNow(30_000);
   const cut = dnaCutoff(protocol.caffeineCutoff, genetics);
   const left = caffeineLeft(now, cut.time, state.profile?.bedtime);
-  const cap = state.profile?.health.includes('pregnant') ? '200 mg' : '300 to 400 mg';
+  const limit = state.profile && state.profile.age < 18
+    ? 'Under 18, keep caffeine low and skip energy drinks.'
+    : `Daily limit ${state.profile?.health.includes('pregnant') ? '200 mg' : '300 to 400 mg'}.`;
   return (
     <Card title="Caffeine cut-off" info="caffeine" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? '✓ Open' : '■ Closed'}</Badge>}>
       <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${cut.time}` : `No more caffeine today (after ${cut.time}).`}</p>
-      <p className="text-xs text-muted">Later caffeine can cost you sleep. Daily limit {cap}.</p>
+      <p className="text-xs text-muted">Later caffeine can cost you sleep. {limit}</p>
       {cut.from && <p className="mt-1 text-xs font-semibold text-volt">Earlier because of your DNA report ({cut.from}).</p>}
     </Card>
   );
@@ -300,11 +302,11 @@ function NutritionCard({ plan }: { plan: DayPlan }) {
   return (
     <Card title="Meal sequence" info="mealSequence">
       <ol className="list-decimal pl-5 text-sm">{protocol.mealSequence.map((s) => <li key={s}>{s}</li>)}</ol>
-      {plan.protein === protocol.protein.training && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG} g leucine.</p>}
-      <details className="mt-2 text-sm">
+      {plan.protein === protocol.protein.training && protocol.protein.leucineG && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG} g leucine.</p>}
+      {protocol.dailyTargets.length > 0 && <details className="mt-2 text-sm">
         <summary className="cursor-pointer font-semibold">Daily targets</summary>
         <dl className="mt-2 space-y-1">{protocol.dailyTargets.map((t) => <div key={t.label}><dt className="inline font-semibold">{t.label}: </dt><dd className="inline text-muted">{t.value}</dd></div>)}</dl>
-      </details>
+      </details>}
     </Card>
   );
 }
@@ -323,6 +325,7 @@ function Supplements({ plan }: { plan: DayPlan }) {
     if (!next.delete(id)) next.add(id);
     void saveDaily(today, { taken: [...next] });
   };
+  if (!supplements.blocks.length) return null;
   return (
     <Card title="Supplements and hydration" info="supplements" right={<Badge>{{ fed: 'Fed', omad: 'OMAD', fast: 'Fasting Shield', refeed: 'Re-Feed', deload: 'Deload' }[plan.mode]}</Badge>}>
       <Toggle label="High-sweat session today" hint="Turns on the electrolyte bolus." checked={!!log?.highSweat} onChange={(v) => saveDaily(today, { highSweat: v })} />

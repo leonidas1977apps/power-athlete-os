@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../data';
 import { patchState } from '../db';
+import { STARTER_SESSIONS, starterReason } from '../engine/starter';
 import { JOINTS, adapt, soreOf, sorePatch, type Joint } from '../engine/joints';
 import { Sheet } from './Info';
 import { JointPicker } from './Pickers';
@@ -12,7 +13,7 @@ export function SoreSheet({ joint, onClose }: { joint: Joint; onClose: () => voi
   const j = JOINTS.find((x) => x.key === joint)!;
   const sore = soreOf(state);
   const on = sore.includes(joint);
-  const changes = [...new Map(Object.values(protocol.sessions).flatMap((s) => s.exercises).map((e) => [e.name, { e, ...adapt(e, [joint]) }])).values()].filter((x) => x.swappedFor || x.caution);
+  const changes = [...new Map((starterReason(state.profile) ? STARTER_SESSIONS : Object.values(protocol.sessions)).flatMap((s) => s.exercises).map((e) => [e.name, { e, ...(starterReason(state.profile) ? { caution: adapt(e, [joint]).caution ?? (adapt(e, [joint]).swappedFor && 'Go easy, and skip it if it hurts.'), swappedFor: undefined } : adapt(e, [joint])) }])).values()].filter((x) => x.swappedFor || x.caution);
   const set = () => {
     void patchState(sorePatch(on ? sore.filter((x) => x !== joint) : [...sore, joint]));
     onClose();

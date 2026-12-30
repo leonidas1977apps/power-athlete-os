@@ -86,6 +86,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
             </div>
           </details>
           {allergenHits(avoid, r).map((h) => <Banner key={h.label} tone={h.declared ? 'critical' : 'warn'} title={`${h.declared ? 'Lists' : source === 'photo' ? 'May contain' : 'Mentions'} ${h.label.toLowerCase()}, which you asked us to watch`} />)}
+          {source === 'manual' && avoid.length > 0 && <p className="text-xs text-muted">Only the words in the name are checked against your allergies, so some dishes will be missed. Check the label or ask.</p>}
           {allergenHits(fromDna, r).map((h) => <Banner key={`dna-${h.label}`} tone="warn" title={`Mentions ${allergenLabel(h.label.toLowerCase()).toLowerCase()}, flagged from your DNA report`} />)}
           {r.kcalLow != null && r.kcalHigh != null && <p className="text-xs text-muted">First guess: somewhere from {Math.round(r.kcalLow)} to {Math.round(r.kcalHigh)} kcal.</p>}
           {source === 'barcode' && (r.ingredients
