@@ -3,6 +3,7 @@ import { useApp } from '../data';
 import { saveDaily } from '../db';
 import { Sheet } from './Info';
 import Scanner from './Scanner';
+import FoodCamera from './FoodCamera';
 import { Meter, useGoal } from './GoalMeter';
 import Icon, { type IconName } from './Icons';
 import { Banner, Button, Card, Modal, NumberInput, Field, num, str } from './ui';
@@ -118,7 +119,7 @@ export function FoodAdd({ date }: { date: string }) {
   const [message, setMessage] = useState('');
   const [added, setAdded] = useState('');
   const [review, setReview] = useState<{ source: FoodEntry['source']; drafts: Draft[] } | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
+  const [shooting, setShooting] = useState(false);
   const library = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const clear = () => { setMessage(''); setAdded(''); };
@@ -141,10 +142,10 @@ export function FoodAdd({ date }: { date: string }) {
     }
   };
 
-  const photo = (from: typeof picker) => {
+  const withKey = (then: () => void) => {
     clear();
     if (!getKey()) return setMessage('Photo estimates need your own API key. Add it under Plan, in "AI features".');
-    from.current!.click();
+    then();
   };
   const chosen = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void estimate(f); };
   const estimate = async (file: File) => {
@@ -168,11 +169,11 @@ export function FoodAdd({ date }: { date: string }) {
   return (
     <Card title="Food Entry" info="foodDiary">
       <div className="grid grid-cols-3 gap-2">
-        <Way icon="camera" label="Camera" onClick={() => photo(picker)} disabled={busy} />
+        <Way icon="camera" label="Camera" onClick={() => withKey(() => setShooting(true))} disabled={busy} />
         <Way icon="barcode" label="Barcode" onClick={() => { clear(); setBusy(false); setScanning(true); }} />
         <Way icon="pen" label="By hand" onClick={() => { clear(); setReview({ source: 'manual', drafts: [{ name: '' }] }); }} />
       </div>
-      <button type="button" className="mt-1 min-h-11 text-sm underline disabled:opacity-40" disabled={busy} onClick={() => photo(library)}>Use a photo you already have</button>
+      <button type="button" className="mt-1 min-h-11 text-sm underline disabled:opacity-40" disabled={busy} onClick={() => withKey(() => library.current!.click())}>Use a photo you already have</button>
       {recent.length > 0 && (
         <div className="mt-3">
           <p className="mb-1 text-xs font-semibold text-muted">Had it before? Tap to add again</p>
@@ -181,11 +182,10 @@ export function FoodAdd({ date }: { date: string }) {
           </div>
         </div>
       )}
-      {/* "capture" opens the camera itself on a phone; without it the phone offers its files. */}
-      <input ref={picker} type="file" accept="image/*" capture="environment" hidden onChange={chosen} />
       <input ref={library} type="file" accept="image/*" hidden onChange={chosen} />
       {!scanning && <p role="status" className="mt-2 text-sm font-semibold text-warn empty:hidden">{busy ? 'Estimating from your photo…' : message}</p>}
       {added && <p role="status" className="mt-2 text-sm font-semibold text-volt">✓ {added}</p>}
+      {shooting && <FoodCamera onClose={() => setShooting(false)} onLibrary={() => { setShooting(false); library.current!.click(); }} onPhoto={(f) => { setShooting(false); void estimate(f); }} />}
       {scanning && <Scanner busy={busy} message={message} onCode={lookUp} onClose={() => { request.current++; setScanning(false); setMessage(''); }} />}
       {review && <Review date={date} entries={entries} source={review.source} drafts={review.drafts} onClose={() => setReview(null)} onSave={(more) => { setReview(null); void save([...entries, ...more]); }} />}
     </Card>
