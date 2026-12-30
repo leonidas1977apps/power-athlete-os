@@ -14,6 +14,8 @@ import Tour from './components/Tour';
 import Intro from './screens/Intro';
 import { prefs } from './lib/prefs';
 import ToolsButton from './components/Tools';
+import { demoPattern, exitDemo } from './lib/demo';
+import PullToRefresh from './components/PullToRefresh';
 import UpdateBanner from './components/UpdateBanner';
 import Today from './screens/Today';
 import Log from './screens/Log';
@@ -77,6 +79,22 @@ class Recovery extends Component<{ children: ReactNode }, { error: Error | null 
   }
 }
 
+/** A last resort around the whole app, so a failure shows words and a button, not an empty screen. */
+class Failsafe extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="mx-auto max-w-sm space-y-3 p-6">
+        <h1 className="text-xl font-black">The app could not open</h1>
+        <p className="text-sm text-muted">Your records are still on this device.</p>
+        <Button variant="primary" onClick={() => location.reload()}>Try again</Button>
+      </div>
+    );
+  }
+}
+
 export default function App() {
   const [tab, setTab] = useState(tabFromHash);
   useEffect(() => {
@@ -88,7 +106,8 @@ export default function App() {
 
   return (
     <>
-      <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
+      <PullToRefresh />
+      <Failsafe><DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <LockGate><Gate tab={tab}>
         <TopBar />
         <main key={tab} className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]">
@@ -99,9 +118,20 @@ export default function App() {
           <Nav tab={tab} />
           <QuickLog />
         </Gate></LockGate>
-      </DataProvider>
+      </DataProvider></Failsafe>
       <UpdateBanner />
     </>
+  );
+}
+
+/** Always on screen in demo mode, so made-up records are never mistaken for your own. */
+function DemoStrip() {
+  if (!demoPattern()) return null;
+  return (
+    <p className="flex items-center justify-center gap-2 bg-warn/20 px-4 py-1 text-xs font-semibold">
+      Demo: fictitious records
+      <button type="button" className="min-h-9 underline" onClick={() => void exitDemo()}>Leave demo</button>
+    </p>
   );
 }
 
@@ -116,6 +146,7 @@ function TopBar() {
           <AccountButton />
         </span>
       </div>
+      <DemoStrip />
     </div>
   );
 }

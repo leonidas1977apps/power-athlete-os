@@ -29,9 +29,23 @@ export function setStaySignedIn(on: boolean) {
     localStorage.removeItem(IN);
   }
 }
-export const signedIn = () => staysSignedIn() && localStorage.getItem(IN) === '1';
-export const markSignedIn = (on: boolean) => (on && staysSignedIn() ? localStorage.setItem(IN, '1') : localStorage.removeItem(IN));
-export const removeLock = () => { localStorage.removeItem(KEY); setStaySignedIn(false); };
+
+// The sitting you are in. It survives a refresh, ends when the app is closed, and lapses after a while away.
+const SESSION = 'athlete-os:session';
+/** Away this long and the app locks again. */
+export const RELOCK_MS = 2 * 60_000;
+const inSitting = () => Date.now() - Number(sessionStorage.getItem(SESSION)) < RELOCK_MS;
+/** Notes that the app is still in use. A sitting that has already lapsed is not revived. */
+export const touchSession = () => { if (inSitting()) sessionStorage.setItem(SESSION, String(Date.now())); };
+
+export const signedIn = () => inSitting() || (staysSignedIn() && localStorage.getItem(IN) === '1');
+export function markSignedIn(on: boolean) {
+  if (on) sessionStorage.setItem(SESSION, String(Date.now()));
+  else sessionStorage.removeItem(SESSION);
+  if (on && staysSignedIn()) localStorage.setItem(IN, '1');
+  else localStorage.removeItem(IN);
+}
+export const removeLock = () => { localStorage.removeItem(KEY); setStaySignedIn(false); markSignedIn(false); };
 const save = (l: Lock) => localStorage.setItem(KEY, JSON.stringify(l));
 
 /** The password itself is never stored, only a slow salted hash of it. */
@@ -43,6 +57,7 @@ async function hashOf(password: string, salt: Uint8Array<ArrayBuffer>): Promise<
 export async function createLock(user: string, password: string) {
   const salt = random(16);
   save({ user: user.trim(), salt: toText(salt), hash: await hashOf(password, salt) });
+  markSignedIn(true);
 }
 
 export async function checkLogin(user: string, password: string): Promise<boolean> {

@@ -16,6 +16,12 @@ const MEALS: [name: string, share: number, protein: number][] = [['Porridge with
 const TREATS = ['Takeaway pizza', 'Pastry and a large coffee', 'Fish and chips', 'Crisps and chocolate'];
 const LIFTS = [['Goblet squat', 24], ['Dumbbell bench press', 18], ['Seated row', 45], ['Romanian deadlift', 40], ['Shoulder press', 12]] as const;
 
+const JOURNAL = {
+  onTrack: ['Felt strong today.', 'Slept well and got the session in early.', 'Good day. Prepped lunches for tomorrow.', 'Energy up this week.'],
+  offPlan: ['Long day, skipped the gym.', 'Tired and snacked late.', 'Knee was grumbling so kept it light.', 'Want to get back to it next week.'],
+};
+const one = (n: number) => Math.round(n * 10) / 10;
+
 export interface SampleInput { pattern: Pattern; today: string; profile?: Profile | null; waterGoal: number; supplementIds?: string[]; random?: () => number }
 
 /** Thirty days ending yesterday, so nothing is invented for today. */
@@ -33,6 +39,7 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
   const startKg = profile?.weightKg ?? 80;
   const daily: Daily[] = [];
   const scans: Scan[] = [];
+  let sessions = 0;
 
   for (let i = 0; i < 30; i++) {
     const date = addDays(today, i - 30);
@@ -56,7 +63,7 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
     const cardio = trained && random() < 0.3;
     const workout: WorkoutExercise[] = !trained ? [] : cardio
       ? [{ id: `sample-${date}-c`, name: pick(['Exercise bike', 'Rowing machine', 'Brisk walk']), kind: 'cardio', minutes: Math.round(around(32, 0.3)), distanceKm: Math.round(around(5, 0.35) * 10) / 10 }]
-      : [...LIFTS].sort(() => random() - 0.5).slice(0, pattern === 'onTrack' ? 4 : 2).map(([name, kg], n) => ({ id: `sample-${date}-${n}`, name, kind: 'strength' as const, rest: 90, minutes: 10, sets: Array.from({ length: 3 }, () => ({ reps: Math.round(around(9, 0.2)), kg: Math.round((kg * (1 + (pattern === 'onTrack' ? i / 300 : 0))) / 2.5) * 2.5 })) }));
+      : [...LIFTS].sort(() => random() - 0.5).slice(0, pattern === 'onTrack' ? 4 : 2).map(([name, kg], n) => ({ id: `sample-${date}-${n}`, name, kind: 'strength' as const, rest: 90, minutes: 10, sets: Array.from({ length: 3 }, () => ({ reps: Math.round(around(9, 0.2)), kg: Math.round((kg * (1 + (pattern === 'onTrack' ? i / 300 : 0))) / 2.5) * 2.5, done: true })) }));
 
     const sleepMin = Math.round(around(h.sleep, 0.08) - (slip ? 55 : 0));
     daily.push({
@@ -69,9 +76,37 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
       adherence: slip ? 'No' : pattern === 'onTrack' ? 'Yes' : pick(['Kinda', 'No'] as const),
       ...(supplementIds.length && random() < h.supplements && { taken: supplementIds }),
       ...(!trained && random() < h.supplements && { rested: true }),
-      ...(trained && { workout, intensity: cardio ? 'L' : pick(['M', 'H'] as const) }),
+      ...(trained && { workout, intensity: cardio ? 'L' : pick(['M', 'H'] as const), maxHr: Math.round(around(cardio ? 138 : 158, 0.06)) }),
+      // The first session and every third one after it ends in the sauna.
+      ...(trained && sessions++ % 3 === 0 && { saunaMin: 15, pulsio: true, highSweat: true }),
+      remSleepMin: Math.round(sleepMin * around(pattern === 'onTrack' ? 0.22 : 0.17, 0.1)),
+      deepSleepMin: Math.round(sleepMin * around(pattern === 'onTrack' ? 0.18 : 0.12, 0.12)),
+      restfulSleepMin: Math.round(sleepMin * around(pattern === 'onTrack' ? 0.86 : 0.74, 0.05)),
+      charge: Math.max(5, Math.min(100, Math.round(around(pattern === 'onTrack' ? 76 : 46, 0.15) - (slip ? 14 : 0)))),
+      lumen: Math.max(1, Math.min(5, Math.round(around(pattern === 'onTrack' ? 2.2 : 3.8, 0.3)))),
+      calories: Math.round(dayKcal),
+      proteinG: foods.reduce((n, f) => n + (f.protein ?? 0), 0),
+      ...(random() < (pattern === 'onTrack' ? 0.3 : 0.45) && { journal: pick(JOURNAL[pattern]) }),
+      ...(random() < (pattern === 'onTrack' ? 0.08 : 0.35) && { symptoms: [pick(pattern === 'onTrack' ? ['fatigue'] : ['fatigue', 'niggle', 'cramp', 'jaw'])] }),
+      ...(slip && { notes: pick(['Busy day, ate out.', 'Late night.', 'Missed the session.']) }),
     });
-    if (i % 3 === 0 || i === 29) scans.push({ date, device: 'Hume', sample: true, weightKg: Math.round((startKg - (drift * (29 - i)) / 7 + (random() - 0.5) * 0.5) * 10) / 10, postVoid: true, preFluid: true });
+    const weighDay = i % 2 === 0 || i === 29;
+    const tested = i % 9 === 1;
+    if (weighDay || tested) {
+      const weightKg = one(startKg - (drift * (29 - i)) / 7 + (random() - 0.5) * 0.5);
+      // Body make-up follows the weight: a good month loses a little fat and holds muscle.
+      const done = i / 29;
+      const bodyFatPct = one((profile?.sex === 'female' ? 30 : 23) - (pattern === 'onTrack' ? 2 * done : -0.9 * done) + (random() - 0.5) * 0.6);
+      const fatMassKg = one((weightKg * bodyFatPct) / 100);
+      const leanMassKg = one(weightKg - fatMassKg);
+      const bodyWaterPct = one(around(pattern === 'onTrack' ? 55 : 50, 0.03));
+      const water = (weightKg * bodyWaterPct) / 100;
+      const body = { bodyFatPct, fatMassKg, leanMassKg, muscleKg: one(leanMassKg * 0.56), bodyWaterPct, ecwL: one(water * 0.4), icwL: one(water * 0.6), visceralFat: one((pattern === 'onTrack' ? 9 - done : 11 + done) + (random() - 0.5) * 0.4) };
+      const scan = { date, sample: true, weightKg, ...body, postVoid: true, preFluid: true };
+      if (weighDay) scans.push({ ...scan, device: 'Hume' });
+      // A clinic-style scan now and then, reading a touch differently.
+      if (tested) scans.push({ ...scan, device: 'BioAge', weightKg: one(weightKg + 0.4), bodyFatPct: one(bodyFatPct + 1.2), leanMassKg: one(leanMassKg - 0.5) });
+    }
   }
   return { daily, scans };
 }

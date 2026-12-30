@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useApp } from '../data';
 import { fmtDate } from '../engine/dates';
-import { PATTERNS, sampleMonth, type Pattern } from '../engine/sample';
-import { DEFAULT_GOAL } from '../engine/water';
-import { addSample, removeSample } from '../lib/sampleData';
+import { PATTERNS, type Pattern } from '../engine/sample';
+import { demoPattern, exitDemo, startDemo } from '../lib/demo';
+import { removeSample } from '../lib/sampleData';
 import { eraseAll } from '../lib/eraseAll';
 import { prefs } from '../lib/prefs';
 import { Sheet } from './Info';
@@ -25,7 +25,7 @@ export function TestTools({ onUsed }: { onUsed?: () => void }) {
         <Button onClick={() => { prefs.setTourDue(true); onUsed?.(); location.hash = '#today'; location.reload(); }}>Replay coach marks</Button>
         <Button className="col-span-2" onClick={() => go('#setup')}>Run setup again</Button>
       </div>
-      <SampleData />
+      <DemoMode />
       <Button variant="danger" className="w-full" onClick={() => setConfirm(true)}>Erase all data and start again</Button>
       {confirm && (
         <Modal title="Start again from the beginning?" actions={<><Button variant="primary" onClick={() => setConfirm(false)}>Keep my data</Button><Button variant="danger" onClick={() => void eraseAll()}>Erase everything</Button></>}>
@@ -37,26 +37,32 @@ export function TestTools({ onUsed }: { onUsed?: () => void }) {
   );
 }
 
-function SampleData() {
-  const { today, state, daily, supplements } = useApp();
+function DemoMode() {
+  const { today, daily } = useApp();
   const [message, setMessage] = useState('');
-  const present = daily.filter((d) => d.sample).length;
-  const add = async (pattern: Pattern) => {
-    const supplementIds = state.extras === false ? [] : supplements.blocks.flatMap((b) => b.items.filter((i) => i.enabled !== false && i.modes.includes('fed')).map((i) => i.id));
+  const [busy, setBusy] = useState(false);
+  const showing = demoPattern();
+  // Left behind by the earlier "sample month", which wrote into your own records.
+  const old = showing ? 0 : daily.filter((d) => d.sample).length;
+  const start = async (pattern: Pattern) => {
+    setBusy(true);
     try {
-      const n = await addSample(sampleMonth({ pattern, today, profile: state.profile, waterGoal: prefs.waterGoal() || DEFAULT_GOAL, supplementIds }));
-      setMessage(`✓ Added ${n} days. See Trends, then Reports.`);
+      await startDemo(pattern, today);
     } catch (e) {
-      setMessage(`▲ Not added: ${(e as Error).message}`);
+      setMessage(`▲ Demo did not start: ${(e as Error).message}`);
+      setBusy(false);
     }
   };
   return (
     <div className="space-y-2 border-t border-line pt-3">
-      <p className="text-sm font-bold">Sample month, for trying out reports</p>
-      <div className="grid grid-cols-2 gap-2">{PATTERNS.map((p) => <Button key={p.value} onClick={() => void add(p.value)}>{p.label}</Button>)}</div>
-      {present > 0 && <Button className="w-full" onClick={() => void removeSample().then(() => setMessage('✓ Sample data removed.'))}>Remove sample data ({present} days)</Button>}
+      <p className="text-sm font-bold">Demo mode: a month of made-up records</p>
+      <div className="grid grid-cols-2 gap-2">
+        {PATTERNS.map((p) => <Button key={p.value} variant={showing === p.value ? 'primary' : 'ghost'} disabled={busy} onClick={() => void start(p.value)}>{p.value === 'onTrack' ? 'On track' : 'Off track'}</Button>)}
+      </div>
+      {showing && <Button className="w-full" onClick={() => void exitDemo()}>Leave demo mode</Button>}
+      {old > 0 && <Button className="w-full" onClick={() => void removeSample().then(() => setMessage('✓ Old sample data removed.'))}>Remove old sample data ({old} days)</Button>}
       <p role="status" className="text-sm">{message}</p>
-      <p className="text-xs text-muted">Fills the last 30 days up to yesterday. Days you have recorded yourself are left alone. Removing it also removes anything you add to a sample day.</p>
+      <p className="text-xs text-muted">Every screen is filled in for a fictitious person. Your own records are kept separately and come back when you leave. Anything you change in the demo is thrown away.</p>
     </div>
   );
 }
@@ -65,10 +71,11 @@ function SampleData() {
 export default function ToolsButton() {
   const [open, setOpen] = useState(false);
   const simulating = prefs.dayOffset();
+  const demo = !!demoPattern();
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-label="Dev tools" onClick={() => setOpen(true)} className={`min-h-11 rounded-full border px-3 text-xs font-bold ${simulating ? 'border-warn text-warn' : 'border-line text-muted'}`}>
-        {simulating ? `Day +${simulating}` : 'Dev'}
+      <button type="button" aria-haspopup="dialog" aria-label="Dev tools" onClick={() => setOpen(true)} className={`min-h-11 rounded-full border px-3 text-xs font-bold ${demo || simulating ? 'border-warn text-warn' : 'border-line text-muted'}`}>
+        {demo ? 'Demo' : simulating ? `Day +${simulating}` : 'Dev'}
       </button>
       {open && <Sheet title="Dev tools" onClose={() => setOpen(false)}><TestTools onUsed={() => setOpen(false)} /></Sheet>}
     </>

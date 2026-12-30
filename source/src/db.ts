@@ -5,6 +5,7 @@ import foods from './seed/foods.json';
 import labs from './seed/labs.json';
 import supplements from './seed/supplements.json';
 import protocol from './seed/protocol.json';
+import { demoPattern } from './lib/demoFlag';
 import { localDate, mondayOf } from './engine/dates';
 import { isEqual, mergeDefaults } from './engine/merge';
 import type { AppState, Athlete, Daily, FoodDb, Genetics, LabPanel, Photo, Protocol, Scan, Supplements } from './types';
@@ -33,20 +34,23 @@ export const seedConfig = (): Config => structuredClone({
   state: defaultState(),
 });
 
-class AthleteDb extends Dexie {
+export const REAL_DB = 'power-athlete-os';
+export const DEMO_DB = `${REAL_DB}-demo`;
+
+export class AthleteDb extends Dexie {
   daily!: Table<Daily, string>;
   scans!: Table<Scan, [string, string]>;
   labs!: Table<LabPanel, string>;
   config!: Table<{ key: string; value: unknown }, string>;
   photos!: Table<Photo, string>;
-  constructor() {
-    super('power-athlete-os');
+  constructor(name: string) {
+    super(name);
     this.version(1).stores({ daily: 'date', scans: '[date+device], date', labs: 'id, date', config: 'key' });
     this.version(2).stores({ photos: 'id, date' });
   }
 }
 
-export const db = new AthleteDb();
+export const db = new AthleteDb(demoPattern() ? DEMO_DB : REAL_DB);
 
 /** Fills only what is missing, so edits made in the app survive every update. */
 export async function ensureSeeded() {

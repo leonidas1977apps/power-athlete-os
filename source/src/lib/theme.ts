@@ -2,6 +2,7 @@ export type ThemeChoice = 'auto' | 'light' | 'dark';
 
 const KEY = 'athlete-os:theme';
 const BIG = 'athlete-os:big-text';
+const SIZE = 'athlete-os:text-size';
 const light = () => matchMedia('(prefers-color-scheme: light)');
 
 export function getTheme(): ThemeChoice {
@@ -13,17 +14,24 @@ export function getTheme(): ThemeChoice {
   }
 }
 
-export function getBigText() {
+export type TextSize = 'small' | 'medium' | 'large';
+export const TEXT_SIZES: { value: TextSize; label: string }[] = [{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }];
+const SCALE: Record<TextSize, string> = { small: '', medium: '112.5%', large: '125%' };
+
+export function getTextSize(): TextSize {
   try {
-    return localStorage.getItem(BIG) === '1';
+    const v = localStorage.getItem(SIZE);
+    if (v === 'small' || v === 'medium' || v === 'large') return v;
+    // The old on/off "Larger text" switch.
+    return localStorage.getItem(BIG) === '1' ? 'medium' : 'small';
   } catch {
-    return false;
+    return 'small';
   }
 }
 
-export function setBigText(on: boolean) {
+export function setTextSize(size: TextSize) {
   try {
-    localStorage.setItem(BIG, on ? '1' : '');
+    localStorage.setItem(SIZE, size);
   } catch {
     /* private browsing */
   }
@@ -31,7 +39,7 @@ export function setBigText(on: boolean) {
 }
 
 function apply() {
-  document.documentElement.style.fontSize = getBigText() ? '118%' : '';
+  document.documentElement.style.fontSize = SCALE[getTextSize()];
   const choice = getTheme();
   const theme = choice === 'auto' ? (light().matches ? 'light' : 'dark') : choice;
   document.documentElement.dataset.theme = theme;

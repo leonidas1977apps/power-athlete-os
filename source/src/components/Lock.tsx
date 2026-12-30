@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { NewPassword, PasswordInput } from './Password';
 import { strongEnough } from '../engine/password';
-import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, loadLock, markSignedIn, signedIn, unlockWithBiometrics } from '../lib/lock';
+import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, loadLock, markSignedIn, signedIn, touchSession, unlockWithBiometrics } from '../lib/lock';
 import { forceUpdate } from '../lib/update';
 import { eraseAll } from '../lib/eraseAll';
 import Brand from './Brand';
 import { Button, Field, Modal } from './ui';
-
-/** Away this long and the app locks again. */
-const RELOCK_MS = 2 * 60_000;
 
 export function logOut() {
   markSignedIn(false);
@@ -16,7 +13,7 @@ export function logOut() {
 }
 
 // Temporary, while the app is in alpha. Remove this and the `note` it is passed to when that ends.
-const ALPHA_NOTE = 'This app is in alpha release and is constantly being updated and improved. Pull the screen down to refresh and get the latest update. All data stays stored on your device, so nothing will be lost.';
+const ALPHA_NOTE = 'This app is in alpha development and is constantly being updated and improved. Pull the screen down to refresh and get the latest update. All data stays stored on your device, so nothing will be lost.';
 
 const Screen = ({ title, text, note, children }: { title: string; text: string; note?: string; children: ReactNode }) => (
   <div className="flex min-h-dvh flex-col">
@@ -133,13 +130,14 @@ export function LockGate({ children }: { children: ReactNode }) {
     return () => removeEventListener('athlete-os:logout', out);
   }, []);
   useEffect(() => {
-    let left = 0;
+    if (!open) return;
     const watch = () => {
-      if (document.hidden) left = Date.now();
-      else if (left && hasLock() && !signedIn() && Date.now() - left > RELOCK_MS) setOpen(false);
+      if (document.hidden) touchSession();
+      else if (hasLock() && !signedIn()) { markSignedIn(false); setOpen(false); }
     };
+    const beat = setInterval(() => { if (!document.hidden) touchSession(); }, 15_000);
     document.addEventListener('visibilitychange', watch);
-    return () => document.removeEventListener('visibilitychange', watch);
-  }, []);
+    return () => { clearInterval(beat); document.removeEventListener('visibilitychange', watch); };
+  }, [open]);
   return open ? <>{children}</> : <LockScreen onOpen={() => { markSignedIn(true); setOpen(true); }} />;
 }

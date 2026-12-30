@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../data';
-import { Card, Segmented } from '../components/ui';
+import { Button, Card, Segmented } from '../components/ui';
+import Explorer, { ExpandButton } from '../components/Explorer';
+import type { Group } from '../engine/explore';
 import { ReportView } from '../components/Report';
 import Milestones from '../components/Milestones';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
@@ -20,8 +22,10 @@ export default function Trends() {
   const hasBody = scans.some((s) => s.bodyFatPct != null || s.leanMassKg != null || s.bodyWaterPct != null);
   const hasRecovery = daily.some((d) => d.hrv != null || d.sleepMin != null || (d.intensity && d.intensity !== 'none'));
   const hasBoth = scans.some((s) => s.device === 'BioAge');
-  const [range, setRange] = useState<number>(90);
+  const [range, setRange] = useState<number>(28);
   const [view, setView] = useState<'charts' | 'reports'>('charts');
+  const [expanded, setExpanded] = useState<Group['key'] | null>(null);
+  const expand = (key: Group['key'], what: string) => <ExpandButton label={`Open ${what} full screen`} onClick={() => setExpanded(key)} />;
 
   const firstData = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
   const from = range ? addDays(today, -(range - 1)) : firstData;
@@ -68,60 +72,62 @@ export default function Trends() {
       <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
       {view === 'reports' ? <ReportView /> : <>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
+      <Button className="w-full" onClick={() => setExpanded('recovery')}>Compare trends full screen</Button>
+      {expanded && <Explorer start={expanded} onClose={() => setExpanded(null)} />}
 
-      <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart">
+      <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart" right={expand('body', 'weight')}>
         <p className="mb-2 text-sm">
           {current == null
             ? 'Log your weight under Log to start the line.'
             : <>7-day average <strong className="text-lg">{current.toFixed(1)} kg</strong>{goal > 0 && <> · {phase !== goal && `next step ${phase} kg · `}goal {goal} kg</>}</>}
         </p>
         <Legend items={[[BLUE, '7-day average'], [INK, 'Daily'], ...(hasBoth ? [[ORANGE, 'BioAge'] as [string, string]] : []), ...(band ? [[WARN, `Gravity Well ${athlete.gravityWell.lowKg} to ${athlete.gravityWell.highKg} kg`] as [string, string]] : [])]} />
-        <Chart rows={rows} height={260} domain={yWeight} unit=" kg">
+        <Chart rows={rows} height={280} domain={yWeight} unit=" kg">
           {band && <ReferenceArea y1={athlete.gravityWell.lowKg} y2={athlete.gravityWell.highKg} fill={WARN} fillOpacity={0.16} />}
           {goal > 0 && phase !== goal && <ReferenceLine y={phase} stroke={INK} strokeDasharray="6 4" label={refLabel(`Next ${phase}`)} />}
           {goal > 0 && <ReferenceLine y={goal} stroke="var(--color-volt)" label={refLabel(`Goal ${goal}`)} />}
-          <Line dataKey="weight" name="Hume daily" stroke="none" dot={{ r: 3, fill: INK, stroke: 'none' }} isAnimationActive={false} />
+          <Line dataKey="weight" name="Hume daily" stroke="none" dot={{ r: rows.length > 40 ? 1.5 : 3, fill: INK, stroke: 'none' }} isAnimationActive={false} />
           <Line dataKey="ma" name="7-day average" stroke={BLUE} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
           <Line dataKey="bio" name="BioAge" stroke="none" dot={{ r: 5, fill: ORANGE, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
         </Chart>
         <DataTable rows={rows} columns={[{ key: 'weight', label: 'Hume kg' }, { key: 'ma', label: '7-day' }, { key: 'bio', label: 'BioAge kg' }]} />
       </Card>
 
-      {hasBody && <Card title="Body composition and hydration" info="compositionChart">
+      {hasBody && <Card title="Body composition and hydration" info="compositionChart" right={expand('body', 'body composition')}>
         <Panel title={athlete.target.bodyFatPct ? `Body fat % (goal ${athlete.target.bodyFatPct}%)` : 'Body fat %'}>
           <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.bodyFatPct || min) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.bodyFatPct ? athlete.target.bodyFatPct + 5 : max) + 1)]} unit="%">
             {athlete.target.bodyFatPct > 0 && <ReferenceLine y={athlete.target.bodyFatPct} stroke="var(--color-volt)" />}
-            <Line dataKey="bf" name="Body fat" stroke={BLUE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+            <Line dataKey="bf" name="Body fat" stroke={BLUE} strokeWidth={2} dot={rows.length > 40 ? false : { r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <Panel title={athlete.target.leanMassFloorKg ? `Lean mass kg (protect ${athlete.target.leanMassFloorKg}+)` : 'Lean mass kg'}>
           <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.target.leanMassFloorKg || min) - 1), (max: number) => Math.ceil(Math.max(max, athlete.target.leanMassFloorKg ? athlete.target.leanMassFloorKg + 4 : max) + 1)]} unit=" kg">
             {athlete.target.leanMassFloorKg > 0 && <ReferenceLine y={athlete.target.leanMassFloorKg} stroke={MUTED} strokeDasharray="6 4" />}
-            <Line dataKey="lean" name="Lean mass" stroke={AQUA} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+            <Line dataKey="lean" name="Lean mass" stroke={AQUA} strokeWidth={2} dot={rows.length > 40 ? false : { r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <Panel title={athlete.hydration.alertBelowPct ? `Body water % (alert below ${athlete.hydration.alertBelowPct}, optimal ${athlete.hydration.optimalLowPct} to ${athlete.hydration.optimalHighPct})` : 'Body water %'}>
           <Chart rows={rows} syncId="body" domain={[(min: number) => Math.floor(Math.min(min, athlete.hydration.alertBelowPct || min) - 1), (max: number) => Math.ceil(Math.max(max, athlete.hydration.optimalHighPct || max) + 1)]} unit="%">
             {athlete.hydration.optimalHighPct > 0 && <ReferenceArea y1={athlete.hydration.optimalLowPct} y2={athlete.hydration.optimalHighPct} fill="var(--color-good)" fillOpacity={0.16} />}
             {athlete.hydration.alertBelowPct > 0 && <ReferenceLine y={athlete.hydration.alertBelowPct} stroke={WARN} strokeDasharray="4 3" />}
-            <Line dataKey="water" name="Body water" stroke={ORANGE} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+            <Line dataKey="water" name="Body water" stroke={ORANGE} strokeWidth={2} dot={rows.length > 40 ? false : { r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <DataTable rows={rows} columns={[{ key: 'bf', label: 'BF %' }, { key: 'lean', label: 'Lean kg' }, { key: 'water', label: 'Water %' }]} />
       </Card>}
 
-      {hasRecovery && <Card title="Sleep, recovery and training" info="recoveryChart">
+      {hasRecovery && <Card title="Sleep, recovery and training" info="recoveryChart" right={expand('recovery', 'recovery')}>
         <Panel title={`HRV ms (green ${protocol.readiness.greenHrvMs}+, red under ${protocol.readiness.redHrvBelowMs})`}>
           <Chart rows={rows} syncId="recovery" domain={[(min: number) => Math.floor(Math.min(min, protocol.readiness.redHrvBelowMs) - 4), (max: number) => Math.ceil(Math.max(max, protocol.readiness.greenHrvMs) + 4)]} unit=" ms">
             <ReferenceLine y={protocol.readiness.greenHrvMs} stroke="var(--color-good)" strokeDasharray="4 3" />
             <ReferenceLine y={protocol.readiness.redHrvBelowMs} stroke="var(--color-critical)" strokeDasharray="4 3" />
-            <Line dataKey="hrv" name="HRV" stroke={AQUA} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+            <Line dataKey="hrv" name="HRV" stroke={AQUA} strokeWidth={2} dot={rows.length > 40 ? false : { r: 3 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <Panel title="Sleep hours">
           <Chart rows={rows} syncId="recovery" domain={[0, (max: number) => Math.ceil(Math.max(max, 9))]} format={(n) => fmtSleep(Math.round(n * 60))} tick={(n) => `${n}h`}>
             <ReferenceLine y={protocol.readiness.greenSleepMin / 60} stroke="var(--color-good)" strokeDasharray="4 3" />
-            <Area dataKey="sleep" name="Sleep" stroke={BLUE} fill={BLUE} fillOpacity={0.15} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+            <Area dataKey="sleep" name="Sleep" stroke={BLUE} fill={BLUE} fillOpacity={0.15} strokeWidth={2} dot={rows.length > 40 ? false : { r: 2 }} connectNulls isAnimationActive={false} />
           </Chart>
         </Panel>
         <Panel title="Training intensity (L / M / H)">
@@ -211,7 +217,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Chart({ rows, children, height = 150, domain, unit = '', format, tick = format, ticks, syncId }: {
+function Chart({ rows, children, height = 180, domain, unit = '', format, tick = format, ticks, syncId }: {
   rows: Row[]; children: ReactNode; height?: number; domain: [any, any]; unit?: string; format?: (n: number) => string; tick?: (n: number) => string; ticks?: number[]; syncId?: string;
 }) {
   const show = format ?? ((n: number) => `${Math.round(n * 10) / 10}${unit}`);

@@ -1,3 +1,5 @@
+import { demoPattern } from './demoFlag';
+
 // Small choices kept in this browser only. All share one prefix, so "erase everything" can find them.
 const PREFIX = 'athlete-os:';
 const read = (k: string) => localStorage.getItem(PREFIX + k);
@@ -31,8 +33,8 @@ export const prefs = {
   setReportSeen: (week: string) => write('report-seen', week),
   autoReport: () => read('auto-report') === '1',
   setAutoReport: (on: boolean) => write('auto-report', on ? '1' : null),
-  report: (key: string) => read(`report:${key}`),
-  setReport: (key: string, json: string) => write(`report:${key}`, json),
+  report: (key: string) => read(`report:${demoPattern() ? 'demo:' : ''}${key}`),
+  setReport: (key: string, json: string) => write(`report:${demoPattern() ? 'demo:' : ''}${key}`, json),
   clearReports: () => Object.keys(localStorage).filter((k) => k.startsWith(`${PREFIX}report:`)).forEach((k) => localStorage.removeItem(k)),
   /** Removes only this app's entries: other apps on the same web address are left alone. */
   clear: () => Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k)),

@@ -13,7 +13,7 @@ import PhotoSettings from '../components/PhotoSettings';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
-import { getBigText, getTheme, setBigText, setTheme } from '../lib/theme';
+import { getTextSize, getTheme, setTextSize, setTheme, TEXT_SIZES } from '../lib/theme';
 import { guard } from '../engine/targets';
 import { shapeError } from '../engine/shape';
 import { addDays, diffDays, fmtDate, mondayOf } from '../engine/dates';
@@ -78,13 +78,14 @@ function OwnTarget() {
 
 function Appearance() {
   const [theme, choose] = useState(getTheme);
-  const [big, setBig] = useState(getBigText);
+  const [size, setSize] = useState(getTextSize);
   const { state } = useApp();
   return (
     <Card title="Appearance">
       <Segmented label="Appearance" options={[{ value: 'auto', label: 'Match device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
       <div className="mt-2">
-        <Toggle label="Larger text" checked={big} onChange={(x) => { setBigText(x); setBig(x); }} />
+        <p className="mb-1 text-sm font-semibold">Text and button size</p>
+        <Segmented label="Text and button size" options={TEXT_SIZES} value={size} onChange={(x) => { setTextSize(x); setSize(x); }} />
         <Toggle label="Athlete tracking" hint="Scan devices, body composition, Lumen, supplements and meal order." checked={state.extras !== false} onChange={(extras) => void patchState({ extras })} />
       </div>
     </Card>

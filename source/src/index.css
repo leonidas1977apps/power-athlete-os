@@ -46,12 +46,13 @@
   --color-fat: #7a4fa3;
 }
 :root[data-theme='light'] .card { box-shadow: 0 1px 2px rgb(40 32 20 / 0.06), 0 8px 24px rgb(40 32 20 / 0.05); }
-html { background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+/* The page is a fixed size: no pinch zoom (Text size lives under Plan), and the browser's own pull to reload is off. */
+html { background: var(--color-bg); -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; touch-action: pan-x pan-y; }
 body { margin: 0; color: var(--color-ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 
 /* 16px inputs stop iOS zooming on focus. */
 input, select, textarea {
-  font-size: 16px;
+  font-size: max(16px, 1rem);
   color: var(--color-ink);
   background: var(--color-bg);
   border: 1px solid var(--color-line);
@@ -99,3 +100,7 @@ select {
   .art-pop { animation: art-pop 0.4s ease-out both; }
   .art-rise { animation: art-rise 1.6s ease-out both; }
 }
+
+/* A phone tipping onto its side, to suggest turning it. */
+@keyframes turn-hint { 0%, 20% { transform: rotate(0); } 60%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: no-preference) { .turn-hint { animation: turn-hint 2.4s ease-in-out infinite; } }
