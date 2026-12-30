@@ -1,7 +1,7 @@
 {
   "name": "Power Athlete OS (v2.0)",
   "short_name": "Athlete OS",
-  "description": "Private, offline training, nutrition and recovery log.",
+  "description": "Train on your biology. Private, offline-first training, fasting, recovery and nutrition.",
   "lang": "en-GB",
   "id": "./",
   "start_url": "./",
