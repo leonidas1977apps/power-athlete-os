@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../data';
-import { PERIODS, localNotes, metrics, range, type DayRow, type Metrics, type Period } from '../engine/report';
+import { PERIODS, localNextSteps, localNotes, metrics, range, type DayRow, type Metrics, type Period } from '../engine/report';
 import { PROMPT_VERSION, SCHEMA, available, parseAnalysis, prompt, type Analysis } from '../engine/reportPrompt';
 import { DEFAULT_GOAL } from '../engine/water';
 import { addDays, fmtDate, mondayOf } from '../engine/dates';
@@ -118,6 +118,9 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
   const [consent, setConsent] = useState(false);
   const [auto, setAuto] = useState(prefs.autoReport);
   const saved = stored(key);
+  const { daily } = useApp();
+  const invented = daily.some((d) => d.sample && d.date >= m.from && d.date <= m.to);
+  const steps = localNextSteps(m);
   const run = async () => {
     setBusy(true);
     setError('');
@@ -139,6 +142,7 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
           <Button disabled={!back} onClick={() => setBack(back - 1)}>Later ›</Button>
         </div>
       )}
+      {invented && <p className="text-sm font-semibold text-warn">▲ Includes sample data. Remove it in Dev tools.</p>}
       <Card><Infographic m={m} period={period} /></Card>
       <Card title="Observations and recommendations" info="report">
         {saved ? (
@@ -150,11 +154,14 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
             <p className="text-xs text-muted">Written by {saved.by} ({saved.model}) on {fmtDate(saved.on)}, prompt {saved.version}. AI can be wrong; this is not medical advice.</p>
           </div>
         ) : (
-          <ul className="list-disc space-y-1 pl-5 text-sm">{localNotes(m).map((n) => <li key={n}>{n}</li>)}</ul>
+          <div className="space-y-3 text-sm">
+            <ul className="list-disc space-y-1 pl-5">{localNotes(m).map((n) => <li key={n}>{n}</li>)}</ul>
+            {steps.length > 0 && <div><p className="font-bold text-volt">Try next</p><ol className="mt-1 list-decimal space-y-1 pl-5">{steps.map((s) => <li key={s}>{s}</li>)}</ol><p className="mt-1 text-xs text-muted">Worked out on this device from fixed rules, not by AI.</p></div>}
+          </div>
         )}
         {getKey() ? (
           <Button variant="primary" className="mt-3 w-full" disabled={busy || !m.loggedDays} onClick={() => setConsent(true)}>{busy ? 'Writing your report…' : saved ? 'Write it again' : 'Get AI analysis'}</Button>
-        ) : <p className="mt-3 text-sm text-muted">Add an AI key under Plan, in "AI features", for observations and recommendations.</p>}
+        ) : <p className="mt-3 text-sm text-muted">Add an AI key under Plan, in "AI features", for a fuller, written analysis.</p>}
         {error && <p role="alert" className="mt-2 text-sm font-semibold text-warn">▲ {error}</p>}
         {getKey() && <Toggle label="Write my weekly report automatically" hint={`Sends last week's figures to ${provider().company} when you first open the app in a new week.`} checked={auto} onChange={(v) => { prefs.setAutoReport(v); setAuto(v); }} />}
       </Card>

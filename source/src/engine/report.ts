@@ -99,3 +99,24 @@ export function localNotes(m: Metrics): string[] {
     m.sleep && `Average sleep ${Math.floor(m.sleep.averageMin / 60)} h ${m.sleep.averageMin % 60} min.`,
   ].filter((x): x is string => !!x);
 }
+
+/** Next steps from fixed rules, for when no AI service is set up. They respect the same limits the AI is given. */
+export function localNextSteps(m: Metrics): string[] {
+  if (m.dayCount < 3 || !m.loggedDays) return [];
+  const { under18, hideNumbers, noCalorieCut } = m.limits;
+  const share = (part: number, whole: number) => part / Math.max(1, whole);
+  const perWeek = m.training ? (m.training.trainingDays * 7) / m.dayCount : 0;
+  const food = !under18 && !hideNumbers ? m.food : undefined;
+  const steps = [
+    m.recovery.activeInjuries > 0 && 'Stick to pain-free movements, and see a qualified professional if it is not settling.',
+    share(m.loggedDays, m.dayCount) < 0.7 && 'Log one thing every day, even just water. Gaps hide what is working.',
+    m.sleep && m.sleep.averageMin < 420 && 'Go to bed 30 minutes earlier on three nights this week.',
+    m.water && share(m.water.goalDays, m.water.loggedDays) < 0.5 && 'Add a glass of water mid-morning and another mid-afternoon.',
+    food?.targetKcal != null && food.averageKcal > food.targetKcal + 150 && !noCalorieCut && 'Plan the next day’s main meals the evening before, to stay closer to your calorie target.',
+    food?.targetKcal != null && food.averageKcal < food.targetKcal - 150 && 'You are averaging under your target. Add a protein-rich snack.',
+    !under18 && !hideNumbers && m.protein?.targetG != null && m.protein.averageG < m.protein.targetG * 0.85 && 'Put a protein food in breakfast: it is the easiest meal to improve.',
+    !under18 && perWeek < 2 && 'Book two short sessions into your week now, and treat them as appointments.',
+    perWeek >= 6 && 'Keep at least one full rest day.',
+  ].filter((x): x is string => !!x).slice(0, 3);
+  return steps.length ? steps : ['You are on track. Keep the same routine next week, and change one thing at a time.'];
+}

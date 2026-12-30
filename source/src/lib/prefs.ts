@@ -31,6 +31,7 @@ export const prefs = {
   setAutoReport: (on: boolean) => write('auto-report', on ? '1' : null),
   report: (key: string) => read(`report:${key}`),
   setReport: (key: string, json: string) => write(`report:${key}`, json),
+  clearReports: () => Object.keys(localStorage).filter((k) => k.startsWith(`${PREFIX}report:`)).forEach((k) => localStorage.removeItem(k)),
   /** Removes only this app's entries: other apps on the same web address are left alone. */
   clear: () => Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k)),
 };

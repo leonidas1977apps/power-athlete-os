@@ -54,7 +54,7 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
   // Milestone / Gravity Well diet breaks are scheduled whenever new weights arrive.
   useEffect(() => {
     if (!data?.state) return;
-    const change = evaluateTriggers(data.scans, data.state, data.protocol, data.athlete, today);
+    const change = evaluateTriggers(data.scans.filter((s) => !s.sample), data.state, data.protocol, data.athlete, today);
     if (change) void patchState(change);
   }, [data, today]);
 

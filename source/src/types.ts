@@ -101,6 +101,8 @@ export interface FoodEntry {
 
 export interface Daily {
   date: string;
+  /** Invented by the Dev tools to try out reports. */
+  sample?: boolean;
   /** Water drunk, in millilitres. */
   water?: number;
   foods?: FoodEntry[];
@@ -130,6 +132,7 @@ export interface Daily {
 export type Device = 'Hume' | 'BioAge';
 export interface Scan {
   date: string;
+  sample?: boolean;
   device: Device;
   weightKg?: number;
   bodyFatPct?: number;
