@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../data';
-import { calendarFile, due, reminders, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
+import { calendarFile, due, reminders, windDown, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
 import { waterGoal } from '../lib/waterGoal';
 import { askPermission, loadReminders, notify, permission, saveReminders } from '../lib/reminders';
 import { deliver } from '../backup';
@@ -60,16 +60,17 @@ function Times({ label, times, onChange }: { label: string; times: string[]; onC
 export function ReminderConsent({ onDone }: { onDone: () => void }) {
   const { state } = useApp();
   const [want, setWant] = useState<Record<Kind, boolean>>(() => {
+    // Nothing is ticked for anyone: each one is their own choice.
     const s = loadReminders();
-    const fresh = !s.water.on && !s.meals.on && !s.supplements.on;
-    return { water: fresh || s.water.on, meals: fresh || s.meals.on, supplements: s.supplements.on };
+    return { water: s.water.on, meals: s.meals.on, supplements: s.supplements.on, sleep: s.sleep.on };
   });
   const [blocked, setBlocked] = useState(false);
-  const kinds: [Kind, string, string][] = [['water', 'Water', 'Every 2 hours, 08:00 to 20:00'], ['meals', 'Meals', '08:00, 13:00 and 19:00']];
-  if (state.extras !== false) kinds.push(['supplements', 'Supplements', '08:00 and 21:00']);
+  const kinds: [Kind, string, string][] = [['water', 'Water', 'Through the day'], ['meals', 'Meals', 'At mealtimes']];
+  if (state.extras !== false) kinds.push(['supplements', 'Supplements', 'When a dose is due']);
+  kinds.push(['sleep', 'Sleep', 'Before bed']);
   const save = (on: boolean) => {
     const s = loadReminders();
-    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false } });
+    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false }, sleep: { on: on && want.sleep, times: s.sleep.on ? s.sleep.times : [windDown(state.profile?.bedtime)] } });
   };
   const allow = async () => {
     save(true);
@@ -92,7 +93,7 @@ export function ReminderConsent({ onDone }: { onDone: () => void }) {
           <div>{kinds.map(([kind, label, hint]) => <Toggle key={kind} label={label} hint={hint} checked={want[kind]} onChange={(on) => setWant({ ...want, [kind]: on })} />)}</div>
           <Button variant="primary" disabled={!kinds.some(([kind]) => want[kind])} onClick={() => void allow()}>Allow reminders</Button>
           <Button onClick={() => { save(false); onDone(); }}>No thanks</Button>
-          <p className="text-center text-xs text-muted">Change the times, or your answer, under Plan.</p>
+          <p className="text-center text-xs text-muted">Set your own times, or change your answer, under Plan.</p>
         </>
       )}
     </main>
@@ -100,8 +101,11 @@ export function ReminderConsent({ onDone }: { onDone: () => void }) {
 }
 
 export default function ReminderSettingsCard() {
-  const { today } = useApp();
-  const [s, setS] = useState(loadReminders);
+  const { today, state } = useApp();
+  const [s, setS] = useState(() => {
+    const saved = loadReminders();
+    return saved.sleep.on ? saved : { ...saved, sleep: { on: false, times: [windDown(state.profile?.bedtime)] } };
+  });
   const [allowed, setAllowed] = useState(permission);
   const [message, setMessage] = useState('');
   const save = (next: ReminderSettings) => { saveReminders(next); setS(next); };
@@ -126,6 +130,8 @@ export default function ReminderSettingsCard() {
       {s.meals.on && <Times label="Meal" times={s.meals.times} onChange={(times) => set('meals', { times })} />}
       <Toggle label="Supplements" checked={s.supplements.on} onChange={(on) => set('supplements', { on })} />
       {s.supplements.on && <Times label="Dose" times={s.supplements.times} onChange={(times) => set('supplements', { times })} />}
+      <Toggle label="Sleep" checked={s.sleep.on} onChange={(on) => set('sleep', { on })} />
+      {s.sleep.on && <Times label="Reminder" times={s.sleep.times} onChange={(times) => set('sleep', { times })} />}
 
       <div className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
         {allowed === 'granted' && <><p className="font-semibold text-volt">✓ Notifications allowed</p><Button className="w-full" onClick={test}>Send a test notification</Button></>}

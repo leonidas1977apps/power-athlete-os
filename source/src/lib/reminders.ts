@@ -6,7 +6,7 @@ const KEY = 'athlete-os:reminders';
 export function loadReminders(): ReminderSettings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { water: { ...DEFAULTS.water, ...s.water }, meals: { ...DEFAULTS.meals, ...s.meals }, supplements: { ...DEFAULTS.supplements, ...s.supplements } };
+    return { water: { ...DEFAULTS.water, ...s.water }, meals: { ...DEFAULTS.meals, ...s.meals }, supplements: { ...DEFAULTS.supplements, ...s.supplements }, sleep: { ...DEFAULTS.sleep, ...s.sleep } };
   } catch {
     return DEFAULTS;
   }

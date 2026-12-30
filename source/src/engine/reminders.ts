@@ -1,9 +1,10 @@
 // When to nudge, and the same times as a calendar file for reminders while the app is closed.
-export type Kind = 'water' | 'meals' | 'supplements';
+export type Kind = 'water' | 'meals' | 'supplements' | 'sleep';
 export interface ReminderSettings {
   water: { on: boolean; from: string; to: string; every: number };
   meals: { on: boolean; times: string[] };
   supplements: { on: boolean; times: string[] };
+  sleep: { on: boolean; times: string[] };
 }
 export interface Reminder { id: string; kind: Kind; time: string; title: string; body: string }
 
@@ -11,6 +12,7 @@ export const DEFAULTS: ReminderSettings = {
   water: { on: false, from: '08:00', to: '20:00', every: 2 },
   meals: { on: false, times: ['08:00', '13:00', '19:00'] },
   supplements: { on: false, times: ['08:00', '21:00'] },
+  sleep: { on: false, times: ['22:00'] },
 };
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -21,14 +23,18 @@ const TEXT: Record<Kind, [string, string]> = {
   water: ['Time for some water', 'A glass now keeps you on track.'],
   meals: ['Time to eat', 'Log it while it is fresh in your mind.'],
   supplements: ['Supplements', 'Check today\'s list and tick them off.'],
+  sleep: ['Time to wind down', 'Bed soon keeps tomorrow on track.'],
 };
 
 export function reminders(s: ReminderSettings): Reminder[] {
   const water: string[] = [];
   if (s.water.on && s.water.every > 0) for (let m = minutes(s.water.from); m <= minutes(s.water.to); m += s.water.every * 60) water.push(clock(m));
   const list = (kind: Kind, times: string[]) => [...new Set(times.filter(Boolean))].map((time) => ({ id: `${kind}-${time}`, kind, time, title: TEXT[kind][0], body: TEXT[kind][1] }));
-  return [...list('water', water), ...list('meals', s.meals.on ? s.meals.times : []), ...list('supplements', s.supplements.on ? s.supplements.times : [])].sort((a, b) => a.time.localeCompare(b.time));
+  return [...list('water', water), ...list('meals', s.meals.on ? s.meals.times : []), ...list('supplements', s.supplements.on ? s.supplements.times : []), ...list('sleep', s.sleep.on ? s.sleep.times : [])].sort((a, b) => a.time.localeCompare(b.time));
 }
+
+/** Half an hour before someone's usual bedtime, as a first suggestion. */
+export const windDown = (bedtime?: string) => (bedtime ? clock((minutes(bedtime) + 1410) % 1440) : DEFAULTS.sleep.times[0]);
 
 /** Those whose time has come since the last look. */
 export const due = (all: Reminder[], after: string, upTo: string) => all.filter((r) => r.time > after && r.time <= upTo);

@@ -179,7 +179,7 @@ const entries = {
   }),
   reminders: () => ({
     title: 'Reminders',
-    what: 'Nudges to drink, eat and take supplements at the times you choose.',
+    what: 'Nudges to drink, eat, take supplements and get to bed, at the times you choose.',
     how: ['The app can notify you only while it is open or has just been in the background. There is no server to wake it.', 'For reminders that always arrive, add them to your device calendar. Change the times here, then delete the old calendar entries and add them again.', 'Notifications use general wording, as they can be read on a locked screen.'],
   }),
   report: () => ({
