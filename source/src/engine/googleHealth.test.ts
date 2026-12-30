@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { googleNights, googleWorkouts, sleepPatches } from './googleHealth';
+import { dayPatches, googleActivity, googleHrv, googleNights, googleWorkouts, sleepPatches, sleepTrack } from './googleHealth';
 import { hollow, relabel } from './watch';
 
 describe('Google Health workouts', () => {
@@ -50,5 +50,39 @@ describe('Google Health sleep', () => {
     const nights = [{ date: '2026-12-27', sleepMin: 400 }, { date: '2026-12-28', sleepMin: 410 }, { date: '2026-12-29', sleepMin: 420 }];
     const due = sleepPatches(nights, [{ date: '2026-12-27', sleepMin: 480 }, { date: '2026-12-28', sleepMin: 200, sleepFrom: 'google' }, { date: '2026-12-29', hrv: 40 }]);
     expect(due.map((d) => d.date)).toEqual(['2026-12-28', '2026-12-29']);
+  });
+});
+
+describe('Google Health sleep stages', () => {
+  const at = (time: string) => `2026-12-29T${time}:00Z`;
+  const stage = (type: string, from: string, to: string) => ({ type, startTime: at(from), endTime: at(to) });
+
+  it('draws the night on the wearer’s clock, joining a stage that carries on', () => {
+    const track = sleepTrack({ interval: { startTime: at('00:47'), startUtcOffset: '3600s', endTime: at('02:47') }, stages: [stage('DEEP', '00:47', '01:17'), stage('LIGHT', '01:17', '02:00'), stage('LIGHT', '02:00', '02:30'), stage('REM', '02:30', '02:47')] });
+    expect(track).toEqual({ start: '01:47', minutes: 120, spans: [['deep', 0, 30], ['light', 30, 73], ['rem', 103, 17]] });
+  });
+
+  it('draws nothing for records without real stages', () => {
+    expect(sleepTrack({ interval: { startTime: at('00:00'), endTime: at('01:00') }, stages: [stage('ASLEEP', '00:00', '01:00')] })).toBeUndefined();
+    expect(sleepTrack({})).toBeUndefined();
+  });
+});
+
+describe('Google Health steps, energy and HRV', () => {
+  const day = { civilStartTime: { date: { year: 2026, month: 12, day: 29 } } };
+
+  it('brings the daily totals together', () => {
+    expect(googleActivity([{ ...day, steps: { countSum: '4357' } }], [{ ...day, totalCalories: { kcalSum: 2033.6 } }], [{ ...day, activeEnergyBurned: { kcalSum: 412.2 } }]))
+      .toEqual([{ date: '2026-12-29', steps: 4357, burnKcal: 2034, activeKcal: 412 }]);
+  });
+
+  it('reads daily HRV', () => {
+    expect(googleHrv([{ dailyHeartRateVariability: { date: { year: 2026, month: 12, day: 29 }, averageHeartRateVariabilityMilliseconds: 27.4 } }, {}])).toEqual([{ date: '2026-12-29', hrv: 27 }]);
+  });
+
+  it('keeps HRV typed by hand, and writes nothing when nothing changed', () => {
+    const found = { nights: [], activity: [{ date: '2026-12-29', steps: 100 }], hrv: [{ date: '2026-12-29', hrv: 30 }] };
+    expect(dayPatches(found, [{ date: '2026-12-29', hrv: 45, steps: 100 }]).days).toEqual([]);
+    expect(dayPatches(found, []).days).toEqual([{ date: '2026-12-29', patch: { steps: 100, hrv: 30, hrvFrom: 'google' } }]);
   });
 });

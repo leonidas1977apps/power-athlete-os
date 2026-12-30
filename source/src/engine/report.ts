@@ -1,4 +1,5 @@
 // The figures behind a progress report. The app does all the adding up, so every AI model starts from the same numbers.
+import { entered } from './entered';
 import type { Daily, Injury, Profile, Scan } from '../types';
 import { addDays, diffDays, mondayOf } from './dates';
 import { totals } from './food';
@@ -58,7 +59,7 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
   const sets = days.flatMap((r) => logs.get(r.date)?.workout ?? []);
   const logged = days.filter((r) => {
     const d = logs.get(r.date);
-    return r.weightKg != null || (d && Object.keys(d).some((k) => k !== 'date'));
+    return r.weightKg != null || entered(d);
   });
   const kcal = days.map((r) => r.kcal).filter(have);
   const protein = days.map((r) => r.protein).filter(have);

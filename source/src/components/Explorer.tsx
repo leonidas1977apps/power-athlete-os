@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { useApp } from '../data';
+import { guard } from '../engine/targets';
 import { addDays, fmtDate } from '../engine/dates';
 import { exploreRows, GROUPS, MOST, showValue, type Group, type Metric, type Row } from '../engine/explore';
 import { Chip, Field, Segmented } from './ui';
 
 const COLOURS = ['var(--color-s1)', 'var(--color-s2)', 'var(--color-s3)'];
-const RANGES = [{ value: 14, label: '2 wk' }, { value: 28, label: '4 wk' }, { value: 90, label: '12 wk' }, { value: 0, label: 'All' }] as const;
+const RANGES = [{ value: 7, label: 'W' }, { value: 30, label: 'M' }, { value: 91, label: '3M' }, { value: 365, label: 'Y' }, { value: 0, label: 'All' }] as const;
 const FIRST: Record<Group['key'], string[]> = { body: ['weightKg', 'bodyFatPct', 'leanMassKg'], recovery: ['hrv', 'sleepMin', 'rhr'], training: ['minutes', 'intensity'], nutrition: ['kcal', 'protein'] };
 /** Room the plot leaves for the axis on the left and the margin on the right, so a finger maps to the right day. */
 const AXIS = 44, EDGE = 10;
@@ -17,7 +18,7 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
   const { daily, scans, state, today } = useApp();
   const [groupKey, setGroup] = useState(start);
   const [picked, setPicked] = useState(FIRST[start]);
-  const [range, setRange] = useState<0 | 14 | 28 | 90>(28);
+  const [range, setRange] = useState<0 | 7 | 30 | 91 | 365>(30);
   const [mode, setMode] = useState<'apart' | 'together'>('apart');
   const [at, setAt] = useState<string | null>(null);
   const [hint, setHint] = useState(true);
@@ -25,6 +26,8 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
   const close = useRef<HTMLButtonElement>(null);
 
   const group = GROUPS.find((g) => g.key === groupKey)!;
+  // Energy figures stay out of sight for anyone calorie figures are hidden from.
+  const hidden = state.profile && guard(state.profile).hideNumbers ? ['activeKcal', 'burnKcal'] : [];
   // Colour follows the order they were picked in, and stays with a measure while others are switched.
   const shown = picked.map((k) => group.metrics.find((m) => m.key === k)).filter((m): m is Metric => !!m);
   const first = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
@@ -85,7 +88,7 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
           </Field>
           <p className="text-xs text-muted">Choose up to {MOST}. {full && 'Switch one off to pick another.'}</p>
           <div className="flex flex-wrap gap-2">
-            {group.metrics.map((m) => <Chip key={m.key} on={picked.includes(m.key)} onClick={() => toggle(m.key)}>{m.label}</Chip>)}
+            {group.metrics.filter((m) => !hidden.includes(m.key)).map((m) => <Chip key={m.key} on={picked.includes(m.key)} onClick={() => toggle(m.key)}>{m.label}</Chip>)}
           </div>
           <Segmented label="Date range" options={RANGES} value={range} onChange={setRange} />
           <Segmented label="Layout" options={[{ value: 'apart', label: 'Stacked' }, { value: 'together', label: 'Overlaid' }]} value={mode} onChange={setMode} />

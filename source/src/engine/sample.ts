@@ -1,5 +1,5 @@
 // Invented months of records, for testing reports. Every record is marked `sample` so it can be taken out again.
-import type { Daily, FoodEntry, Profile, Scan, WorkoutExercise } from '../types';
+import type { Daily, FoodEntry, Profile, Scan, SleepTrack, WorkoutExercise } from '../types';
 import { addDays } from './dates';
 import { guard, targets } from './targets';
 
@@ -21,6 +21,25 @@ const JOURNAL = {
   offPlan: ['Long day, skipped the gym.', 'Tired and snacked late.', 'Knee was grumbling so kept it light.', 'Want to get back to it next week.'],
 };
 const one = (n: number) => Math.round(n * 10) / 10;
+
+/** A believable night: deep sleep early, longer REM towards morning, a few short wakings. */
+function night(asleep: number, rem: number, deep: number): SleepTrack {
+  const light = Math.max(8, asleep - rem - deep);
+  const spans: SleepTrack['spans'] = [];
+  let at = 0;
+  const add = (stage: SleepTrack['spans'][number][0], length: number) => { if (length > 0) { spans.push([stage, at, length]); at += length; } };
+  const share = (total: number, parts: number[]) => parts.map((p, i) => (i === parts.length - 1 ? total - parts.slice(0, -1).reduce((n, q) => n + Math.round(total * q), 0) : Math.round(total * p)));
+  const lights = share(light, [0.1, 0.15, 0.1, 0.15, 0.15, 0.15, 0.1, 0.1]);
+  const deeps = share(deep, [0.6, 0.4]);
+  share(rem, [0.15, 0.2, 0.3, 0.35]).forEach((r, i) => {
+    add('light', lights[i * 2]);
+    if (i < 2) add('deep', deeps[i]);
+    add('light', lights[i * 2 + 1]);
+    add('rem', r);
+    if (i > 0) add('awake', 3);
+  });
+  return { start: '23:10', minutes: at, spans };
+}
 
 export interface SampleInput { pattern: Pattern; today: string; profile?: Profile | null; waterGoal: number; supplementIds?: string[]; random?: () => number }
 
@@ -66,8 +85,12 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
       : [...LIFTS].sort(() => random() - 0.5).slice(0, pattern === 'onTrack' ? 4 : 2).map(([name, kg], n) => ({ id: `sample-${date}-${n}`, name, kind: 'strength' as const, rest: 90, minutes: 10, sets: Array.from({ length: 3 }, () => ({ reps: Math.round(around(9, 0.2)), kg: Math.round((kg * (1 + (pattern === 'onTrack' ? i / 300 : 0))) / 2.5) * 2.5, done: true })) }));
 
     const sleepMin = Math.round(around(h.sleep, 0.08) - (slip ? 55 : 0));
+    // Varied by the day's number, not by chance, so adding these leaves every other invented figure as it was.
+    const steps = Math.round((pattern === 'onTrack' ? 9200 : 4600) * (0.7 + ((i * 37) % 13) / 20));
+    const activeKcal = Math.round(steps * 0.04 + (trained ? 320 : 0));
     daily.push({
       date, sample: true, foods, sleepMin,
+      steps, activeKcal, burnKcal: activeKcal + 1680 + ((i * 11) % 40),
       water: Math.round(around(waterGoal * h.water, 0.18) / 250) * 250,
       sleepScore: Math.max(30, Math.min(95, Math.round(sleepMin / 5.6))),
       hrv: Math.round(around(pattern === 'onTrack' ? 52 : 41, 0.12)),
@@ -90,6 +113,8 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
       ...(random() < (pattern === 'onTrack' ? 0.08 : 0.35) && { symptoms: [pick(pattern === 'onTrack' ? ['fatigue'] : ['fatigue', 'niggle', 'cramp', 'jaw'])] }),
       ...(slip && { notes: pick(['Busy day, ate out.', 'Late night.', 'Missed the session.']) }),
     });
+    const day = daily[daily.length - 1];
+    day.sleepTrack = night(sleepMin, day.remSleepMin!, day.deepSleepMin!);
     const weighDay = i % 2 === 0 || i === 29;
     const tested = i % 9 === 1;
     if (weighDay || tested) {

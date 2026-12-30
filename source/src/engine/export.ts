@@ -1,7 +1,7 @@
 import type { Daily, Scan } from '../types';
 import { totals } from './food';
 
-const DAILY_COLS = ['hrv', 'sleepMin', 'sleepScore', 'remSleepMin', 'deepSleepMin', 'restfulSleepMin', 'charge', 'rhr', 'lumen', 'symptoms', 'intensity', 'sessionType', 'maxHr', 'saunaMin', 'pulsio', 'adherence', 'calories', 'proteinG', 'highSweat', 'taken', 'notes'] as const;
+const DAILY_COLS = ['hrv', 'sleepMin', 'sleepScore', 'remSleepMin', 'deepSleepMin', 'restfulSleepMin', 'charge', 'rhr', 'steps', 'burnKcal', 'activeKcal', 'lumen', 'symptoms', 'intensity', 'sessionType', 'maxHr', 'saunaMin', 'pulsio', 'adherence', 'calories', 'proteinG', 'highSweat', 'taken', 'notes'] as const;
 const SCAN_COLS = ['weightKg', 'bodyFatPct', 'leanMassKg', 'bodyWaterPct', 'visceralFat', 'fatMassKg', 'muscleKg', 'ecwL', 'icwL'] as const;
 
 export function csvCell(v: unknown): string {

@@ -30,6 +30,8 @@
 }
 
 :root { color-scheme: dark; --header-h: calc(env(safe-area-inset-top) + 3.5rem); }
+/* Sleep stages: pink, jade, blue, purple. */
+:root { --color-stage-awake: #ff7597; --color-stage-rem: #3fe0b6; --color-stage-light: #58c4f5; --color-stage-deep: #9b7bff; }
 
 /* The daylight look. lib/theme.ts sets data-theme from the setting or the phone. */
 :root[data-theme='light'] {
@@ -53,6 +55,10 @@
   --color-s1: #2a6fb0;
   --color-s2: #c4641a;
   --color-s3: #00806a;
+  --color-stage-awake: #c2306a;
+  --color-stage-rem: #0b8f74;
+  --color-stage-light: #2a7fc4;
+  --color-stage-deep: #6540c4;
   --color-protein: #2a6fb0;
   --color-carbs: #c4641a;
   --color-fat: #7a4fa3;
@@ -77,6 +83,9 @@ input, select, textarea {
   min-width: 0;
 }
 input[type='checkbox'] { width: 22px; height: 22px; padding: 0; flex: none; accent-color: var(--color-volt); }
+input[type='range'] { padding: 0; border: 0; background: transparent; }
+/* Room for the header when the checklist brings something into view. */
+[data-find] { scroll-margin-top: calc(var(--header-h) + 6rem); }
 input[type='date'] { appearance: none; -webkit-appearance: none; min-height: 44px; }
 :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 2px; }
 .recharts-wrapper:focus, .recharts-surface:focus { outline: none; }

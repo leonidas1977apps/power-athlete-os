@@ -23,6 +23,7 @@ const KIND: Partial<Record<HelpKey, [IconName, string]>> = {
   foodDiary: ['food', 'text-food'], dailyGoal: ['food', 'text-food'], week: ['food', 'text-food'], mealSequence: ['food', 'text-food'],
   training: ['training', 'text-train'], workout: ['training', 'text-train'],
   readiness: ['weight', 'text-body'],
+  steps: ['steps', 'text-accent2'], energyBurned: ['burn', 'text-train'], sleepStages: ['sleep', 'text-body'],
 };
 
 export function Card({ title, right, info, children, className = '' }: { title?: ReactNode; right?: ReactNode; info?: HelpKey; children: ReactNode; className?: string }) {

@@ -9,12 +9,16 @@ import Milestones from '../components/Milestones';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
 import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
 import { useSlide } from '../lib/motion';
+import SleepNight from '../components/SleepNight';
+import { periodFor, RANGE_OPTIONS, type Range } from '../engine/ranges';
+import { STEPS } from '../engine/activity';
+import { guard } from '../engine/targets';
+import { totals } from '../engine/food';
 
 const BLUE = 'var(--color-s1)', ORANGE = 'var(--color-s2)', AQUA = 'var(--color-s3)', MUTED = 'var(--color-muted)', GRID = 'var(--color-line)', WARN = 'var(--color-warn)', INK = 'var(--color-ink)';
-const RANGES = [{ value: 28, label: '4 wk' }, { value: 90, label: '12 wk' }, { value: 365, label: '1 yr' }, { value: 0, label: 'All' }] as const;
 const LOADS = ['', 'L', 'M', 'H'];
 
-type Row = { date: string; weight?: number; ma?: number; bio?: number; bf?: number; lean?: number; water?: number; hrv?: number; sleep?: number; load?: number };
+type Row = { date: string; weight?: number; ma?: number; bio?: number; bf?: number; lean?: number; water?: number; hrv?: number; sleep?: number; load?: number; steps?: number; resting?: number; active?: number; deep?: number; rem?: number; rest?: number };
 type Column = { key: keyof Row; label: string; format?: (n: number) => string };
 
 export default function Trends() {
@@ -23,21 +27,25 @@ export default function Trends() {
   const hasBody = scans.some((s) => s.bodyFatPct != null || s.leanMassKg != null || s.bodyWaterPct != null);
   const hasRecovery = daily.some((d) => d.hrv != null || d.sleepMin != null || (d.intensity && d.intensity !== 'none'));
   const hasBoth = scans.some((s) => s.device === 'BioAge');
-  const [range, setRange] = useState<number>(28);
+  const [range, setRange] = useState<Range>('M');
+  // How many whole periods before the latest one is showing.
+  const [back, setBack] = useState(0);
+  const showCalories = !(state.profile && guard(state.profile).hideNumbers);
   const [view, setView] = useState<'charts' | 'reports'>('charts');
   const [expanded, setExpanded] = useState<Group['key'] | null>(null);
   const slide = useSlide(view === 'charts' ? 0 : 1);
   const expand = (key: Group['key'], what: string) => <ExpandButton label={`Open ${what} full screen`} onClick={() => setExpanded(key)} />;
 
   const firstData = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
-  const from = range ? addDays(today, -(range - 1)) : firstData;
+  const period = periodFor(range, today, back, firstData);
+  const { from, to } = period;
   const hume = new Map(scans.filter((s) => s.device === 'Hume').map((s) => [s.date, s]));
   const bio = new Map(scans.filter((s) => s.device === 'BioAge').map((s) => [s.date, s]));
   const logs = new Map(daily.map((d) => [d.date, d]));
   const series: Point[] = [...hume.values()].filter((s) => s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
   const noWeights = !scans.some((s) => s.weightKg != null);
 
-  const rows: Row[] = Array.from({ length: Math.max(1, diffDays(today, from) + 1) }, (_, i) => {
+  const rows: Row[] = Array.from({ length: Math.max(1, diffDays(to, from) + 1) }, (_, i) => {
     const date = addDays(from, i);
     const h = hume.get(date);
     const d = logs.get(date);
@@ -51,6 +59,13 @@ export default function Trends() {
       hrv: d?.hrv,
       sleep: d?.sleepMin == null ? undefined : round(d.sleepMin / 60, 2),
       load: d?.intensity && d.intensity !== 'none' ? LOADS.indexOf(d.intensity) : undefined,
+      steps: d?.steps,
+      active: d?.activeKcal,
+      resting: d?.burnKcal == null ? undefined : Math.max(0, d.burnKcal - (d.activeKcal ?? 0)),
+      deep: hours(d?.deepSleepMin),
+      rem: hours(d?.remSleepMin),
+      // Whatever the night holds beyond deep and REM.
+      rest: d?.sleepMin == null ? undefined : hours(Math.max(0, d.sleepMin - (d.deepSleepMin ?? 0) - (d.remSleepMin ?? 0))),
     };
   });
 
@@ -62,6 +77,10 @@ export default function Trends() {
   const weights = rows.flatMap((r) => [r.weight, r.bio].filter((x): x is number => x != null));
   const marks = [...weights, ...(goal ? [goal] : [])];
   const yWeight: [number, number] = marks.length ? [Math.floor(Math.min(...marks) - 2), Math.ceil(Math.max(...marks, band ? athlete.gravityWell.highKg + 2 : 0) + 1)] : [50, 100];
+  const hasSteps = rows.some((r) => r.steps != null);
+  const hasBurn = showCalories && rows.some((r) => r.resting != null || r.active != null);
+  const staged = rows.some((r) => r.deep != null || r.rem != null);
+  const stepGoal = state.stepGoal ?? STEPS.suggested;
   const paired = rows.filter((r) => r.hrv != null && r.sleep != null).map((r) => [r.sleep!, r.hrv!] as [number, number]);
   const r = pearson(paired);
 
@@ -74,10 +93,21 @@ export default function Trends() {
       <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
       <div ref={slide} className="space-y-4">
       {view === 'reports' ? <ReportView /> : <>
-      <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
+      <Segmented label="Date range" options={RANGE_OPTIONS} value={range} onChange={(r) => { setRange(r); setBack(0); }} />
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-base font-bold" aria-live="polite">{period.label}</p>
+        {range !== 'All' && (
+          <span className="flex gap-2">
+            {back > 0 && <button type="button" onClick={() => setBack(0)} className="h-11 rounded-full bg-raised px-4 text-sm font-bold">Latest</button>}
+            <button type="button" aria-label="Earlier" disabled={!period.earlier} onClick={() => setBack(back + 1)} className="h-11 w-11 rounded-full bg-raised text-lg disabled:opacity-30">‹</button>
+            <button type="button" aria-label="Later" disabled={!back} onClick={() => setBack(back - 1)} className="h-11 w-11 rounded-full bg-raised text-lg disabled:opacity-30">›</button>
+          </span>
+        )}
+      </div>
       <Button className="w-full" onClick={() => setExpanded('recovery')}>Compare trends full screen</Button>
       {expanded && <Explorer start={expanded} onClose={() => setExpanded(null)} />}
 
+      {range === 'D' ? <><DayCard date={to} calories={showCalories} /><SleepNight from={to} to={to} /></> : <>
       <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart" right={expand('body', 'weight')}>
         <p className="mb-2 text-sm">
           {current == null
@@ -119,6 +149,25 @@ export default function Trends() {
         <DataTable rows={rows} columns={[{ key: 'bf', label: 'BF %' }, { key: 'lean', label: 'Lean kg' }, { key: 'water', label: 'Water %' }]} />
       </Card>}
 
+      {(hasSteps || hasBurn) && <Card title="Steps and energy">
+        {hasSteps && <Panel title={`Steps (goal ${stepGoal.toLocaleString('en-GB')})`}>
+          <Chart rows={rows} syncId="activity" domain={[0, (max: number) => Math.ceil(Math.max(max, stepGoal) / 1000) * 1000]} format={(n) => Math.round(n).toLocaleString('en-GB')} tick={(n) => (n >= 1000 ? `${n / 1000}k` : String(n))}>
+            <ReferenceLine y={stepGoal} stroke="var(--color-volt)" strokeDasharray="4 3" />
+            <Bar dataKey="steps" name="Steps" fill="var(--color-accent2)" radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+          </Chart>
+        </Panel>}
+        {hasBurn && <Panel title="Energy burned, kcal">
+          <Legend items={[['var(--color-body)', 'Resting'], ['var(--color-train)', 'Active']]} />
+          <Chart rows={rows} syncId="activity" domain={[0, 'auto']} format={(n) => `${Math.round(n).toLocaleString('en-GB')} kcal`} tick={(n) => (n >= 1000 ? `${n / 1000}k` : String(n))}>
+            <Bar dataKey="resting" name="Resting" stackId="burn" fill="var(--color-body)" maxBarSize={18} isAnimationActive={false} />
+            <Bar dataKey="active" name="Active" stackId="burn" fill="var(--color-train)" radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+          </Chart>
+        </Panel>}
+        <DataTable rows={rows} columns={[{ key: 'steps', label: 'Steps' }, ...(showCalories ? [{ key: 'resting', label: 'Resting' }, { key: 'active', label: 'Active' }] as Column[] : [])]} />
+      </Card>}
+
+      <SleepNight from={from} to={to} />
+
       {hasRecovery && <Card title="Sleep, recovery and training" info="recoveryChart" right={expand('recovery', 'recovery')}>
         <Panel title={`HRV ms (green ${protocol.readiness.greenHrvMs}+, red under ${protocol.readiness.redHrvBelowMs})`}>
           <Chart rows={rows} syncId="recovery" domain={[(min: number) => Math.floor(Math.min(min, protocol.readiness.redHrvBelowMs) - 4), (max: number) => Math.ceil(Math.max(max, protocol.readiness.greenHrvMs) + 4)]} unit=" ms">
@@ -128,9 +177,12 @@ export default function Trends() {
           </Chart>
         </Panel>
         <Panel title="Sleep hours">
+          {staged && <Legend items={[['var(--color-stage-deep)', 'Deep'], ['var(--color-stage-light)', 'Light or other'], ['var(--color-stage-rem)', 'REM']]} />}
           <Chart rows={rows} syncId="recovery" domain={[0, (max: number) => Math.ceil(Math.max(max, 9))]} format={(n) => fmtSleep(Math.round(n * 60))} tick={(n) => `${n}h`}>
             <ReferenceLine y={protocol.readiness.greenSleepMin / 60} stroke="var(--color-good)" strokeDasharray="4 3" />
-            <Area dataKey="sleep" name="Sleep" stroke={BLUE} fill={BLUE} fillOpacity={0.15} strokeWidth={2} dot={rows.length > 40 ? false : { r: 2 }} connectNulls isAnimationActive={false} />
+            {staged
+              ? ([['deep', 'Deep'], ['rest', 'Light or other'], ['rem', 'REM']] as const).map(([key, name]) => <Bar key={key} dataKey={key} name={name} stackId="sleep" fill={`var(--color-stage-${key === 'rest' ? 'light' : key})`} maxBarSize={18} isAnimationActive={false} />)
+              : <Area dataKey="sleep" name="Sleep" stroke={BLUE} fill={BLUE} fillOpacity={0.15} strokeWidth={2} dot={rows.length > 40 ? false : { r: 2 }} connectNulls isAnimationActive={false} />}
           </Chart>
         </Panel>
         <Panel title="Training intensity (L / M / H)">
@@ -139,7 +191,7 @@ export default function Trends() {
           </Chart>
         </Panel>
         <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-          {nextDayHrv(daily.filter((d) => d.date >= addDays(from, -1))).map((x) => (
+          {nextDayHrv(daily.filter((d) => d.date >= addDays(from, -1) && d.date <= to)).map((x) => (
             <div key={x.intensity} className="rounded-xl bg-raised p-2">
               <dt className="text-xs text-muted">Next-day HRV after {x.intensity}</dt>
               <dd className="text-lg font-black">{x.hrv ?? '–'}</dd>
@@ -152,6 +204,7 @@ export default function Trends() {
       </Card>}
 
       {extras && hasBoth && <CalibrationCard />}
+      </>}
 
       {athlete.insights.length + athlete.legacy.length + athlete.failureAudit.length > 0 && <Card title="Reference and history" info="reference">
         {athlete.insights.map((i) => <p key={i.title} className="mb-2 text-sm"><strong>{i.title}.</strong> {i.text}</p>)}
@@ -179,6 +232,35 @@ export default function Trends() {
   );
 }
 
+/** Everything with a figure on one day. */
+function DayCard({ date, calories }: { date: string; calories: boolean }) {
+  const { daily, scans } = useApp();
+  const d = daily.find((x) => x.date === date);
+  const weight = scans.find((s) => s.date === date && s.device === 'Hume')?.weightKg;
+  const n = (x: number) => Math.round(x).toLocaleString('en-GB');
+  const minutes = d?.workout?.reduce((m, e) => m + (e.minutes ?? 0), 0);
+  const rows: [string, string | undefined][] = [
+    ['Weight', weight == null ? undefined : `${weight} kg`],
+    ['Steps', d?.steps == null ? undefined : n(d.steps)],
+    ['Energy burned', !calories || d?.burnKcal == null ? undefined : `${n(d.burnKcal)} kcal`],
+    ['Active energy', !calories || d?.activeKcal == null ? undefined : `${n(d.activeKcal)} kcal`],
+    ['Calories eaten', !calories || !d?.foods?.length ? undefined : `${n(totals(d.foods).kcal)} kcal`],
+    ['Water', d?.water ? `${n(d.water)} ml` : undefined],
+    ['Training', minutes ? `${n(minutes)} min` : undefined],
+    ['Sleep', d?.sleepMin == null ? undefined : fmtSleep(d.sleepMin)],
+    ['HRV', d?.hrv == null ? undefined : `${d.hrv} ms`],
+    ['Resting heart rate', d?.rhr == null ? undefined : `${d.rhr} bpm`],
+  ];
+  const shown = rows.filter(([, v]) => v);
+  return (
+    <Card title="The day in figures">
+      {shown.length
+        ? <dl className="space-y-1 text-sm">{shown.map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd className="font-bold tabular-nums">{value}</dd></div>)}</dl>
+        : <p className="text-sm text-muted">Nothing recorded on this day.</p>}
+    </Card>
+  );
+}
+
 function CalibrationCard() {
   const { scans } = useApp();
   return (
@@ -201,6 +283,7 @@ function CalibrationCard() {
   );
 }
 
+const hours = (min?: number) => (min == null ? undefined : round(min / 60, 2));
 const signed = (n: number, unit: string) => `${n > 0 ? '+' : ''}${n}${unit === '%' ? ' pts' : unit ? ` ${unit}` : ''}`;
 const refLabel = (value: string) => ({ value, position: 'insideTopLeft' as const, fill: MUTED, fontSize: 11 });
 

@@ -9,6 +9,8 @@ import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/G
 import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { useSlide } from '../lib/motion';
+import StepSlider from '../components/StepSlider';
+import { STEPS as STEP_GOALS } from '../engine/activity';
 import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
 import { EatingFields, startingTimes } from '../components/Eating';
@@ -82,6 +84,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [times, setTimes] = useState(() => state.eating ?? startingTimes(protocol));
   const [schedule, setSchedule] = useState(!old && state.extras === false && !daily.length && !scans.length);
   const [error, setError] = useState('');
+  const [stepGoal, setStepGoal] = useState(state.stepGoal ?? STEP_GOALS.suggested);
   // New people see silhouettes until they pick; anyone already set up sees their buddy as it is.
   const [who, setWho] = useState<GuideName | undefined>(() => (old ? prefs.guide() : undefined));
   const [skin, setSkin] = useState(() => prefs.skin() || (old ? GUIDES[prefs.guide()].skin : ''));
@@ -122,6 +125,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       if (!old) prefs.setTourDue(true);
       await applyProfile(profile, { sore, schedule });
+      await patchState({ stepGoal });
       if (profile.eating !== 'open' && !guard(profile).noFasting) await patchState({ eating: times });
       fanfare();
       onDone();
@@ -266,6 +270,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <Segmented label="Minutes per session" options={[20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} value={d.minutes} onChange={(minutes) => set({ minutes })} />
             <p className="text-xs font-semibold text-muted">Training experience</p>
             <Segmented label="Experience" options={[{ value: 'new', label: 'New' }, { value: 'regular', label: 'Regular' }, { value: 'experienced', label: 'Years' }]} value={d.experience} onChange={(experience) => set({ experience })} />
+            <p className="text-xs font-semibold text-muted">Daily step goal</p>
+            <div className="rounded-2xl border border-line bg-raised p-3"><StepSlider value={stepGoal} onChange={setStepGoal} /></div>
             <p className="text-xs font-semibold text-muted">Anything sore? Tap all that apply and we will suggest kinder exercises.</p>
             <JointPicker value={sore} onToggle={(j) => setSore((all) => (all.includes(j) ? all.filter((x) => x !== j) : [...all, j]))} />
           </>

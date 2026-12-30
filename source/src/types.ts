@@ -63,6 +63,8 @@ export interface AppState {
   sore?: string[];
   injuries?: Injury[];
   events?: PlannedEvent[];
+  /** Steps a day the person is aiming for. Undefined until they choose. */
+  stepGoal?: number;
   dietBreaks: DietBreakEvent[];
   triggered: string[];
   extraDeloadWeeks: string[]; // Monday dates of manually added deload weeks
@@ -138,6 +140,14 @@ export interface Daily {
   restfulSleepMin?: number;
   /** Set when the night's sleep was synced, so a later sync may update it. */
   sleepFrom?: 'google';
+  /** The night stage by stage, for the sleep graph. Only synced nights have it. */
+  sleepTrack?: SleepTrack;
+  /** Set when HRV was synced, so a later sync may update it. */
+  hrvFrom?: 'google';
+  steps?: number;
+  /** Energy burned in the day: everything, and the part that came from moving about. */
+  burnKcal?: number;
+  activeKcal?: number;
   /** Readiness or charge score from a wearable, 0 to 100 (Amazfit calls it HybridCharge). */
   charge?: number;
   pulsio?: boolean;
@@ -148,6 +158,10 @@ export interface Daily {
   notes?: string;
   taken?: string[];
 }
+
+export type Stage = 'awake' | 'rem' | 'light' | 'deep';
+/** `start` is the time on the wearer's clock, "23:40". Each span is a stage, minutes after the start and minutes long. */
+export interface SleepTrack { start: string; minutes: number; spans: [stage: Stage, at: number, length: number][] }
 
 export type Device = 'Hume' | 'BioAge';
 export interface Scan {

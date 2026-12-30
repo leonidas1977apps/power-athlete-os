@@ -260,7 +260,7 @@ function History({ showKcal, onOpen }: { showKcal: boolean; onOpen: (date: strin
 /** Choose which watch workouts to bring in, each onto its own day. */
 const WORKOUT_NAME = 'athlete-os:workout-name';
 
-function Import({ found, note, onClose, onDone }: { found: Imported[]; note?: string; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
+export function ImportSheet({ found, note, onClose, onDone }: { found: Imported[]; note?: string; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
   const { daily, today } = useApp();
   const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
   const started = new Set([...have].map((id) => id?.slice(0, 16)));
@@ -424,7 +424,7 @@ export default function WorkoutTracker({ date, onDate }: { date: string; onDate:
           ) : <p className="mt-3 text-sm text-muted">Nothing logged for {date === today ? 'today' : shortDay(date)} yet.</p>}
           <Button variant="primary" className="mt-3 w-full" onClick={() => setPicking(true)}>Log activity</Button>
           <div className="mt-3 grid gap-1 border-t border-line pt-3">
-            <Button onClick={() => setSyncing(true)}>Sync Google Health data</Button>
+            <Button data-find="health-sync" onClick={() => setSyncing(true)}>Sync Google Health data</Button>
             <button type="button" className="min-h-11 text-sm font-semibold text-muted" disabled={busy} onClick={() => file.current!.click()}>{busy ? 'Working…' : 'Import a file instead'}</button>
           </div>
         </>
@@ -435,7 +435,7 @@ export default function WorkoutTracker({ date, onDate }: { date: string; onDate:
       {picking && <Picker planned={planned} onClose={() => setPicking(false)} onPick={pick} />}
       {form && <EntryForm start={form} onSave={(d) => void write(d)} onCancel={discard} onClose={closeForm} onDelete={() => setRemoving(form)} />}
       {syncing && <GoogleHealth onClose={() => setSyncing(false)} onFound={(list, sleep) => { setSyncing(false); setSlept(sleep); setFound(list); }} />}
-      {found && <Import found={found} note={slept} onClose={() => setFound(null)} onDone={(m, dates) => { setFound(null); setMessage(m); if (dates?.some((d) => d !== date)) setView('history'); }} />}
+      {found && <ImportSheet found={found} note={slept} onClose={() => setFound(null)} onDone={(m, dates) => { setFound(null); setMessage(m); if (dates?.some((d) => d !== date)) setView('history'); }} />}
       {removing && (
         <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => void write(removing, true)}>Remove</Button></>}>
           <p><strong>{removing.entry.name}</strong> will be taken off your record for {fmtDate(removing.from!)}.</p>

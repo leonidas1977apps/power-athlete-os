@@ -2,6 +2,7 @@
 import type { AppState, Daily, Protocol, Scan, Supplements } from '../types';
 import { addDays, mondayOf } from './dates';
 import { performed } from './workout';
+import { entered } from './entered';
 import { dayPlan } from './plan';
 import { supplementCards } from './supplements';
 
@@ -17,9 +18,7 @@ export interface DayGoal { key: GoalKey; label: string; done: boolean; hint?: st
 
 export interface StreakData { daily: Daily[]; scans: Scan[]; state: AppState; protocol: Protocol; supplements: Supplements; waterGoal: number; today: string }
 
-function hasEntry(log: Daily | undefined, weighed: boolean) {
-  return weighed || Object.entries(log ?? {}).some(([k, v]) => k !== 'date' && k !== 'sample' && v != null && v !== '' && (!Array.isArray(v) || v.length > 0));
-}
+const hasEntry = (log: Daily | undefined, weighed: boolean) => weighed || entered(log);
 
 export function dayGoals(date: string, { daily, scans, state, protocol, supplements, waterGoal, today }: StreakData): DayGoal[] {
   const log = daily.find((d) => d.date === date);
@@ -53,17 +52,17 @@ export function medalFor(done: number, total: number, entered: boolean): Medal |
 
 export function scoreDay(date: string, data: StreakData) {
   const goals = dayGoals(date, data);
-  const entered = hasEntry(data.daily.find((d) => d.date === date), data.scans.some((s) => s.date === date && s.weightKg != null));
+  const any = hasEntry(data.daily.find((d) => d.date === date), data.scans.some((s) => s.date === date && s.weightKg != null));
   const done = goals.filter((g) => g.done).length;
-  return { date, goals, done, medal: medalFor(done, goals.length, entered) };
+  return { date, goals, done, medal: medalFor(done, goals.length, any) };
 }
 
 /** Days in a row with something entered. An empty today does not break it until the day is over. */
 export function currentStreak({ daily, scans, today }: Pick<StreakData, 'daily' | 'scans' | 'today'>): number {
-  const entered = new Set([...daily.filter((d) => hasEntry(d, false)).map((d) => d.date), ...scans.filter((s) => s.weightKg != null).map((s) => s.date)]);
-  let day = entered.has(today) ? today : addDays(today, -1);
+  const days = new Set([...daily.filter(entered).map((d) => d.date), ...scans.filter((s) => s.weightKg != null).map((s) => s.date)]);
+  let day = days.has(today) ? today : addDays(today, -1);
   let n = 0;
-  while (entered.has(day)) { n++; day = addDays(day, -1); }
+  while (days.has(day)) { n++; day = addDays(day, -1); }
   return n;
 }
 

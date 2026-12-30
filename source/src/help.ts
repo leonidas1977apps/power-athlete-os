@@ -111,6 +111,24 @@ const entries = {
     how: ['Tick as you go; ticks are saved for today.', 'Switch on "High-sweat session" to add electrolytes.', 'Check anything new with a pharmacist or doctor, especially alongside medication.'],
   }),
 
+  steps: () => ({
+    title: 'Steps',
+    what: 'The steps counted today, against the goal you chose. They arrive when you sync Google Health.',
+    why: 'Everyday walking adds up to more than most people expect, and it is kind to recovery.',
+    how: ['A 2025 review in The Lancet Public Health found clear benefits around 7,000 steps a day. It is a research finding, not an official target.', 'Sync again later in the day to bring the figure up to date.'],
+  }),
+  energyBurned: () => ({
+    title: 'Energy burned',
+    what: 'Everything you have burned today, as measured by your watch. Resting is the basal metabolic energy your body uses just staying alive; active is what moving adds.',
+    why: 'It shows how much of your burn comes from moving about.',
+    how: ['Resting is worked out as the total less the active figure.', 'Your food target is not changed by these figures.', 'It starts from nothing each day, and updates when you sync.'],
+  }),
+  sleepStages: () => ({
+    title: 'Sleep stages',
+    what: 'The night from going to bed to getting up, showing when you were awake, dreaming (REM), in light sleep or in deep sleep.',
+    why: 'Deep sleep does much of the physical repair, and REM helps memory and mood.',
+    how: ['Watches estimate stages from movement and heart rate, so treat one night lightly and watch the pattern.', 'Only nights synced from Google Health have this timeline.'],
+  }),
   dailyGoal: () => ({
     title: 'Your daily target',
     what: 'What you burn, how much to eat for your goal, and how far you are through it. Burn is your resting energy, plus daily life, plus exercise. Workouts you record or import replace the exercise estimate, so add every session. Watch and formula figures are both estimates.',

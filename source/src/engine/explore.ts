@@ -27,6 +27,7 @@ export const GROUPS: Group[] = [
     { key: 'volume', label: 'Weight lifted', unit: 'kg', read: (d) => some(done(d.log).reduce((n, e) => n + (e.sets ?? []).reduce((m, s) => m + (s.reps ?? 0) * (s.kg ?? 0), 0), 0)) },
     { key: 'intensity', label: 'Intensity', unit: '', read: (d) => (d.log?.intensity && d.log.intensity !== 'none' ? { L: 1, M: 2, H: 3 }[d.log.intensity] : undefined), show: (n) => ['', 'Low', 'Medium', 'High'][Math.round(n)] ?? '' },
     logged('maxHr', 'Max heart rate', 'bpm'), logged('charge', 'Readiness', ''), logged('hrv', 'HRV', 'ms'),
+    logged('steps', 'Steps', ''), logged('activeKcal', 'Active energy', 'kcal'), logged('burnKcal', 'Energy burned', 'kcal'),
   ] },
   { key: 'nutrition', label: 'Food and water', metrics: [eaten('kcal', 'Calories', 'kcal'), eaten('protein', 'Protein', 'g'), eaten('fibre', 'Fibre', 'g'), eaten('sugar', 'Sugar', 'g'), logged('water', 'Water', 'ml'), { ...scan('weightKg', 'Weight', 'kg') }] },
 ];

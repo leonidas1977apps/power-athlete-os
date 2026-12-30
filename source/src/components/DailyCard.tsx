@@ -4,6 +4,7 @@ import { TIPS, daily } from '../content/daily';
 import { prefs } from '../lib/prefs';
 import Guide from './art/Guide';
 import { Button } from './ui';
+import Icon from './Icons';
 
 /** The day's line and coaching tip. Opens the first time each day, then folds to one line. */
 export default function DailyCard() {
@@ -29,7 +30,7 @@ export default function DailyCard() {
         <p className="text-base font-black italic">{quote}</p>
         <p className="mt-2 text-sm" aria-live="polite"><strong>{skip ? 'Another tip: ' : "Today's tip: "}</strong>{shown}</p>
         <div className="mt-3 flex justify-end gap-2">
-          <Button onClick={() => { prefs.setTipSeen(today); setSeen(today); setSkip(0); }}>Close</Button>
+          <Button aria-label="Got it, close the tip" title="Got it" onClick={() => { prefs.setTipSeen(today); setSeen(today); setSkip(0); }}><Icon name="thumb" className="h-5 w-5" /></Button>
           <Button variant="primary" onClick={() => setSkip((n) => n + 1)}>Next tip</Button>
         </div>
       </div>

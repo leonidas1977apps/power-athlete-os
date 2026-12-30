@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { release } from './lib/dbGuard';
 import { lockZoom } from './lib/zoom';
+import { prefs } from './lib/prefs';
 import './index.css';
 
 watchTheme();
@@ -12,6 +13,7 @@ lockZoom();
 addEventListener('pagehide', release);
 // A background page the phone freezes must not sit on the database.
 document.addEventListener('freeze', release);
+prefs.countOpen();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -98,7 +98,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   const submit = () => {
     const patch: Partial<Daily> = { remSleepMin: num(v.rem), deepSleepMin: num(v.deep), restfulSleepMin: num(v.restful), charge: num(v.charge), hrv: num(v.hrv), sleepMin, sleepScore: num(v.score), rhr: num(v.rhr), lumen, symptoms: symptoms.length ? symptoms : undefined };
     // Sleep changed by hand is yours from then on, and a later sync leaves it alone.
-    if (sleepMin !== d?.sleepMin || num(v.rem) !== d?.remSleepMin || num(v.deep) !== d?.deepSleepMin) patch.sleepFrom = undefined;
+    if (sleepMin !== d?.sleepMin || num(v.rem) !== d?.remSleepMin || num(v.deep) !== d?.deepSleepMin) { patch.sleepFrom = undefined; patch.sleepTrack = undefined; }
+    if (num(v.hrv) !== d?.hrv) patch.hrvFrom = undefined;
     const puts: Scan[] = [];
     const deletes: Device[] = [];
     for (const dev of DEVICES) {

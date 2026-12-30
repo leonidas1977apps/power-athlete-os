@@ -16,6 +16,7 @@ import WorkoutTracker from '../components/WorkoutTracker';
 import Photos from '../components/Photos';
 import { addDays, diffDays, fmtDate } from '../engine/dates';
 import { useSlide } from '../lib/motion';
+import { entered } from '../engine/entered';
 import type { Device } from '../types';
 
 /** Only on days with a fasting pattern, or while a fast is running. */
@@ -32,7 +33,7 @@ export default function Log() {
   const [device, setDevice] = useState<Device>('Hume');
   // Following "today" unless another day was picked, so simulated days and midnight carry over.
   const date = picked ?? today;
-  const hasLog = daily.some((d) => d.date === date);
+  const hasLog = daily.some((d) => d.date === date && entered(d));
   // Today, Yesterday and Week sit left to right, so the page slides the same way.
   const slide = useSlide(week ? 1_000_000 : diffDays(today, date));
   const choose = (v: string) => { setWeek(v === 'week'); if (v !== 'week') setPicked(v === today ? null : v); };
@@ -52,7 +53,7 @@ export default function Log() {
             <input type="date" value={date} max={today} onChange={(e) => e.target.value && choose(e.target.value)} />
           </Field>
           {!hasLog && date !== today && <p className="text-sm text-muted">No entry yet for {fmtDate(date)}.</p>}
-          <FoodDiary key={`food-${date}`} date={date} />
+          <div data-find="food"><FoodDiary key={`food-${date}`} date={date} /></div>
           <Water date={date} />
           <WorkoutTracker date={date} onDate={choose} />
           <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
@@ -63,7 +64,7 @@ export default function Log() {
           <Card title="Sore joints" info="training"><SorePicker /></Card>
           <InjuryLog />
           <EventPlanner />
-          <Photos date={date} />
+          <div data-find="photos"><Photos date={date} /></div>
         </>
       )}
       </div>

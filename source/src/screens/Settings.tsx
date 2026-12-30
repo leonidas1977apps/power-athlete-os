@@ -33,16 +33,16 @@ export default function Settings() {
       <Card title="Dev tools">
         <TestTools />
       </Card>
-      <Backups />
+      <div data-find="backup"><Backups /></div>
       <Card title="Your profile and goals" info="dailyGoal">
         <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
         <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
         <OwnTarget />
         <Allergies />
       </Card>
-      <ReminderSettingsCard />
+      <div data-find="reminders"><ReminderSettingsCard /></div>
       <Appearance />
-      <SoundAndFeel />
+      <div data-find="sound"><SoundAndFeel /></div>
       <Calendar />
       <Schedule />
       <Sessions />

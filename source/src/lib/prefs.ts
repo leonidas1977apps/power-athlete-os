@@ -34,6 +34,21 @@ export const prefs = {
   setTourDue: (due: boolean) => write('tour', due ? 'due' : null),
   dayOffset: () => Number(read('day-offset')) || 0,
   setDayOffset: (n: number) => { write('day-offset', n ? String(n) : null); dispatchEvent(new Event('athlete-os:day')); },
+  /** The day the meal order was acknowledged. */
+  mealSeen: () => read('meal-seen'),
+  setMealSeen: (date: string) => write('meal-seen', date),
+  /** How many times the app has been opened, counted once a sitting. */
+  opens: () => Number(read('opens')) || 0,
+  countOpen: () => {
+    if (sessionStorage.getItem(PREFIX + 'counted')) return;
+    sessionStorage.setItem(PREFIX + 'counted', '1');
+    write('opens', String((Number(read('opens')) || 0) + 1));
+  },
+  checklistDismissed: (): number | null => (read('checklist-dismissed') == null ? null : Number(read('checklist-dismissed'))),
+  dismissChecklist: (opens: number) => write('checklist-dismissed', String(opens)),
+  /** Set once anything has come in from Google Health. */
+  synced: () => read('synced') === '1',
+  setSynced: () => write('synced', '1'),
   tipSeen: () => read('tip-seen'),
   setTipSeen: (date: string) => write('tip-seen', date),
   streakOpen: () => read('streak-open') === '1',

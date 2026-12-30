@@ -7,6 +7,9 @@ import InfoButton from '../components/Info';
 import PhaseTracks from '../components/PhaseTracks';
 import { activeInjuries, areaLabel } from '../engine/journal';
 import DailyCard from '../components/DailyCard';
+import Checklist from '../components/Checklist';
+import MealCard from '../components/MealCard';
+import { BurnCard, StepsCard } from '../components/Activity';
 import FastingCard from '../components/Fasting';
 import { GoalCard, useGoal } from '../components/GoalMeter';
 import { caffeineLeft } from '../engine/targets';
@@ -43,6 +46,7 @@ export default function Today() {
 
       <div data-tour="streak"><Streak /></div>
       <DailyCard />
+      <Checklist />
       {/* Up top, so what to do about eating right now is the first thing seen. */}
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
       <WeekReady />
@@ -50,6 +54,9 @@ export default function Today() {
       <PhaseTracks plan={plan} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
       <div data-tour="food"><GoalCard date={today} /></div>
+      <BurnCard />
+      {state.extras !== false && <MealCard plan={plan} />}
+      <div data-find="steps"><StepsCard /></div>
       <AdviceCard />
       <div data-tour="training"><TrainingCard plan={plan} /></div>
       <ReadinessCard ready={ready} />
@@ -77,7 +84,6 @@ export default function Today() {
       )}
 
       <CaffeineClock />
-      {state.extras !== false && <NutritionCard plan={plan} />}
     </>
   );
 }
@@ -219,19 +225,3 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
     </Card>
   );
 }
-
-function NutritionCard({ plan }: { plan: DayPlan }) {
-  const { protocol } = useApp();
-  if (plan.nutrition === 'fast') return null;
-  return (
-    <Card title="Meal sequence" info="mealSequence">
-      <ol className="list-decimal pl-5 text-sm">{protocol.mealSequence.map((s) => <li key={s}>{s}</li>)}</ol>
-      {plan.protein === protocol.protein.training && protocol.protein.leucineG && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG}g leucine.</p>}
-      {protocol.dailyTargets.length > 0 && <details className="mt-2 text-sm">
-        <summary className="cursor-pointer font-semibold">Daily targets</summary>
-        <dl className="mt-2 space-y-1">{protocol.dailyTargets.map((t) => <div key={t.label}><dt className="inline font-semibold">{t.label}: </dt><dd className="inline text-muted">{t.value}</dd></div>)}</dl>
-      </details>}
-    </Card>
-  );
-}
-
