@@ -1,7 +1,12 @@
 import Water from '../components/Water';
 import { useState } from 'react';
 import { useApp } from '../data';
-import { Field, Segmented } from '../components/ui';
+import { Card, Field, Segmented } from '../components/ui';
+import Supplements from '../components/Supplements';
+import FastingCard from '../components/Fasting';
+import { SorePicker } from '../components/Rehab';
+import { dayPlan } from '../engine/plan';
+import { readiness } from '../engine/readiness';
 import FoodDiary from '../components/FoodDiary';
 import { Morning, SessionForm } from '../components/LogForms';
 import WeekView from '../components/WeekView';
@@ -11,6 +16,13 @@ import WorkoutTracker from '../components/WorkoutTracker';
 import Photos from '../components/Photos';
 import { addDays, fmtDate } from '../engine/dates';
 import type { Device } from '../types';
+
+/** Only on days with a fasting pattern, or while a fast is running. */
+function Fast() {
+  const { state, protocol, daily, today } = useApp();
+  const plan = dayPlan(today, { state, protocol, today, level: readiness(daily, today, protocol).level });
+  return plan.nutrition === 'open' && !state.activeFast ? null : <FastingCard plan={plan} controls />;
+}
 
 export default function Log() {
   const { today, daily } = useApp();
@@ -25,7 +37,7 @@ export default function Log() {
     <>
       <header>
         <h1 className="text-2xl font-black">Log</h1>
-        <p className="text-sm text-muted">Food, weight and training.</p>
+        <p className="text-sm text-muted">Everything you record goes here.</p>
       </header>
       <div data-tour="range" className="sticky top-[var(--header-h)] z-30 -mx-4 bg-bg px-4 py-2">
         <Segmented label="Time range" options={[{ value: today, label: 'Today' }, { value: addDays(today, -1), label: 'Yesterday' }, { value: 'week', label: 'Week' }]} value={week ? 'week' : date} onChange={choose} />
@@ -37,11 +49,14 @@ export default function Log() {
           </Field>
           {!hasLog && date !== today && <p className="text-sm text-muted">No entry yet for {fmtDate(date)}.</p>}
           <FoodDiary key={`food-${date}`} date={date} />
+          <Water date={date} />
           <WorkoutTracker key={`work-${date}`} date={date} />
           <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
-          <Water date={date} />
           <SessionForm key={`session-${date}`} date={date} />
+          <Supplements key={`supps-${date}`} date={date} />
+          {date === today && <Fast />}
           <Wellbeing key={`mood-${date}`} date={date} />
+          <Card title="Sore joints" info="training"><SorePicker /></Card>
           <InjuryLog />
           <EventPlanner />
           <Photos date={date} />

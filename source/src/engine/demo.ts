@@ -1,25 +1,37 @@
 // Two made-up people and a month of their records, so every screen can be seen filled in. Nothing here is real.
-import type { AppState, Athlete, FoodDb, Genetics, LabPanel, Profile } from '../types';
+import type { AppState, Athlete, DayMode, FoodDb, Genetics, LabPanel, Profile, Supplements } from '../types';
 import { addDays, mondayOf } from './dates';
 import { sampleMonth, type Pattern } from './sample';
+import { recommendedWater } from './water';
 
 const PEOPLE: Record<Pattern, Profile> = {
   onTrack: { name: 'Sam (demo)', sex: 'female', age: 34, heightCm: 168, weightKg: 74, goal: 'lose', targetKg: 66, pace: 0.5, dayJob: 'seated', sessions: 4, minutes: 45, experience: 'regular', eating: 'open', allergens: ['peanut'], health: [], bedtime: '22:30' },
   offPlan: { name: 'Jordan (demo)', sex: 'male', age: 47, heightCm: 180, weightKg: 94, goal: 'lose', targetKg: 84, pace: 0.5, dayJob: 'seated', sessions: 3, minutes: 30, experience: 'new', eating: '16:8', allergens: ['lactose'], health: [], bedtime: '23:30' },
 };
 
-export interface DemoInput { pattern: Pattern; today: string; waterGoal: number; supplementIds: string[]; random?: () => number }
+// A made-up list so the tick boxes have something in them. The doses say nothing on purpose.
+const EVERY_DAY: DayMode[] = ['fed', 'omad', 'refeed', 'deload'];
+const SUPPLEMENTS: Supplements = {
+  blocks: [
+    { id: 'demo-am', time: '08:00', title: 'Morning (demo)', note: '', items: [{ id: 'demo-d', name: 'Vitamin D', dose: '1 serving', modes: EVERY_DAY }, { id: 'demo-omega', name: 'Omega 3', dose: '1 serving', modes: EVERY_DAY }, { id: 'demo-creatine', name: 'Creatine', dose: '1 serving', modes: EVERY_DAY }] },
+    { id: 'demo-pm', time: '21:00', title: 'Evening (demo)', note: '', items: [{ id: 'demo-mg', name: 'Magnesium', dose: '1 serving', modes: EVERY_DAY }] },
+  ],
+};
 
-export function demoData({ pattern, today, waterGoal, supplementIds, random = Math.random }: DemoInput) {
+export interface DemoInput { pattern: Pattern; today: string; waterGoal: number; random?: () => number }
+
+export function demoData({ pattern, today, waterGoal, random = Math.random }: DemoInput) {
+  const supplementIds = SUPPLEMENTS.blocks.flatMap((b) => b.items.map((i) => i.id));
   const profile = PEOPLE[pattern];
+  const goal = waterGoal || recommendedWater(profile);
   const good = pattern === 'onTrack';
-  const make = { pattern, profile, waterGoal, supplementIds, random };
+  const make = { pattern, profile, waterGoal: goal, supplementIds, random };
   const month = sampleMonth({ ...make, today });
   // Today, part way through: breakfast, this morning's readings and some water.
   const next = sampleMonth({ ...make, today: addDays(today, 1) });
   const last = next.daily[next.daily.length - 1];
   const todays = {
-    ...last, date: today, water: Math.round((waterGoal * (good ? 0.6 : 0.25)) / 250) * 250,
+    ...last, date: today, water: Math.round((goal * (good ? 0.6 : 0.25)) / 250) * 250,
     foods: last.foods?.slice(0, 1).map((f) => ({ ...f, id: `demo-${today}` })),
     workout: undefined, intensity: undefined, maxHr: undefined, saunaMin: undefined, pulsio: undefined, highSweat: undefined, rested: undefined, adherence: undefined, calories: undefined, proteinG: undefined,
     taken: supplementIds.slice(0, good ? 3 : 1), mood: good ? 4 : 2, journal: good ? 'Ready for today.' : 'Slow start this morning.',
@@ -73,5 +85,5 @@ export function demoData({ pattern, today, waterGoal, supplementIds, random = Ma
   });
   const labs = [panel('demo-lab-1', 75, 0), panel('demo-lab-2', 5, 2)];
 
-  return { daily, scans: month.scans, state, athlete, genetics, foods, labs };
+  return { daily, scans: month.scans, state, athlete, genetics, foods, labs, supplements: SUPPLEMENTS };
 }

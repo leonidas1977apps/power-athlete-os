@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../data';
 import { PERIODS, localNextSteps, localNotes, metrics, range, type DayRow, type Metrics, type Period } from '../engine/report';
 import { PROMPT_VERSION, SCHEMA, available, parseAnalysis, prompt, type Analysis } from '../engine/reportPrompt';
-import { DEFAULT_GOAL } from '../engine/water';
+import { waterGoal } from '../lib/waterGoal';
 import { dnaAdvice } from '../engine/dna';
 import { MEDALS, scoreDay } from '../engine/streaks';
 import { MedalMark, useStreakData } from './Streak';
@@ -19,7 +19,7 @@ function useMetrics(period: Period, back: number) {
   const { daily, scans, state, today } = useApp();
   const first = [state.programmeStart, ...daily.map((d) => d.date), ...scans.map((s) => s.date)].sort()[0];
   const { from, to } = range(period, today, first, back);
-  return { m: metrics({ daily, scans, profile: state.profile, injuries: state.injuries, waterGoal: prefs.waterGoal() || DEFAULT_GOAL }, from, to), first, today };
+  return { m: metrics({ daily, scans, profile: state.profile, injuries: state.injuries, waterGoal: waterGoal(state.profile) }, from, to), first, today };
 }
 
 const stored = (key: string): Saved | null => {

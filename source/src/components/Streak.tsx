@@ -3,18 +3,18 @@ import { useApp } from '../data';
 import { saveDaily } from '../db';
 import { fmtDate } from '../engine/dates';
 import { MEDALS, currentStreak, scoreDay, weekOf, type GoalKey, type Medal, type StreakData } from '../engine/streaks';
-import { DEFAULT_GOAL } from '../engine/water';
+import { waterGoal } from '../lib/waterGoal';
 import { prefs } from '../lib/prefs';
 import InfoButton from './Info';
 import { Button } from './ui';
 
 const COLOUR: Record<Medal, string> = { bronze: '#d08a4e', silver: '#c3ccd8', gold: '#f5c542', diamond: '#7fe3f5' };
-/** Where a tap on a goal goes. Supplements are ticked further down the same screen. */
-const OPENS: Partial<Record<GoalKey, string>> = { mood: 'mood', body: 'body', food: 'food', water: 'water', training: 'workout', rest: 'workout' };
+/** Which logging form a tap on a goal opens. */
+const OPENS: Partial<Record<GoalKey, string>> = { mood: 'mood', body: 'body', food: 'food', water: 'water', training: 'workout', rest: 'workout', supplements: 'supplements' };
 
 export function useStreakData(): StreakData {
   const { daily, scans, state, protocol, supplements, today } = useApp();
-  return { daily, scans, state, protocol, supplements, today, waterGoal: prefs.waterGoal() || DEFAULT_GOAL };
+  return { daily, scans, state, protocol, supplements, today, waterGoal: waterGoal(state.profile) };
 }
 
 /** Each medal has its own shape as well as its colour. */
@@ -40,7 +40,6 @@ export default function Streak() {
   const open = (key: GoalKey) => {
     const kind = OPENS[key];
     if (kind) dispatchEvent(new CustomEvent('athlete-os:log', { detail: kind }));
-    else document.querySelector('[data-goal="supplements"]')?.scrollIntoView({ behavior: 'smooth' });
   };
   return (
     <section className="card rounded-3xl border border-line bg-surface p-4">

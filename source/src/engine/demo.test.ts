@@ -5,7 +5,7 @@ describe('demo data', () => {
   for (const pattern of ['onTrack', 'offPlan'] as const) {
     it(`fills every kind of record for ${pattern}`, () => {
       let s = 7;
-      const d = demoData({ pattern, today: '2026-12-30', waterGoal: 2500, supplementIds: ['a', 'b'], random: () => (s = (s * 16807) % 2147483647) / 2147483647 });
+      const d = demoData({ pattern, today: '2026-12-30', waterGoal: 2500, random: () => (s = (s * 16807) % 2147483647) / 2147483647 });
       const daily = d.daily as unknown as Record<string, unknown>[];
       for (const key of ['foods', 'water', 'workout', 'mood', 'journal', 'hrv', 'sleepMin', 'sleepScore', 'rhr', 'lumen', 'symptoms', 'intensity', 'maxHr', 'saunaMin', 'remSleepMin', 'deepSleepMin', 'restfulSleepMin', 'charge', 'adherence', 'calories', 'proteinG', 'taken']) {
         expect(daily.some((x) => x[key] != null), key).toBe(true);

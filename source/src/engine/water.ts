@@ -1,5 +1,5 @@
 // Daily water: the goal, the milestones along the way and the run of days it was met.
-import type { Daily } from '../types';
+import type { Daily, Profile } from '../types';
 import { addDays } from './dates';
 
 export const DEFAULT_GOAL = 2500;
@@ -10,6 +10,16 @@ export const MILESTONES = [
   [0.75, 'Nearly there'],
   [1, 'Goal reached'],
 ] as const;
+
+/**
+ * A rule of thumb, not medical advice: 30 ml for each kilogram, 250 ml more for some weekly training
+ * and 500 ml more for four or more sessions, to the nearest 250 ml.
+ */
+export function recommendedWater(p?: Profile | null): number {
+  if (!p?.weightKg || p.health.includes('condition')) return DEFAULT_GOAL;
+  const training = p.sessions >= 4 ? 500 : p.sessions >= 1 ? 250 : 0;
+  return Math.min(4000, Math.max(1500, Math.round((p.weightKg * 30 + training) / 250) * 250));
+}
 
 /** The last milestone passed, and how much more reaches the next. */
 export function progress(ml: number, goal: number) {

@@ -6,6 +6,7 @@ import { FoodAdd, LoggedFood } from './FoodDiary';
 import { Morning, SessionForm } from './LogForms';
 import { EventPlanner, InjuryLog } from './Journal';
 import Photos from './Photos';
+import Supplements from './Supplements';
 import Water from './Water';
 import Wellbeing from './Wellbeing';
 import WorkoutTracker from './WorkoutTracker';
@@ -20,6 +21,7 @@ const CHOICES = [
   ['mood', 'mood', 'How you feel', 'Mood and journal'],
   ['injury', 'training', 'Injury', 'A niggle, strain or tear'],
   ['event', 'food', 'Planned event', 'Birthday, meal out, trip'],
+  ['supplements', 'food', 'Supplements', 'Tick off what you have taken'],
   ['photo', 'camera', 'Progress photo', 'Kept only on this device'],
 ] as const satisfies readonly (readonly [string, IconName, string, string])[];
 
@@ -27,13 +29,13 @@ type Kind = (typeof CHOICES)[number][0];
 
 /** The same logging pieces as the Log screen, in a sheet that opens from anywhere. */
 function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | null }) {
-  const { today } = useApp();
+  const { today, state } = useApp();
   const [kind, setKind] = useState<Kind | null>(initial);
   const [device, setDevice] = useState<Device>('Hume');
   const title = CHOICES.find((c) => c[0] === kind)?.[2] ?? 'What are you logging?';
   return (
     <Sheet title={title} onClose={onClose}>
-      {!kind && CHOICES.map(([k, icon, label, hint]) => (
+      {!kind && CHOICES.filter(([k]) => k !== 'supplements' || state.extras !== false).map(([k, icon, label, hint]) => (
         <button key={k} type="button" onClick={() => setKind(k)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-raised p-3 text-left">
           <Icon name={icon} className="h-7 w-7 text-volt" />
           <span><span className="block text-base font-bold">{label}</span><span className="block text-xs text-muted">{hint}</span></span>
@@ -48,6 +50,7 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
       {kind === 'mood' && <Wellbeing date={today} />}
       {kind === 'injury' && <InjuryLog />}
       {kind === 'event' && <EventPlanner />}
+      {kind === 'supplements' && <Supplements date={today} />}
       {kind === 'photo' && <Photos date={today} />}
     </Sheet>
   );

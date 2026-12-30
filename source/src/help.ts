@@ -175,7 +175,7 @@ const entries = {
   water: () => ({
     title: 'Water',
     what: 'What you have drunk today, with a mark at each quarter of your goal.',
-    how: ['2 to 3 litres suits most adults; heat and hard training raise it.', 'More is not always better. Drinking very large amounts can be harmful.'],
+    how: ['The recommended goal is a rule of thumb from your weight and weekly sessions: 30 ml per kg, plus 250 to 500 ml for training. Heat raises it.', 'More is not always better. Drinking very large amounts can be harmful.'],
   }),
   reminders: () => ({
     title: 'Reminders',
@@ -287,7 +287,7 @@ const entries = {
   }),
   matrix: () => ({
     title: 'Supplement matrix',
-    what: 'Which supplements appear, at what dose, on which kinds of day. It drives the tick list on Today.',
+    what: 'Which supplements appear, at what dose, on which kinds of day. It drives the tick list on Log.',
   }),
   rehab: () => ({
     title: 'Protect sore joints',

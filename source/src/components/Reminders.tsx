@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../data';
 import { calendarFile, due, reminders, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
-import { DEFAULT_GOAL } from '../engine/water';
+import { waterGoal } from '../lib/waterGoal';
 import { askPermission, loadReminders, notify, permission, saveReminders } from '../lib/reminders';
 import { deliver } from '../backup';
 import { prefs } from '../lib/prefs';
@@ -21,7 +21,7 @@ export function ReminderHost() {
       const now = hhmm(new Date());
       // Past midnight the clock starts again.
       const found = due(reminders(loadReminders()), now < last ? '' : last, now)
-        .filter((r) => !(r.kind === 'water' && water >= (prefs.waterGoal() || DEFAULT_GOAL)) && !(r.kind === 'meals' && fasting));
+        .filter((r) => !(r.kind === 'water' && water >= waterGoal(state.profile)) && !(r.kind === 'meals' && fasting));
       last = now;
       // After a long gap, one nudge of each kind is enough.
       for (const r of new Map(found.map((f) => [f.kind, f])).values()) {

@@ -3,7 +3,6 @@ import Dexie from 'dexie';
 import { AthleteDb, db, DEMO_DB, seedConfig } from '../db';
 import { demoData } from '../engine/demo';
 import type { Pattern } from '../engine/sample';
-import { DEFAULT_GOAL } from '../engine/water';
 import { DEMO_KEY, demoPattern } from './demoFlag';
 import { prefs } from './prefs';
 
@@ -36,8 +35,7 @@ async function picture(width: number, date: string): Promise<Blob | null> {
 
 export async function startDemo(pattern: Pattern, today: string) {
   const seed = seedConfig();
-  const supplementIds = seed.supplements.blocks.flatMap((b) => b.items.filter((i) => i.enabled !== false && i.modes.includes('fed')).map((i) => i.id));
-  const d = demoData({ pattern, today, waterGoal: prefs.waterGoal() || DEFAULT_GOAL, supplementIds });
+  const d = demoData({ pattern, today, waterGoal: prefs.waterGoal() });
   const pictures = await Promise.all(d.scans.filter((s) => s.device === 'BioAge').slice(0, 3).map(async (s, n) => ({ id: `demo-photo-${n}`, date: s.date, image: await picture(pattern === 'onTrack' ? 150 - n * 14 : 160 + n * 6, s.date) })));
 
   // Leave the demo database we are in before rebuilding it.
@@ -49,6 +47,7 @@ export async function startDemo(pattern: Pattern, today: string) {
     state: { ...seed.state, ...d.state },
     athlete: { ...seed.athlete, ...d.athlete },
     genetics: d.genetics,
+    supplements: d.supplements,
     foods: { ...seed.foods, ...d.foods },
   };
   await demo.config.bulkPut([...Object.entries(config).map(([key, value]) => ({ key, value })), { key: 'labsSeeded', value: true }]);
