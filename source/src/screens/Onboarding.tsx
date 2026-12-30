@@ -5,6 +5,7 @@ import { parseBackup, restoreBackup } from '../backup';
 import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { soreOf } from '../engine/joints';
 import Guide, { GUIDES, GuideSays, type Pose } from '../components/art/Guide';
+import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
@@ -19,6 +20,19 @@ const HEALTH = [
   ['eating', 'A current or past eating disorder'],
   ['diabetes', 'Diabetes, or medicine for blood sugar'],
   ['condition', 'A heart, kidney or other condition that affects diet'],
+] as const;
+
+const PRINCIPLES = [
+  ['Evidence over ego', 'Consistency, recovery and clean data, not punishment or arbitrary numbers.'],
+  ['Biology as the baseline', 'Your body, allergies and injury history come first, not a template.'],
+  ['Private by design', 'Your records stay on your device. No account, no subscription.'],
+  ['Adaptive realism', 'Travel, poor sleep and niggles happen. The plan adjusts.'],
+] as const;
+
+const DAILY = [
+  ['Check in', 'About 30 seconds: how you slept, how you feel, anything sore.'],
+  ['Follow today', 'What to eat and how to train, adjusted to that check-in.'],
+  ['Watch the trend', 'Weeks of data, not one noisy day. Add test results under Biology when you have them.'],
 ] as const;
 
 const Choice = ({ on, title, hint, onClick }: { on: boolean; title: string; hint: string; onClick: () => void }) => (
@@ -126,13 +140,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const name = d.name?.trim();
   // What the guide says on each screen, reacting to the answers as they arrive.
   const says: Record<Exclude<(typeof STEPS)[number], 'welcome'>, [Pose, string]> = {
-    about: ['point', `Lovely to meet you${name ? `, ${name}` : ''}. First, a little about you. No judgement here, just numbers for the maths.`],
-    health: ['care', d.health!.length ? 'Thank you for trusting me with that. I will be careful with what I suggest.' : 'This one matters. Your safety comes before any goal.'],
-    goal: ['cheer', d.goal ? `"${GOALS[d.goal].label}". I like it. Let's make it realistic, so it sticks.` : 'Now the exciting part. What would make you proud?'],
-    activity: ['point', sore.length ? 'Sorry something is sore. We will work around it, not through it.' : 'Every bit of movement counts, including the walk to the kettle.'],
-    eating: ['rest', 'There is no perfect way to eat. The best one is the one you can live with.'],
-    routine: ['care', 'Nearly there. Sleep is where the progress really happens.'],
-    plan: ['cheer', `You did it${name ? `, ${name}` : ''}! Here is your starting point. We will adjust it together.`],
+    about: ['point', `Good to have you${name ? `, ${name}` : ''}. We start with your body, not a template.`],
+    health: ['care', d.health!.length ? 'Noted. That changes what is safe to suggest, and I will stick to it.' : 'Safety sets the limits. Everything else is built inside them.'],
+    goal: ['cheer', d.goal ? `"${GOALS[d.goal].label}". Good. We will pace it so it lasts.` : 'Pick the one that matters now. You can change it when life does.'],
+    activity: ['point', sore.length ? 'We train around a niggle, not through it.' : 'Count the whole week, not your best week.'],
+    eating: ['rest', 'Fasting is a tool, not a badge. Choose what you can keep doing.'],
+    routine: ['care', 'Recovery is where the training pays off, so sleep shapes the plan.'],
+    plan: ['cheer', `That is your baseline${name ? `, ${name}` : ''}. Now we learn from what really happens.`],
   };
 
   return (
@@ -149,23 +163,25 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         {id !== 'welcome' && <GuideSays key={id} who={who} pose={says[id][0]}>{says[id][1]}</GuideSays>}
         {id === 'welcome' && (
           <>
-            {heading(old ? 'Update your plan' : 'Let\'s build your plan', 'About two minutes. Your answers set your daily calories and nutrients, and you can change them at any time.')}
+            <Brand className="text-base" />
+            {heading(old ? 'Update your plan' : 'Your biology. Your plan.', old ? 'Change any answer. Your targets update to match.' : 'Turn your own body, habits and data into calm daily decisions, in a tool you completely own.')}
+            {!old && (
+              <ul className="grid grid-cols-2 gap-2">
+                {PRINCIPLES.map(([title, text]) => <li key={title} className="rounded-2xl border border-line bg-surface p-3"><p className="text-sm font-black text-volt">{title}</p><p className="mt-1 text-xs text-muted">{text}</p></li>)}
+              </ul>
+            )}
             <div>
               <p className="mb-2 text-sm font-bold">Who would you like alongside you?</p>
               <div role="radiogroup" aria-label="Your guide" className="grid grid-cols-2 gap-2">
                 {(Object.keys(GUIDES) as GuideName[]).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={who === k} onClick={() => { setWho(k); prefs.setGuide(k); }} className={`flex flex-col items-center rounded-2xl border p-2 ${who === k ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
-                    <Guide who={k} pose={who === k ? 'wave' : 'rest'} className="h-28 w-[5.25rem]" />
+                    <Guide who={k} pose={who === k ? 'wave' : 'rest'} className="h-44 w-[8.25rem]" />
                     <span className="text-sm font-bold">{GUIDES[k].name}{who === k && ' ✓'}</span>
                   </button>
                 ))}
               </div>
             </div>
-            <ul className="space-y-2 text-sm">
-              <li>✓ Everything stays on this device. No account.</li>
-              <li>✓ We only ask what changes your plan.</li>
-              <li>✓ Figures are estimates for guidance, not medical advice.</li>
-            </ul>
+            <p className="text-xs text-muted">About two minutes. We only ask what changes your plan. Figures are estimates for guidance, not medical advice.</p>
             <Field label="What should we call you? (optional)"><input autoComplete="given-name" value={d.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
             {!old && (
               <label className="block text-sm underline">
@@ -282,6 +298,12 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 <p className="text-sm text-muted">Daily guides: fibre {t.fibre} g or more, saturated fat under {t.satFat} g, total sugars under {t.sugar} g, salt under {t.salt} g.</p>
               </>
             )}
+            <div className="rounded-2xl bg-surface p-4 text-sm">
+              <p className="font-bold">How it works day to day</p>
+              <ol className="mt-2 space-y-2">
+                {DAILY.map(([title, text], i) => <li key={title} className="flex gap-3"><span aria-hidden className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-volt text-xs font-black text-on-volt">{i + 1}</span><span><span className="font-bold">{title}.</span> <span className="text-muted">{text}</span></span></li>)}
+              </ol>
+            </div>
             {g!.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
             {bmi(profile.weightKg, profile.heightCm) < 18.5 && <Banner tone="warn" title="It is worth talking to your GP about your weight." />}
           </>

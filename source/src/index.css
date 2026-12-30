@@ -85,7 +85,7 @@ select {
 @keyframes art-rise { from { transform: translateY(60px); } }
 @media (prefers-reduced-motion: no-preference) {
   .art-bob { animation: art-bob 3s ease-in-out infinite; }
-  .art-wave { animation: art-wave 0.9s ease-in-out infinite; transform-origin: 78px 82px; }
+  .art-wave { animation: art-wave 0.9s ease-in-out infinite; }
   .art-blink { animation: art-blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
   .art-float { animation: art-float 3.4s ease-in-out infinite; }
   .art-twinkle { animation: art-twinkle 2.2s ease-in-out infinite; }

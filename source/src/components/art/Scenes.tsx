@@ -1,104 +1,100 @@
 // The five pictures of the intro, each on a 320 by 260 canvas.
 import { GuideBody } from './Guide';
 
-const Stars = () => (
-  <g fill="#fff">
-    {[[30, 30, 2], [80, 60, 1.5], [250, 30, 2.5], [290, 80, 1.5], [170, 22, 1.5], [215, 66, 2], [50, 100, 1.5]].map(([x, y, r], i) => <circle key={i} className="art-twinkle" style={{ animationDelay: `${i * 0.3}s` }} cx={x} cy={y} r={r} />)}
-  </g>
-);
-const Hills = ({ a, b }: { a: string; b: string }) => (
+const VOLT = '#c8f135';
+
+/** A gym floor in one-point perspective, with a slanted band of light behind. */
+const Stage = ({ glow }: { glow: string }) => (
   <>
-    <path d="M0 200Q90 150 180 195T320 180V260H0Z" fill={a} />
-    <path d="M0 232Q110 196 220 228T320 222V260H0Z" fill={b} />
+    <rect width="320" height="260" fill="#10151f" />
+    <path d="M120 0H215L135 260H40Z" fill={glow} opacity="0.2" />
+    <path d="M232 0H262L182 260H152Z" fill={glow} opacity="0.12" />
+    <path d="M0 232H320V260H0Z" fill="#0a0d12" />
+    <path d="M0 232H320" stroke={glow} strokeWidth="2" opacity="0.7" />
+    <path d="M40 260L90 232M160 260V232M280 260L230 232" stroke={glow} opacity="0.3" />
   </>
 );
 const At = ({ x, y, s = 1, children }: { x: number; y: number; s?: number; children: React.ReactNode }) => <g transform={`translate(${x} ${y}) scale(${s})`}>{children}</g>;
 
 export const SCENES = [
   {
-    title: 'Hello. We are so glad you are here.',
-    text: 'Getting stronger or healthier is personal. You will not be doing it on your own.',
-    sky: '#2b1f63',
+    title: 'Your biology is the baseline',
+    text: 'Generic plans ignore your food reactions, injury history and the night you just had. This one starts with you.',
+    sky: 'linear-gradient(170deg,#1c2436,#0a0d12 70%)',
     art: (
       <>
-        <Stars />
-        <circle className="art-rise" cx="160" cy="150" r="52" fill="#ffb03a" />
-        <Hills a="#5b3fa8" b="#3c2b7d" />
-        <At x={52} y={80}><GuideBody who="maya" pose="wave" /></At>
-        <At x={150} y={80}><GuideBody who="theo" pose="wave" /></At>
+        <Stage glow={VOLT} />
+        <At x={14} y={24} s={1.4}><GuideBody who="maya" /></At>
+        <At x={138} y={24} s={1.4}><GuideBody who="theo" /></At>
       </>
     ),
   },
   {
-    title: 'Food, without the homework',
-    text: 'Snap it, scan it or jot it down. We add it up and show what is left in your day.',
-    sky: '#0f4c5c',
+    title: 'Thirty seconds, then you know',
+    text: 'A quick check-in turns sleep, soreness and stress into a clear call on what to eat and how hard to train.',
+    sky: 'linear-gradient(170deg,#0f3b3a,#0a0d12 70%)',
     art: (
       <>
-        <Stars />
-        <Hills a="#1a7a72" b="#12605c" />
-        <At x={24} y={78}><GuideBody who="maya" pose="point" /></At>
-        <At x={150} y={60}>
+        <Stage glow="#2fc4b2" />
+        <At x={14} y={33} s={1.35}><GuideBody who="maya" pose="point" /></At>
+        <g className="art-float">
+          <rect x="178" y="52" width="120" height="138" rx="16" fill="#1d2530" stroke="#2b3544" />
+          {[['Sleep', 84], ['Recovery', 62], ['Fuel', 74]].map(([label, w], i) => (
+            <g key={label} transform={`translate(192 ${74 + i * 34})`}>
+              <text fill="#f3f6fa" fontSize="11" fontWeight="700">{label}</text>
+              <rect y="7" width="92" height="7" rx="3.5" fill="#0a0d12" />
+              <rect y="7" width={w} height="7" rx="3.5" fill={VOLT} />
+            </g>
+          ))}
+        </g>
+      </>
+    ),
+  },
+  {
+    title: 'It adapts when life does',
+    text: 'Travel, poor sleep, a niggle: the session changes, and easy weeks and diet breaks are built in.',
+    sky: 'linear-gradient(170deg,#4a1d22,#0a0d12 70%)',
+    art: (
+      <>
+        <Stage glow="#ff5a4f" />
+        <At x={76} y={33} s={1.35}><GuideBody who="theo" pose="cheer" /></At>
+        {/* The bar sits in the hands of the cheer pose. */}
+        <g className="art-bob" fill="#e9edf5">
+          <rect x="84" y="52" width="146" height="5" rx="2.5" />
+          {[74, 86, 222, 234].map((x, i) => <rect key={x} x={x} y={i === 0 || i === 3 ? 40 : 34} width="10" height={i === 0 || i === 3 ? 29 : 41} rx="3" fill={i === 0 || i === 3 ? '#8b96aa' : VOLT} />)}
+        </g>
+      </>
+    ),
+  },
+  {
+    title: 'Private by design',
+    text: 'No account and no subscription. Your records stay on this device unless you choose to send something.',
+    sky: 'linear-gradient(170deg,#172c55,#0a0d12 70%)',
+    art: (
+      <>
+        <Stage glow="#57a5ff" />
+        <At x={22} y={33} s={1.35}><GuideBody who="maya" pose="care" /></At>
+        <At x={170} y={62}>
           <g className="art-float">
-            <circle cx="70" cy="70" r="64" fill="#fff6e6" />
-            <circle cx="70" cy="70" r="46" fill="#ffe3b0" />
-            <circle cx="52" cy="56" r="20" fill="#5cbf60" />
-            <circle cx="92" cy="62" r="16" fill="#ff6f61" />
-            <ellipse cx="70" cy="94" rx="28" ry="17" fill="#e59a4a" />
+            <path d="M60 4L112 22V70C112 108 86 132 60 142C34 132 8 108 8 70V22Z" fill="#1d2530" stroke={VOLT} strokeWidth="4" />
+            <rect x="38" y="62" width="44" height="34" rx="6" fill={VOLT} />
+            <path d="M46 62V52a14 14 0 0 1 28 0v10" fill="none" stroke={VOLT} strokeWidth="7" />
+            <circle cx="60" cy="78" r="6" fill="#0a0d12" />
           </g>
         </At>
       </>
     ),
   },
   {
-    title: 'Training that listens to your body',
-    text: 'Sore knee, cranky shoulder, short night? Your plan bends around it.',
-    sky: '#7a2e4d',
+    title: 'Evidence over ego',
+    text: 'Consistency and recovery beat punishment. Build something that lasts years, not weeks.',
+    sky: 'linear-gradient(170deg,#2c3a12,#0a0d12 70%)',
     art: (
       <>
-        <Stars />
-        <Hills a="#b4475f" b="#8f3652" />
-        <At x={96} y={76}><GuideBody who="theo" pose="cheer" /></At>
-        <g className="art-float" fill="#ffd166">
-          <At x={101} y={118}><rect x="-20" y="-16" width="11" height="32" rx="4" /><rect x="-9" y="-3" width="134" height="6" rx="3" /><rect x="125" y="-16" width="11" height="32" rx="4" /></At>
-        </g>
-        <path className="art-twinkle" d="M262 96c10-14 30-2 20 14l-20 20-20-20c-10-16 10-28 20-14z" fill="#ff8fa3" />
-      </>
-    ),
-  },
-  {
-    title: 'Yours, and only yours',
-    text: 'No account. Your records live on this device, and you decide if anything ever leaves it.',
-    sky: '#173a70',
-    art: (
-      <>
-        <Stars />
-        <Hills a="#2a5aa0" b="#204a86" />
-        <At x={34} y={78}><GuideBody who="maya" pose="care" /></At>
-        <At x={170} y={66}>
-          <g className="art-float">
-            <path d="M60 4L112 22V70C112 108 86 132 60 142C34 132 8 108 8 70V22Z" fill="#7ee081" />
-            <rect x="38" y="62" width="44" height="34" rx="8" fill="#14532d" />
-            <path d="M46 62V52a14 14 0 0 1 28 0v10" fill="none" stroke="#14532d" strokeWidth="8" />
-            <circle cx="60" cy="78" r="6" fill="#7ee081" />
-          </g>
-        </At>
-      </>
-    ),
-  },
-  {
-    title: 'Ready when you are',
-    text: 'A few friendly questions, about two minutes, and your plan is waiting.',
-    sky: '#4a1d7a',
-    art: (
-      <>
-        <Stars />
-        <Hills a="#7b3fb3" b="#5e2c93" />
-        <g>
-          {[['#ffd166', 46, 70], ['#ff6f61', 268, 60], ['#7ee081', 96, 34], ['#57c7ff', 222, 40], ['#ff8fa3', 160, 56]].map(([c, x, y], i) => <rect key={i} className="art-float" style={{ animationDelay: `${i * 0.25}s` }} x={x as number} y={y as number} width="10" height="10" rx="3" fill={c as string} />)}
-        </g>
-        <At x={46} y={80}><GuideBody who="maya" pose="cheer" /></At>
-        <At x={156} y={80}><GuideBody who="theo" pose="cheer" /></At>
+        <Stage glow={VOLT} />
+        <path className="art-twinkle" d="M183 20L139 92H167L157 148L205 70H177Z" fill={VOLT} />
+        <At x={-2} y={33} s={1.35}><GuideBody who="maya" pose="cheer" /></At>
+        <At x={160} y={33} s={1.35}><GuideBody who="theo" pose="cheer" /></At>
       </>
     ),
   },

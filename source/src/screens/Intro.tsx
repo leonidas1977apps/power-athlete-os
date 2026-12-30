@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SCENES } from '../components/art/Scenes';
+import Brand, { TAGLINE } from '../components/Brand';
 import Icon from '../components/Icons';
 import { playScene, stopJingle } from '../lib/jingle';
 import { prefs } from '../lib/prefs';
@@ -37,10 +38,15 @@ export default function Intro({ onDone }: { onDone: () => void }) {
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <div className="flex min-h-11 items-center gap-2">
           <div className="flex flex-1 gap-1.5" aria-label={`Scene ${Math.max(1, at + 1)} of ${SCENES.length}`}>
-            {SCENES.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= at ? 'bg-white' : 'bg-white/30'}`} />)}
+            {SCENES.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= at ? 'bg-[#c8f135]' : 'bg-white/30'}`} />)}
           </div>
           <button type="button" aria-label={sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={sound} onClick={toggle} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15"><Icon name={sound ? 'sound' : 'muted'} className="h-5 w-5" /></button>
           <button type="button" onClick={done} className="min-h-11 rounded-full bg-white/15 px-4 text-sm font-bold">Skip</button>
+        </div>
+
+        <div className="mt-3 text-center">
+          <Brand className="text-lg" />
+          <p className="text-xs font-bold text-white/70">{TAGLINE}</p>
         </div>
 
         <div className="relative my-auto py-4">
@@ -54,17 +60,17 @@ export default function Intro({ onDone }: { onDone: () => void }) {
         </div>
 
         <div aria-live="polite" className="min-h-28 text-center">
-          <h1 className="text-2xl font-black">{scene.title}</h1>
+          <h1 className="text-2xl font-black uppercase italic">{scene.title}</h1>
           <p className="mt-2 text-white/85">{scene.text}</p>
         </div>
 
         {at < 0 ? (
           <div className="space-y-2">
-            <button type="button" onClick={() => begin(true)} className="min-h-12 w-full rounded-2xl bg-white text-base font-black text-[#241a52]">Show me, with sound</button>
+            <button type="button" onClick={() => begin(true)} className="min-h-12 w-full rounded-2xl bg-[#c8f135] text-base font-black text-[#0a0d12]">Show me, with sound</button>
             <button type="button" onClick={() => begin(false)} className="min-h-11 w-full text-sm font-bold underline">Without sound</button>
           </div>
         ) : (
-          <button type="button" onClick={() => (last ? done() : setAt(at + 1))} className="min-h-12 w-full rounded-2xl bg-white text-base font-black text-[#241a52]">{last ? 'Let\'s go' : 'Next'}</button>
+          <button type="button" onClick={() => (last ? done() : setAt(at + 1))} className="min-h-12 w-full rounded-2xl bg-[#c8f135] text-base font-black text-[#0a0d12]">{last ? 'Build my plan' : 'Next'}</button>
         )}
       </div>
     </main>

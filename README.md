@@ -1,8 +1,12 @@
 # Power Athlete OS
 
-A personal training, nutrition and recovery diary. It installs to a phone home screen, works offline, and keeps every record on the device. There is no server, account or analytics.
+**Train on your biology.** A private, offline-first operating system that adapts training, fasting, recovery and nutrition to an individual's own biology and day-to-day readiness.
 
-Two optional features go online: a barcode lookup sends the barcode number to [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL), and a photo estimate sends the photo to Anthropic using your own API key, which is stored only on the device and left out of backups.
+It exists to help self-directed athletes make calm daily decisions from their own data, in a tool they completely own. Four principles: evidence over ego, biology as the baseline, privacy by design and adaptive realism.
+
+It installs to a phone home screen, works offline, and keeps every record on the device. There is no server, account or analytics.
+
+Optional features go online only when you use them: a barcode lookup sends the barcode number to [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL); photo estimates and document reading send that photo or file to the AI provider you choose (Anthropic, Google or OpenAI) with your own API key, stored only on the device and left out of backups; and the exercise library is downloaded from GitHub.
 
 This repository holds the app only. Logs, scans, lab panels and profile notes live in the phone's storage.
 
