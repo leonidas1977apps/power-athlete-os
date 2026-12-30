@@ -3,6 +3,7 @@ import { useApp, useNow } from '../data';
 import { patchState } from '../db';
 import { atTime, fmtDate, fmtDuration, localDate } from '../engine/dates';
 import { fastStartWarnings, type DayPlan } from '../engine/plan';
+import EatingCard from './Eating';
 import { Badge, Banner, Button, Card, Field, Modal } from './ui';
 
 const hhmm = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -58,9 +59,27 @@ export default function FastingCard({ plan, controls }: { plan: DayPlan; control
     );
   }
 
+  const extended = !state.profile || state.profile.eating === 'programme';
+  const ask = confirm && (
+    <Modal title={`Start a ${protocol.fasting.targetHours} h fast now?`} actions={<><Button variant={confirm.length ? 'primary' : 'ghost'} onClick={() => setConfirm(null)}>Don't start</Button><Button variant={confirm.length ? 'ghost' : 'primary'} onClick={start}>{confirm.length ? 'Start anyway' : 'Start fast'}</Button></>}>
+      {confirm.map((w) => <p key={w}>▲ {w}</p>)}
+      <p className="text-muted">Rest or an easy Zone 2 walk only while fasting.</p>
+    </Modal>
+  );
+
+  // Everyday patterns have their own card, built on the person's own times.
+  if (plan.nutrition === '18:6' || plan.nutrition === '16:8') {
+    return (
+      <EatingCard>
+        {extended && controls && <Button className="mt-3" onClick={requestStart}>Start extended fast</Button>}
+        {ask}
+      </EatingCard>
+    );
+  }
+
   let title = 'Eating window';
   let line = '';
-  if (plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad') {
+  if (plan.nutrition === 'omad') {
     const w = protocol.windows[plan.nutrition];
     const open = atTime(now, w.start).getTime();
     const close = atTime(now, w.end).getTime();
@@ -85,12 +104,7 @@ export default function FastingCard({ plan, controls }: { plan: DayPlan; control
       )}
       {!controls && (!state.profile || state.profile.eating === 'programme') && <a href="#log" className="mt-3 inline-block text-sm font-semibold underline">Start an extended fast under Log</a>}
       {controls && (!state.profile || state.profile.eating === 'programme') && <Button className="mt-3" variant={plan.nutrition === 'fast' ? 'primary' : 'ghost'} onClick={requestStart}>Start extended fast</Button>}
-      {confirm && (
-        <Modal title={`Start a ${protocol.fasting.targetHours} h fast now?`} actions={<><Button variant={confirm.length ? 'primary' : 'ghost'} onClick={() => setConfirm(null)}>Don't start</Button><Button variant={confirm.length ? 'ghost' : 'primary'} onClick={start}>{confirm.length ? 'Start anyway' : 'Start fast'}</Button></>}>
-          {confirm.map((w) => <p key={w}>▲ {w}</p>)}
-          <p className="text-muted">Rest or an easy Zone 2 walk only while fasting.</p>
-        </Modal>
-      )}
+      {ask}
     </Card>
   );
 }

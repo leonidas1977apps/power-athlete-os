@@ -1,10 +1,12 @@
 // When to nudge, and the same times as a calendar file for reminders while the app is closed.
-export type Kind = 'water' | 'meals' | 'supplements' | 'sleep';
+export type Kind = 'water' | 'meals' | 'supplements' | 'sleep' | 'fasting';
 export interface ReminderSettings {
   water: { on: boolean; from: string; to: string; every: number };
   meals: { on: boolean; times: string[] };
   supplements: { on: boolean; times: string[] };
   sleep: { on: boolean; times: string[] };
+  /** Times come from the eating schedule, so there are none to keep here. */
+  fasting: { on: boolean };
 }
 export interface Reminder { id: string; kind: Kind; time: string; title: string; body: string }
 
@@ -13,6 +15,7 @@ export const DEFAULTS: ReminderSettings = {
   meals: { on: false, times: ['08:00', '13:00', '19:00'] },
   supplements: { on: false, times: ['08:00', '21:00'] },
   sleep: { on: false, times: ['22:00'] },
+  fasting: { on: false },
 };
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -24,6 +27,7 @@ const TEXT: Record<Kind, [string, string]> = {
   meals: ['Time to eat', 'Log it while it is fresh in your mind.'],
   supplements: ['Supplements', 'Check today\'s list and tick them off.'],
   sleep: ['Time to wind down', 'Bed soon keeps tomorrow on track.'],
+  fasting: ['Eating window', 'Your eating times have changed.'],
 };
 
 export function reminders(s: ReminderSettings): Reminder[] {

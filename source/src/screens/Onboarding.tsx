@@ -10,6 +10,7 @@ import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
+import { EatingFields, startingTimes } from '../components/Eating';
 import { Banner, Button, Field, NumberInput, Segmented, Toggle, num, str } from '../components/ui';
 import { DAY_JOB, GOALS, PACES, bmi, guard, minHealthyKg, targets, type Goal } from '../engine/targets';
 import type { Profile } from '../types';
@@ -68,7 +69,7 @@ function Measure({ label, metric, value, onChange }: { label: 'Weight' | 'Height
 }
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
-  const { state, daily, scans } = useApp();
+  const { state, daily, scans, protocol } = useApp();
   const old = state.profile ?? undefined;
   const [step, setStep] = useState(0);
   const [metric, setMetric] = useState(true);
@@ -76,6 +77,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [age, setAge] = useState(str(old?.age));
   const [sore, setSore] = useState(() => soreOf(state));
   // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
+  const [times, setTimes] = useState(() => state.eating ?? startingTimes(protocol));
   const [schedule, setSchedule] = useState(!old && state.extras === false && !daily.length && !scans.length);
   const [error, setError] = useState('');
   // New people see silhouettes until they pick; anyone already set up sees their buddy as it is.
@@ -118,6 +120,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       if (!old) prefs.setTourDue(true);
       await applyProfile(profile, { sore, schedule });
+      if (profile.eating !== 'open' && !guard(profile).noFasting) await patchState({ eating: times });
       fanfare();
       onDone();
     } catch (e) {
@@ -279,6 +282,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 </>
               )}
             </div>
+            {d.eating !== 'open' && !g?.noFasting && <div className="rounded-2xl border border-line bg-raised p-3"><EatingFields value={times} onChange={setTimes} /></div>}
             <p className="text-xs font-semibold text-muted">Any allergies or intolerances? We will warn you when a scanned product lists them.</p>
             <AllergyPicker value={d.allergens!} onChange={(allergens) => set({ allergens })} />
           </>

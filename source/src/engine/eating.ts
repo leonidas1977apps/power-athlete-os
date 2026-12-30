@@ -1,0 +1,70 @@
+// The daily eating window: usual times, exceptions by weekday, and what actually happened.
+// Times are minutes from 00:00 of the day they belong to, so a late night can run past 1440.
+import { addDays, weekdayIndex } from './dates';
+import type { EatingTimes, Nutrition } from '../types';
+
+/** A late night never leaves less than this to eat in. */
+const SHORTEST = 180;
+const HOURS: Partial<Record<Nutrition, number>> = { '16:8': 16, '18:6': 18 };
+
+export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+export const toClock = (m: number) => {
+  const x = ((m % 1440) + 1440) % 1440;
+  return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+};
+/** A time that reads earlier than the window opens belongs to the small hours after it. */
+const after = (t: string, open: number) => (toMin(t) <= open ? toMin(t) + 1440 : toMin(t));
+
+export interface EatingWindow {
+  open: number;
+  close: number;
+  fastHours: number;
+  /** When it would open with no late night behind it. */
+  usualOpen: number;
+  /** Last meal before this window, as minutes from this day (so normally negative). */
+  lastMeal?: number;
+}
+
+/** Null when the day has no eating window: not a fasting day, or taken off. */
+export function eatingWindow(date: string, nutritionOf: (d: string) => Nutrition, times: EatingTimes): EatingWindow | null {
+  let previous: number | undefined;
+  let result: EatingWindow | null = null;
+  // Start two days back, so a late night carries forward.
+  for (const d of [addDays(date, -2), addDays(date, -1), date]) {
+    const hours = HOURS[nutritionOf(d)];
+    const day = times.days[weekdayIndex(d)] ?? {};
+    const log = times.log[d] ?? {};
+    if (!hours || (log.off ?? day.off)) {
+      previous = undefined;
+      result = null;
+      continue;
+    }
+    const usualOpen = toMin(day.first ?? times.usual);
+    const lastMeal = previous == null ? undefined : previous - 1440;
+    const open = log.first ? toMin(log.first) : Math.max(usualOpen, lastMeal == null ? 0 : lastMeal + hours * 60);
+    const last = log.last ?? day.last;
+    const planned = last ? after(last, usualOpen) : usualOpen + (24 - hours) * 60;
+    const close = Math.max(planned, open + SHORTEST);
+    result = { open, close, fastHours: hours, usualOpen, lastMeal };
+    previous = log.done ? after(log.done, Math.min(open, usualOpen)) : close;
+  }
+  return result;
+}
+
+export type EatingStatus = 'before' | 'eating' | 'closed';
+
+export function eatingStatus(now: number, w: EatingWindow, log: { ate?: string; done?: string } = {}): EatingStatus {
+  if (log.done && now >= after(log.done, Math.min(w.open, w.usualOpen))) return 'closed';
+  if (log.ate && now >= toMin(log.ate)) return now <= w.close ? 'eating' : 'closed';
+  return now < w.open ? 'before' : now <= w.close ? 'eating' : 'closed';
+}
+
+/** The prompts for one day. */
+export function windowPrompts(w: EatingWindow | null): { time: string; title: string; body: string }[] {
+  if (!w) return [];
+  return [
+    { at: w.open, title: 'Eating window open', body: 'Time for your first meal.' },
+    { at: w.close - 30, title: '30 minutes left to eat', body: 'Have your last meal now.' },
+    { at: w.close, title: 'Window closed', body: 'Your fast starts now.' },
+  ].filter((p) => p.at < 1440).map(({ at, ...p }) => ({ ...p, time: toClock(at) }));
+}

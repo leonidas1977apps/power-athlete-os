@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../data';
+import { eatingWindow, toMin, windowPrompts } from '../engine/eating';
+import { EatingSheet, nutritionOf } from './Eating';
 import { calendarFile, due, reminders, windDown, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
 import { waterGoal } from '../lib/waterGoal';
 import { askPermission, loadReminders, notify, permission, saveReminders } from '../lib/reminders';
@@ -11,16 +13,22 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 
 /** Watches the clock while the app is open or recently in the background. */
 export function ReminderHost() {
-  const { daily, today, state } = useApp();
+  const { daily, today, state, protocol } = useApp();
   const [shown, setShown] = useState<Reminder | null>(null);
   const water = daily.find((d) => d.date === today)?.water ?? 0;
   const fasting = !!state.activeFast;
+  const window = state.eating ? eatingWindow(today, nutritionOf(state, protocol, today), state.eating) : null;
+  const windowKey = window ? `${window.open}-${window.close}` : '';
   useEffect(() => {
     let last = hhmm(new Date());
     const look = () => {
       const now = hhmm(new Date());
       // Past midnight the clock starts again.
-      const found = due(reminders(loadReminders()), now < last ? '' : last, now)
+      const chosen = loadReminders();
+      const prompts: Reminder[] = chosen.fasting.on ? windowPrompts(window).map((p) => ({ ...p, id: `fasting-${p.time}`, kind: 'fasting' })) : [];
+      // No prompt to eat while the window is shut.
+      const inWindow = (r: Reminder) => r.kind !== 'meals' || !window || (toMin(r.time) >= window.open && toMin(r.time) <= window.close);
+      const found = due([...reminders(chosen).filter(inWindow), ...prompts].sort((a, b) => a.time.localeCompare(b.time)), now < last ? '' : last, now)
         .filter((r) => !(r.kind === 'water' && water >= waterGoal(state.profile)) && !(r.kind === 'meals' && fasting));
       last = now;
       // After a long gap, one nudge of each kind is enough.
@@ -32,7 +40,7 @@ export function ReminderHost() {
     const id = setInterval(look, 20_000);
     document.addEventListener('visibilitychange', look);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
-  }, [water, fasting]);
+  }, [water, fasting, windowKey]);
   if (!shown) return null;
   return (
     <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-volt bg-surface p-3 text-sm shadow-lg">
@@ -62,15 +70,17 @@ export function ReminderConsent({ onDone }: { onDone: () => void }) {
   const [want, setWant] = useState<Record<Kind, boolean>>(() => {
     // Nothing is ticked for anyone: each one is their own choice.
     const s = loadReminders();
-    return { water: s.water.on, meals: s.meals.on, supplements: s.supplements.on, sleep: s.sleep.on };
+    return { water: s.water.on, meals: s.meals.on, supplements: s.supplements.on, sleep: s.sleep.on, fasting: s.fasting.on };
   });
   const [blocked, setBlocked] = useState(false);
   const kinds: [Kind, string, string][] = [['water', 'Water', 'Through the day'], ['meals', 'Meals', 'At mealtimes']];
   if (state.extras !== false) kinds.push(['supplements', 'Supplements', 'When a dose is due']);
   kinds.push(['sleep', 'Sleep', 'Before bed']);
+  const fasts = state.profile?.eating === '16:8' || state.profile?.eating === '18:6' || state.profile?.eating === 'programme';
+  if (fasts) kinds.push(['fasting', 'Eating window', 'When it opens and closes']);
   const save = (on: boolean) => {
     const s = loadReminders();
-    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false }, sleep: { on: on && want.sleep, times: s.sleep.on ? s.sleep.times : [windDown(state.profile?.bedtime)] } });
+    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false }, sleep: { on: on && want.sleep, times: s.sleep.on ? s.sleep.times : [windDown(state.profile?.bedtime)] }, fasting: { on: on && want.fasting && fasts } });
   };
   const allow = async () => {
     save(true);
@@ -108,6 +118,7 @@ export default function ReminderSettingsCard() {
   });
   const [allowed, setAllowed] = useState(permission);
   const [message, setMessage] = useState('');
+  const [editing, setEditing] = useState(false);
   const save = (next: ReminderSettings) => { saveReminders(next); setS(next); };
   const set = <K extends Kind>(kind: K, patch: Partial<ReminderSettings[K]>) => {
     save({ ...s, [kind]: { ...s[kind], ...patch } });
@@ -132,6 +143,14 @@ export default function ReminderSettingsCard() {
       {s.supplements.on && <Times label="Dose" times={s.supplements.times} onChange={(times) => set('supplements', { times })} />}
       <Toggle label="Sleep" checked={s.sleep.on} onChange={(on) => set('sleep', { on })} />
       {s.sleep.on && <Times label="Reminder" times={s.sleep.times} onChange={(times) => set('sleep', { times })} />}
+
+      {state.profile && state.profile.eating !== 'open' && (
+        <>
+          <Toggle label="Eating window" hint="Open, closing soon and closed, from your eating times" checked={s.fasting.on} onChange={(on) => set('fasting', { on })} />
+          <button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => setEditing(true)}>Edit eating times</button>
+          {editing && <EatingSheet onClose={() => setEditing(false)} />}
+        </>
+      )}
 
       <div className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
         {allowed === 'granted' && <><p className="font-semibold text-volt">✓ Notifications allowed</p><Button className="w-full" onClick={test}>Send a test notification</Button></>}

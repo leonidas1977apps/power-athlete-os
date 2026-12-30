@@ -40,7 +40,18 @@ export interface Supplements { blocks: SupplementBlock[] }
 
 export interface DietBreakEvent { id: string; start: string; days: number; reason: string; cancelled?: boolean }
 
+/** Weekday 0 is Monday. */
+export interface EatingTimes {
+  /** Usual first meal. The window length follows the fasting pattern. */
+  usual: string;
+  days: Partial<Record<number, { first?: string; last?: string; off?: boolean }>>;
+  /** One-off changes and what happened, by date. `ate` and `done` are actual first and last meals. */
+  log: Record<string, { first?: string; last?: string; off?: boolean; ate?: string; done?: string }>;
+}
+
 export interface AppState {
+  /** Undefined until the person has said when they eat. */
+  eating?: EatingTimes;
   /** undefined: not asked yet. null: skipped. */
   profile?: Profile | null;
   /** Device readings, supplements and other athlete tracking. Undefined means on, for installs that predate it. */

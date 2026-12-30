@@ -18,6 +18,8 @@ import { hydrationDistortion } from '../engine/trends';
 import { dnaCutoff } from '../engine/dna';
 import { ELECTROLYTE_SYMPTOMS } from '../engine/symptoms';
 import { addDays, fmtDate, fmtDuration } from '../engine/dates';
+import { nutritionOf } from '../components/Eating';
+import { eatingWindow, toClock } from '../engine/eating';
 
 const NUTRITION = { open: 'Regular meals', '18:6': '18:6 Fast', '16:8': '16:8 Fast (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
 const LOAD = { L: 'Low', M: 'Medium', H: 'High' };
@@ -41,6 +43,8 @@ export default function Today() {
 
       <DailyCard />
       <div data-tour="streak"><Streak /></div>
+      {/* Up top, so what to do about eating right now is the first thing seen. */}
+      {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
       <WeekReady />
       <Ahead />
       <PhaseTracks plan={plan} />
@@ -72,7 +76,6 @@ export default function Today() {
         </Banner>
       )}
 
-      {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
       <CaffeineClock />
       {state.extras !== false && <NutritionCard plan={plan} />}
     </>
@@ -97,11 +100,14 @@ function Ahead() {
 }
 
 function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number | null }) {
-  const { windows } = useApp().protocol;
+  const { state, protocol, today } = useApp();
+  const { windows } = protocol;
+  const own = state.eating && eatingWindow(plan.date, nutritionOf(state, protocol, today), state.eating);
   const goal = useGoal(plan.date);
   const { profile } = useApp().state;
   const hidden = profile && !goal;
-  const window = plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad' ? windows[plan.nutrition] : null;
+  const usual = plan.nutrition === '18:6' || plan.nutrition === '16:8' || plan.nutrition === 'omad' ? windows[plan.nutrition] : null;
+  const window = own ? { start: toClock(own.open), end: toClock(own.close) } : usual;
   return (
     <div className="rounded-2xl border border-volt bg-volt/10 p-4">
       <div className="flex items-center gap-1.5">

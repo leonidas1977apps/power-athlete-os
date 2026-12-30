@@ -82,7 +82,7 @@ const entries = {
   eatingWindow: () => ({
     title: 'Eating window and fasting timer',
     what: 'A countdown to when your eating window opens or closes. During a long fast it counts up, and shows when to prepare for your first meal.',
-    how: ['Tap "Start extended fast" only for the planned 36 to 40 hour fast. It always asks you to confirm.', 'End a fast early if you feel faint, confused or notice palpitations, and get medical advice.'],
+    how: ['Set your usual first meal, the nights you eat later and any days off. The window length follows your pattern.', 'Ate late? Say so on the card. The next opening moves back so the fast is just as long, or you can keep your usual time.', 'Fasting is a tool, not a test. If you feel unwell, eat.', 'Tap "Start extended fast" only for the planned 36 to 40 hour fast. It always asks you to confirm.', 'End a fast early if you feel faint, confused or notice palpitations, and get medical advice.'],
   }),
   caffeine: ({ protocol: p }: Ctx) => ({
     title: 'Caffeine cut-off',
