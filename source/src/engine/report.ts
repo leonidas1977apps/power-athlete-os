@@ -67,6 +67,7 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
   const weighed = days.map((r) => r.weightKg).filter(have);
   return {
     from, to, days, dayCount: days.length, loggedDays: logged.length,
+    bestStreak: days.reduce((a, r) => { const run = logged.includes(r) ? a.run + 1 : 0; return { run, best: Math.max(a.best, run) }; }, { run: 0, best: 0 }).best,
     food: kcal.length ? { loggedDays: kcal.length, averageKcal: mean(kcal)!, targetKcal: target?.kcal, daysNearTarget: target ? kcal.filter((k) => Math.abs(k - target.kcal) <= 100).length : undefined } : undefined,
     protein: protein.length ? { averageG: mean(protein)!, targetG: target?.protein } : undefined,
     water: water.length ? { loggedDays: water.length, averageMl: mean(water)!, goalMl: waterGoal, goalDays: water.filter((w) => w >= waterGoal).length } : undefined,
@@ -93,6 +94,7 @@ export type Metrics = ReturnType<typeof metrics>;
 export function localNotes(m: Metrics): string[] {
   return [
     `You logged something on ${m.loggedDays} of ${m.dayCount} day${m.dayCount === 1 ? '' : 's'}.`,
+    m.bestStreak > 1 && `Longest streak: ${m.bestStreak} days in a row.`,
     m.water && `Water goal met on ${m.water.goalDays} of ${m.water.loggedDays} logged day${m.water.loggedDays === 1 ? '' : 's'}.`,
     m.food?.daysNearTarget != null && `Calories within 100 of target on ${m.food.daysNearTarget} of ${m.food.loggedDays} day${m.food.loggedDays === 1 ? '' : 's'}.`,
     m.training && `Trained on ${m.training.trainingDays} day${m.training.trainingDays === 1 ? '' : 's'}.`,

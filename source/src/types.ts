@@ -101,6 +101,8 @@ export interface FoodEntry {
 
 export interface Daily {
   date: string;
+  /** Said to be resting on a rest day. */
+  rested?: boolean;
   /** Invented by the Dev tools to try out reports. */
   sample?: boolean;
   /** Water drunk, in millilitres. */

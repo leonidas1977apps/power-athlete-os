@@ -68,6 +68,7 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
       mood: Math.max(1, Math.min(5, Math.round(around(h.mood, 0.25)) - (slip ? 1 : 0))),
       adherence: slip ? 'No' : pattern === 'onTrack' ? 'Yes' : pick(['Kinda', 'No'] as const),
       ...(supplementIds.length && random() < h.supplements && { taken: supplementIds }),
+      ...(!trained && random() < h.supplements && { rested: true }),
       ...(trained && { workout, intensity: cardio ? 'L' : pick(['M', 'H'] as const) }),
     });
     if (i % 3 === 0 || i === 29) scans.push({ date, device: 'Hume', sample: true, weightKg: Math.round((startKg - (drift * (29 - i)) / 7 + (random() - 0.5) * 0.5) * 10) / 10, postVoid: true, preFluid: true });

@@ -7,6 +7,7 @@ import { prefs } from '../lib/prefs';
 const STEPS: [target: string, title: string, text: string][] = [
   ['log', 'Log from anywhere', 'This button floats here on every screen. Food, water, weight, training or a photo: it all starts with it.'],
   ['account', 'Your account', 'Log in or out, Face ID, your password, and deleting your data.'],
+  ['streak', 'Your streak', 'Enter anything and the day counts. The more of the day you fill in, the better the medal, from bronze to diamond. Rest days count too.'],
   ['eating', 'How to eat today', 'Today\'s eating pattern and protein, worked out from your answers. The ⓘ explains any of it.'],
   ['food', 'What is left in your day', 'Calories and nutrients fill up as you log. "Sugar, fibre, fats and salt" opens the detail.'],
   ['training', 'Your session', 'What to do today. Short of time, or something sore? Change it right here.'],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../data';
 import { Sheet } from './Info';
 import Icon, { type IconName } from './Icons';
@@ -26,9 +26,9 @@ const CHOICES = [
 type Kind = (typeof CHOICES)[number][0];
 
 /** The same logging pieces as the Log screen, in a sheet that opens from anywhere. */
-function LogSheet({ onClose }: { onClose: () => void }) {
+function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | null }) {
   const { today } = useApp();
-  const [kind, setKind] = useState<Kind | null>(null);
+  const [kind, setKind] = useState<Kind | null>(initial);
   const [device, setDevice] = useState<Device>('Hume');
   const title = CHOICES.find((c) => c[0] === kind)?.[2] ?? 'What are you logging?';
   return (
@@ -54,14 +54,21 @@ function LogSheet({ onClose }: { onClose: () => void }) {
 }
 
 export default function QuickLog() {
-  const [open, setOpen] = useState(false);
+  // false: closed. null: the list of choices.
+  const [open, setOpen] = useState<Kind | null | false>(false);
+  // Other parts of the app, such as the streak card, can open the sheet at a particular form.
+  useEffect(() => {
+    const ask = (e: Event) => setOpen((e as CustomEvent<Kind>).detail);
+    addEventListener('athlete-os:log', ask);
+    return () => removeEventListener('athlete-os:log', ask);
+  }, []);
   return (
     <>
       {/* Floats above the bottom bar on every screen. */}
-      <button type="button" data-tour="log" aria-label="Log" aria-haspopup="dialog" onClick={() => setOpen(true)} className="fixed right-[calc(env(safe-area-inset-right)+1rem)] bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-volt text-on-volt shadow-lg shadow-black/40 active:scale-95">
+      <button type="button" data-tour="log" aria-label="Log" aria-haspopup="dialog" onClick={() => setOpen(null)} className="fixed right-[calc(env(safe-area-inset-right)+1rem)] bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-volt text-on-volt shadow-lg shadow-black/40 active:scale-95">
         <Icon name="plus" className="h-7 w-7" />
       </button>
-      {open && <LogSheet onClose={() => setOpen(false)} />}
+      {open !== false && <LogSheet initial={open} onClose={() => setOpen(false)} />}
     </>
   );
 }

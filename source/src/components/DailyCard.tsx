@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useApp } from '../data';
-import { daily } from '../content/daily';
+import { TIPS, daily } from '../content/daily';
 import { prefs } from '../lib/prefs';
 import Guide from './art/Guide';
+import { Button } from './ui';
 
 /** The day's line and coaching tip. Opens the first time each day, then folds to one line. */
 export default function DailyCard() {
@@ -10,6 +11,8 @@ export default function DailyCard() {
   const [seen, setSeen] = useState(prefs.tipSeen);
   const { quote, tip } = daily(today);
   const who = prefs.guide();
+  const [skip, setSkip] = useState(0);
+  const shown = TIPS[(TIPS.indexOf(tip) + skip) % TIPS.length];
   const name = state.profile?.name?.trim();
   if (seen === today) {
     return (
@@ -24,8 +27,11 @@ export default function DailyCard() {
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold text-volt">Hey, {name || 'there'}</p>
         <p className="text-base font-black italic">{quote}</p>
-        <p className="mt-2 text-sm"><strong>Today's tip: </strong>{tip}</p>
-        <button type="button" onClick={() => { prefs.setTipSeen(today); setSeen(today); }} className="mt-2 min-h-11 rounded-xl bg-raised px-4 text-sm font-bold">Thanks</button>
+        <p className="mt-2 text-sm" aria-live="polite"><strong>{skip ? 'Another tip: ' : "Today's tip: "}</strong>{shown}</p>
+        <div className="mt-3 flex justify-end gap-2">
+          <Button onClick={() => { prefs.setTipSeen(today); setSeen(today); setSkip(0); }}>Close</Button>
+          <Button variant="primary" onClick={() => setSkip((n) => n + 1)}>Next tip</Button>
+        </div>
       </div>
     </section>
   );

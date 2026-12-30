@@ -1,4 +1,5 @@
 import Water from '../components/Water';
+import Streak from '../components/Streak';
 import { WeekReady } from '../components/Report';
 import { useState } from 'react';
 import { useApp, useNow } from '../data';
@@ -46,6 +47,7 @@ export default function Today() {
       </header>
 
       <DailyCard />
+      <div data-tour="streak"><Streak /></div>
       <WeekReady />
       <Ahead />
       <PhaseTracks plan={plan} />
@@ -83,7 +85,7 @@ export default function Today() {
       {state.extras !== false && <NutritionCard plan={plan} />}
       {state.extras === false ? null : state.profile && guard(state.profile).reasons.length > 0
         ? <Card title="Supplements" info="supplements"><p className="text-sm">Because of your health answers, no supplement list is suggested. Ask a pharmacist or your doctor what is right for you.</p></Card>
-        : <Supplements plan={plan} />}
+        : <div data-goal="supplements" className="space-y-4"><Supplements plan={plan} /></div>}
     </>
   );
 }

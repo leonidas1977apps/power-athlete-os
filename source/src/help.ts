@@ -7,6 +7,12 @@ type Ctx = Pick<Config, 'protocol' | 'athlete'>;
 
 const entries = {
   // ---- Today ----
+  streaks: () => ({
+    title: 'Streaks',
+    what: 'Enter anything on a day and it joins your streak. The medal shows how much of that day is filled in.',
+    why: 'Turning up and writing things down is what gives the plan and reports something to work with.',
+    how: ['Bronze: something entered. Silver: about half of the day’s goals. Gold: nearly all. Diamond: all of them.', 'On a rest day, resting is the goal. Tap "I\'m resting". Light activity counts too; a hard session does not.', 'Water counts once you reach your target. Supplements appear only if you track them.', 'An empty today does not break the streak until the day is over.'],
+  }),
   trainingBlock: ({ protocol: p }: Ctx) => ({
     title: 'Training block',
     what: `A repeating ${p.mesocycle.weeks}-week wave: build for ${p.mesocycle.weeks - 1} weeks, then deload in week ${p.mesocycle.deloadWeek}.`,
