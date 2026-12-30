@@ -55,7 +55,7 @@ export function parseBackup(text: string): Backup {
   } catch {
     throw new Error('That file is not valid JSON.');
   }
-  if (b?.app !== APP || b.version !== 1) throw new Error('That is not a Power Athlete OS v2 backup.');
+  if (b?.app !== APP || b.version !== 1) throw new Error('That is not an APEX backup.');
   if (![b.daily, b.scans, b.labs].every(Array.isArray) || typeof b.config !== 'object' || !b.config) throw new Error('The backup is missing sections.');
   if (!b.daily.every((d) => isDate(d?.date))) throw new Error('A daily log has no valid date.');
   if (!b.daily.every((d) => d.foods === undefined || (Array.isArray(d.foods) && d.foods.every((f) => typeof f?.id === 'string' && typeof f.name === 'string')))) throw new Error('A food diary entry is malformed.');

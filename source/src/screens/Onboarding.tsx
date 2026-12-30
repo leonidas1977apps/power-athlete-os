@@ -163,7 +163,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         {id !== 'welcome' && <GuideSays key={id} who={who} pose={says[id][0]}>{says[id][1]}</GuideSays>}
         {id === 'welcome' && (
           <>
-            <Brand className="text-base" />
+            <Brand className="text-3xl" />
             {heading(old ? 'Update your plan' : 'Your biology. Your plan.', old ? 'Change any answer. Your targets update to match.' : 'Turn your own body, habits and data into calm daily decisions, in a tool you completely own.')}
             {!old && (
               <ul className="grid grid-cols-2 gap-2">

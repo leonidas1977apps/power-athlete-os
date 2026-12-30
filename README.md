@@ -1,4 +1,6 @@
-# Power Athlete OS
+# APEX
+
+<sup>POWERED BY POWER ATHLETE OS</sup>
 
 **Train on your biology.** A private, offline-first operating system that adapts training, fasting, recovery and nutrition to an individual's own biology and day-to-day readiness.
 

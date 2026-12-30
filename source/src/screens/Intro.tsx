@@ -45,8 +45,8 @@ export default function Intro({ onDone }: { onDone: () => void }) {
         </div>
 
         <div className="mt-3 text-center">
-          <Brand className="text-lg" />
-          <p className="text-xs font-bold text-white/70">{TAGLINE}</p>
+          <Brand className="items-center text-4xl" />
+          <p className="mt-2 text-xs font-bold text-white/70">{TAGLINE}</p>
         </div>
 
         <div className="relative my-auto py-4">
