@@ -41,7 +41,7 @@ export default function Today() {
     <>
       <header>
         <p className="text-sm text-muted">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="text-3xl font-black tracking-tight">Today's Plan</h1>
+        <h1 className="text-3xl font-black tracking-tight">Today's Plan... You've got this!</h1>
       </header>
 
       <DailyCard />

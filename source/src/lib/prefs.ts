@@ -8,6 +8,9 @@ export type GuideName = 'maya' | 'theo';
 export const prefs = {
   guide: (): GuideName => (read('guide') === 'theo' ? 'theo' : 'maya'),
   setGuide: (g: GuideName) => write('guide', g),
+  /** The buddy's skin shade as a hex colour; empty until one is picked. */
+  skin: () => read('skin') ?? '',
+  setSkin: (hex: string) => write('skin', hex),
   sound: () => read('sound') !== 'off',
   setSound: (on: boolean) => write('sound', on ? null : 'off'),
   introSeen: () => read('intro-seen') === '1',

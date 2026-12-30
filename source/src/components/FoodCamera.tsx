@@ -40,7 +40,7 @@ export default function FoodCamera({ onPhoto, onLibrary, onClose }: { onPhoto: (
         setReady(true);
         setNote('Fit the whole plate in the frame.');
       } catch {
-        if (!closed) setNote('The camera is not available. Allow camera access for this app in your phone settings, or use a photo you already have.');
+        if (!closed) setNote('The camera is not available. Allow camera access for this app in your device settings, or use a photo you already have.');
       }
     })();
     return () => {

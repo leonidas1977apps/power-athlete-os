@@ -35,14 +35,14 @@ function Delete({ onClose }: { onClose: () => void }) {
   if (step === 1) {
     return (
       <Modal title="Delete your account?" actions={<><Button variant="primary" onClick={onClose}>Keep my account</Button><Button variant="danger" onClick={() => setStep(2)}>Continue</Button></>}>
-        <p>All of your data on this phone will be erased:</p>
+        <p>All of your data on this device will be erased:</p>
         <ul className="list-disc pl-5">
           <li>Your login</li>
           <li>Food, water, training, weight, mood and journal records</li>
           <li>Photos, test results, reports, settings and reminders</li>
           <li>Your AI keys and model choices</li>
         </ul>
-        <p className="text-muted">Backup files you saved, calendar reminders and any passkey in your phone's password manager are outside the app. Delete those yourself.</p>
+        <p className="text-muted">Backup files you saved, calendar reminders and any passkey in your device's password manager are outside the app. Delete those yourself.</p>
       </Modal>
     );
   }
@@ -67,7 +67,7 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
         <>
           <p>Signed in as <strong>{lock.user}</strong>.</p>
           <Button variant="primary" className="w-full" onClick={() => { onClose(); logOut(); }}>Log out</Button>
-          <Toggle label="Stay signed in on this phone" hint="Off: you sign in each time you open the app, or after two minutes away." checked={staysSignedIn()} onChange={(v) => { setStaySignedIn(v); refresh((n) => n + 1); }} />
+          <Toggle label="Stay signed in on this device" hint="Off: you sign in each time you open the app, or after two minutes away." checked={staysSignedIn()} onChange={(v) => { setStaySignedIn(v); refresh((n) => n + 1); }} />
           {lock.passkey
             ? <Button className="w-full" onClick={() => { removeBiometrics(); done('Face ID or fingerprint turned off.'); }}>Turn off Face ID or fingerprint</Button>
             : able
@@ -79,7 +79,7 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
         </>
       ) : (
         <>
-          <p>No login yet, so anyone holding this phone can open the app.</p>
+          <p>No login yet, so anyone holding this device can open the app.</p>
           {panel === 'create' ? <CreateForm onCreated={() => done('Login created.')} /> : <Button variant="primary" className="w-full" onClick={() => setPanel('create')}>Set up a login</Button>}
         </>
       )}
@@ -99,7 +99,7 @@ export default function AccountButton() {
   return (
     <>
       <button type="button" data-tour="account" aria-label="Your account" aria-haspopup="dialog" onClick={() => setOpen(true)} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full border-2 border-volt bg-raised">
-        <svg viewBox="45 5 30 30" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} /></svg>
+        <svg viewBox="45 5 30 30" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
       </button>
       {open && <AccountSheet onClose={() => setOpen(false)} />}
     </>

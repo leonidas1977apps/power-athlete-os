@@ -87,9 +87,9 @@ export default function ReminderSettingsCard() {
       <div className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
         {allowed === 'granted' && <><p className="font-semibold text-volt">✓ Notifications allowed</p><Button className="w-full" onClick={test}>Send a test notification</Button></>}
         {allowed === 'default' && <Button variant="primary" className="w-full" onClick={() => void askPermission().then(setAllowed)}>Allow notifications</Button>}
-        {allowed === 'denied' && <p className="text-warn">▲ Notifications are blocked. Turn them on for APEX in your phone's settings.</p>}
+        {allowed === 'denied' && <p className="text-warn">▲ Notifications are blocked. Turn them on for APEX in your device's settings.</p>}
         {allowed === 'unsupported' && <p className="text-warn">▲ This browser cannot show notifications. On iPhone, add the app to your home screen first.</p>}
-        <p className="text-muted">The app can only remind you while it is open. For reminders when it is closed, add the same times to your phone's calendar.</p>
+        <p className="text-muted">The app can only remind you while it is open. For reminders when it is closed, add the same times to your device's calendar.</p>
         <Button variant="primary" className="w-full" disabled={!all.length} onClick={() => void deliver('apex-reminders.ics', 'text/calendar', calendarFile(all, today))}>Add {all.length || ''} to my calendar</Button>
         {message && <p role="status" className="font-semibold">{message}</p>}
       </div>

@@ -4,7 +4,8 @@ import { patchState } from '../db';
 import { parseBackup, restoreBackup } from '../backup';
 import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { soreOf } from '../engine/joints';
-import Guide, { GUIDES, GuideSays, type Pose } from '../components/art/Guide';
+import Icon from '../components/Icons';
+import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/Guide';
 import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { prefs, type GuideName } from '../lib/prefs';
@@ -77,7 +78,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
   const [schedule, setSchedule] = useState(!old && state.extras === false && !daily.length && !scans.length);
   const [error, setError] = useState('');
-  const [who, setWho] = useState<GuideName>(prefs.guide);
+  // New people see silhouettes until they pick; anyone already set up sees their buddy as it is.
+  const [who, setWho] = useState<GuideName | undefined>(() => (old ? prefs.guide() : undefined));
+  const [skin, setSkin] = useState(() => prefs.skin() || (old ? GUIDES[prefs.guide()].skin : ''));
   const set = (patch: Partial<Profile>) => { setD((x) => ({ ...x, ...patch })); setError(''); };
   const id = STEPS[step];
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
@@ -106,7 +109,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     if (id === 'activity' && (!d.dayJob || !d.experience)) return 'Answer both of the choices on this screen.';
     return '';
   };
-  const next = () => { const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
+  const buddy = who ?? prefs.guide();
+  const problemWithBuddy = !who ? 'Choose your training buddy.' : !skin ? 'Pick a shade for your buddy.' : '';
+  const next = () => { if (id === 'welcome' && problemWithBuddy) return setError(problemWithBuddy); const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
   const skip = () => { if (!old) prefs.setTourDue(true); void patchState({ profile: state.profile ?? null }); onDone(); };
   const finish = async () => {
     if (!profile) return;
@@ -160,7 +165,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       )}
 
       <div className="flex-1 space-y-4">
-        {id !== 'welcome' && <GuideSays key={id} who={who} pose={says[id][0]}>{says[id][1]}</GuideSays>}
+        {id !== 'welcome' && <GuideSays key={id} who={buddy} pose={says[id][0]}>{says[id][1]}</GuideSays>}
         {id === 'welcome' && (
           <>
             <Brand className="text-3xl" />
@@ -174,12 +179,23 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               <p className="mb-2 text-sm font-bold">Who would you like alongside you?</p>
               <div role="radiogroup" aria-label="Your guide" className="grid grid-cols-2 gap-2">
                 {(Object.keys(GUIDES) as GuideName[]).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={who === k} onClick={() => { setWho(k); prefs.setGuide(k); }} className={`flex flex-col items-center rounded-2xl border p-2 ${who === k ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
-                    <Guide who={k} pose={who === k ? 'wave' : 'rest'} className="h-44 w-[8.25rem]" />
-                    <span className="text-sm font-bold">{GUIDES[k].name}{who === k && ' ✓'}</span>
+                  <button key={k} type="button" role="radio" aria-checked={who === k} onClick={() => { setWho(k); prefs.setGuide(k); setError(''); }} className={`flex flex-col items-center rounded-2xl border p-2 ${who === k ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
+                    <Guide who={k} pose={who === k ? 'wave' : 'rest'} skin={skin} silhouette={who !== k || !skin} className="h-44 w-[8.25rem]" />
+                    <Icon name={k === 'maya' ? 'female' : 'male'} className={`h-5 w-5 ${who === k ? 'text-volt' : 'text-muted'}`} />
+                    <span className="text-sm font-bold">{GUIDES[k].name}{who === k && ' ✓'}<span className="sr-only">, {k === 'maya' ? 'female' : 'male'}</span></span>
                   </button>
                 ))}
               </div>
+              {who && (
+                <div className="art-pop mt-3">
+                  <p id="shade-label" className="mb-2 text-sm font-bold">Choose {GUIDES[who].name}'s shade</p>
+                  <div role="radiogroup" aria-labelledby="shade-label" className="grid grid-cols-5 justify-items-center gap-2">
+                    {SHADES.map(([label, hex]) => (
+                      <button key={hex} type="button" role="radio" aria-checked={skin === hex} aria-label={label} onClick={() => { setSkin(hex); prefs.setSkin(hex); setError(''); }} style={{ background: hex }} className={`h-11 w-11 rounded-full border border-line ${skin === hex ? 'ring-2 ring-volt ring-offset-2 ring-offset-bg' : ''}`} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <p className="text-xs text-muted">About two minutes. We only ask what changes your plan. Figures are estimates for guidance, not medical advice.</p>
             <Field label="What should we call you? (optional)"><input autoComplete="given-name" value={d.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>

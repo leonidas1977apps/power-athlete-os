@@ -1,10 +1,17 @@
 // Our two guides: athletes drawn in flat colour. Original characters.
-import type { GuideName } from '../../lib/prefs';
+import { prefs, type GuideName } from '../../lib/prefs';
 
 export const GUIDES: Record<GuideName, { name: string; skin: string; hair: string; top: string; bottom: string; accent: string }> = {
   maya: { name: 'Maya', skin: '#b97a56', hair: '#2a1b16', top: '#c8f135', bottom: '#46517e', accent: '#ff5a4f' },
   theo: { name: 'Theo', skin: '#e2a67f', hair: '#4a2b1c', top: '#2fc4b2', bottom: '#46517e', accent: '#c8f135' },
 };
+
+export const SHADES: [name: string, hex: string][] = [
+  ['Deep brown', '#3b2219'], ['Dark brown', '#5a3425'], ['Brown', '#7a4a30'], ['Warm brown', '#99603f'], ['Tan', '#b97a56'],
+  ['Honey', '#cf9468'], ['Peach', '#e2a67f'], ['Light peach', '#efc8a0'], ['Pale yellow', '#f6dfb6'], ['Pale pink', '#f9d9d0'],
+];
+/** On deep shades dark eyes and lips would disappear, so they are drawn lighter. */
+const isDeep = (hex: string) => parseInt(hex.slice(1, 3), 16) < 0x90;
 
 export type Pose = 'wave' | 'point' | 'cheer' | 'rest' | 'care';
 
@@ -30,8 +37,9 @@ const Shoe = ({ x, side, accent }: { x: number; side: 1 | -1; accent: string }) 
 );
 
 /** A figure on a 120 by 160 grid. Use inside an <svg>, or as <Guide> on its own. */
-export function GuideBody({ who, pose = 'rest' }: { who: GuideName; pose?: Pose }) {
-  const g = GUIDES[who];
+export function GuideBody({ who, pose = 'rest', skin }: { who: GuideName; pose?: Pose; skin?: string }) {
+  const g = { ...GUIDES[who], ...(skin && { skin }) };
+  const deep = isDeep(g.skin);
   const woman = who === 'maya';
   const shoulder = woman ? 12.5 : 16;
   const arm = (side: 1 | -1, [ex, ey, hx, hy]: Arm) => {
@@ -106,20 +114,22 @@ export function GuideBody({ who, pose = 'rest' }: { who: GuideName; pose?: Pose 
           </>
         )}
         <path d="M53.5 20.5l4-.6M62.500 19.9l4 .6" stroke={g.hair} strokeWidth="1.3" strokeLinecap="round" />
+        {deep && <path d="M55.8 23.4h.01M64.2 23.4h.01" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />}
         <g className="art-blink" fill="#1d1a2e">
           <circle cx="55.8" cy="23.4" r="1.25" />
           <circle cx="64.2" cy="23.4" r="1.25" />
         </g>
-        <path d={pose === 'cheer' ? 'M56 28.5Q60 33 64 28.5' : 'M57 29.5Q60 31.2 63 29.5'} fill="none" stroke="#5a2a2a" strokeWidth="1.3" strokeLinecap="round" />
+        <path d={pose === 'cheer' ? 'M56 28.5Q60 33 64 28.5' : 'M57 29.5Q60 31.2 63 29.5'} fill="none" stroke={deep ? '#e8958a' : '#5a2a2a'} strokeWidth="1.3" strokeLinecap="round" />
       </g>
     </g>
   );
 }
 
-export default function Guide({ who, pose, className = 'h-32 w-24' }: { who: GuideName; pose?: Pose; className?: string }) {
+/** Your buddy wears the shade you picked. A silhouette is shown before one is picked. */
+export default function Guide({ who, pose, className = 'h-32 w-24', skin = prefs.skin(), silhouette = false }: { who: GuideName; pose?: Pose; className?: string; skin?: string; silhouette?: boolean }) {
   return (
-    <svg viewBox="0 0 120 160" role="img" aria-label={GUIDES[who].name} className={`flex-none ${className}`}>
-      <GuideBody who={who} pose={pose} />
+    <svg viewBox="0 0 120 160" role="img" aria-label={GUIDES[who].name} className={`flex-none ${silhouette ? 'silhouette text-muted' : ''} ${className}`}>
+      <GuideBody who={who} pose={pose} skin={skin} />
     </svg>
   );
 }

@@ -72,7 +72,7 @@ export function LockSetup({ onDone }: { onDone: () => void }) {
   useEffect(() => { if (made && !able) onDone(); }, [made, able, onDone]);
   if (made) return <Screen title="Quicker next time?" text="Unlock with your face or finger instead of typing."><Biometrics onDone={onDone} /></Screen>;
   return (
-    <Screen title="Lock your app" text="A login kept only on this phone. No account, and nothing is sent anywhere.">
+    <Screen title="Lock your app" text="A login kept only on this device. No account, and nothing is sent anywhere.">
       <CreateForm onCreated={() => setMade(true)} />
       <Button onClick={onDone}>Not now</Button>
     </Screen>
@@ -106,7 +106,7 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
       <button type="button" className="min-h-11 text-sm underline" onClick={() => setForgot(true)}>Forgotten your login?</button>
       {forgot && (
         <Modal title="There is no way to recover it" actions={<><Button variant="primary" onClick={() => setForgot(false)}>Go back</Button><Button variant="danger" onClick={() => void eraseAll()}>Erase everything</Button></>}>
-          <p>Your login exists only on this phone. To get back in without it, all records on this device must be erased. This cannot be undone.</p>
+          <p>Your login exists only on this device. To get back in without it, all records on this device must be erased. This cannot be undone.</p>
           <p className="text-muted">If you have a backup file, you can restore it afterwards.</p>
         </Modal>
       )}

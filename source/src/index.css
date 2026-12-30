@@ -78,6 +78,10 @@ select {
 /* The face in the corner stays still. */
 .avatar .art-bob { animation: none; }
 
+/* A buddy before a shade is picked: one flat shape. */
+.silhouette [fill]:not([fill='none']) { fill: currentColor; }
+.silhouette [stroke] { stroke: currentColor; }
+
 /* Gentle movement for the illustrations. */
 @keyframes art-bob { 50% { transform: translateY(-4px); } }
 @keyframes art-wave { 50% { transform: rotate(-14deg); } }

@@ -81,7 +81,7 @@ function Appearance() {
   const { state } = useApp();
   return (
     <Card title="Appearance">
-      <Segmented label="Appearance" options={[{ value: 'auto', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
+      <Segmented label="Appearance" options={[{ value: 'auto', label: 'Match device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
       <div className="mt-2">
         <Toggle label="Larger text" checked={big} onChange={(x) => { setBigText(x); setBig(x); }} />
         <Toggle label="Athlete tracking" hint="Scan devices, body composition, Lumen, supplements and meal order." checked={state.extras !== false} onChange={(extras) => void patchState({ extras })} />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../data';
 import { daily } from '../content/daily';
 import { prefs } from '../lib/prefs';
-import Guide, { GUIDES } from './art/Guide';
+import Guide from './art/Guide';
 
 /** The day's line and coaching tip. Opens the first time each day, then folds to one line. */
 export default function DailyCard() {
@@ -22,7 +22,7 @@ export default function DailyCard() {
     <section className="art-pop card flex items-end gap-3 rounded-3xl border border-line bg-surface p-4">
       <Guide who={who} pose="wave" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold text-volt">{GUIDES[who].name}{name ? `, to ${name}` : ''}</p>
+        <p className="text-xs font-bold text-volt">Hey, {name || 'there'}</p>
         <p className="text-base font-black italic">{quote}</p>
         <p className="mt-2 text-sm"><strong>Today's tip: </strong>{tip}</p>
         <button type="button" onClick={() => { prefs.setTipSeen(today); setSeen(today); }} className="mt-2 min-h-11 rounded-xl bg-raised px-4 text-sm font-bold">Thanks</button>
