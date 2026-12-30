@@ -8,6 +8,7 @@ import { ReportView } from '../components/Report';
 import Milestones from '../components/Milestones';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
 import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
+import { useSlide } from '../lib/motion';
 
 const BLUE = 'var(--color-s1)', ORANGE = 'var(--color-s2)', AQUA = 'var(--color-s3)', MUTED = 'var(--color-muted)', GRID = 'var(--color-line)', WARN = 'var(--color-warn)', INK = 'var(--color-ink)';
 const RANGES = [{ value: 28, label: '4 wk' }, { value: 90, label: '12 wk' }, { value: 365, label: '1 yr' }, { value: 0, label: 'All' }] as const;
@@ -25,6 +26,7 @@ export default function Trends() {
   const [range, setRange] = useState<number>(28);
   const [view, setView] = useState<'charts' | 'reports'>('charts');
   const [expanded, setExpanded] = useState<Group['key'] | null>(null);
+  const slide = useSlide(view === 'charts' ? 0 : 1);
   const expand = (key: Group['key'], what: string) => <ExpandButton label={`Open ${what} full screen`} onClick={() => setExpanded(key)} />;
 
   const firstData = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
@@ -70,6 +72,7 @@ export default function Trends() {
         <p className="text-sm text-muted">{extras ? 'Body composition from the Hume Pod; BioAge shown separately.' : 'Your weight over time, and anything else you log.'}</p>
       </header>
       <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
+      <div ref={slide} className="space-y-4">
       {view === 'reports' ? <ReportView /> : <>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
       <Button className="w-full" onClick={() => setExpanded('recovery')}>Compare trends full screen</Button>
@@ -171,6 +174,7 @@ export default function Trends() {
       </Card>}
       <Milestones />
       </>}
+      </div>
     </>
   );
 }

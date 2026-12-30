@@ -36,7 +36,7 @@ export function Sheet({ title, children, actions, onClose }: { title: string; ch
           <h2 className="text-lg font-bold">{title}</h2>
           <button ref={close} type="button" aria-label="Close" onClick={onClose} className="-mt-2 -mr-2 h-11 w-11 flex-none rounded-full text-xl text-muted">✕</button>
         </div>
-        <div className="space-y-3 overflow-y-auto px-4 pb-4 text-sm font-normal">{children}</div>
+        <div className="space-y-3 overflow-x-hidden overflow-y-auto px-4 pb-4 text-sm font-normal">{children}</div>
         {actions && <div className="flex justify-end gap-2 border-t border-line p-3">{actions}</div>}
       </div>
     </div>,

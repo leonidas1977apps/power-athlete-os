@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../data';
 import { Card } from './ui';
+import Rolled from './Rolled';
 import { totals, type Macros } from '../engine/food';
 import { GOALS, guard, targets, type Targets } from '../engine/targets';
 import { workoutBurn, type Burn } from '../engine/energy';
@@ -111,11 +112,11 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
     <div className="space-y-3">
       {fasting && <p className="text-sm font-semibold text-warn">Today is a planned fast day. These are your usual targets.</p>}
       <div aria-live="polite" className="flex items-end justify-between gap-3">
-        <p><span className={`text-5xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}>{Math.abs(left).toLocaleString('en-GB')}</span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'remaining'}{extra.length > 0 ? ' after this' : ''}</span></p>
+        <p><span className={`text-5xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}><Rolled id={`kcal ${date}`} value={Math.abs(left)} format={n} /></span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'remaining'}{extra.length > 0 ? ' after this' : ''}</span></p>
         <p className="flex-none text-right text-sm whitespace-nowrap text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} consumed<br />{t.kcal.toLocaleString('en-GB')} target</p>
       </div>
       <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-raised">
-        <div className={left < 0 ? 'bg-critical' : 'bg-food'} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
+        <div className={`transition-[width] duration-700 motion-reduce:transition-none ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
         {add.kcal > 0 && <div className={`opacity-45 ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.max(0, Math.min(100 - (now.kcal / t.kcal) * 100, (add.kcal / t.kcal) * 100))}%` }} />}
       </div>
       {!extra.length && <Energy date={date} eaten={now.kcal} />}

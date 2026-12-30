@@ -15,6 +15,16 @@ export const prefs = {
   setSkin: (hex: string) => write('skin', hex),
   sound: () => read('sound') !== 'off',
   setSound: (on: boolean) => write('sound', on ? null : 'off'),
+  /** Confirmation notes, separate from the intro music and off until asked for. */
+  chimes: () => read('chimes') === 'on',
+  setChimes: (on: boolean) => write('chimes', on ? 'on' : null),
+  buzz: () => read('buzz') !== 'off',
+  setBuzz: (on: boolean) => write('buzz', on ? null : 'off'),
+  party: () => read('party') !== 'off',
+  setParty: (on: boolean) => write('party', on ? null : 'off'),
+  /** Moments already marked, so none is praised twice. */
+  celebrated: (): string[] => JSON.parse(read('celebrated') || '[]'),
+  setCelebrated: (keys: string[]) => write('celebrated', JSON.stringify(keys)),
   /** The last version whose changes were shown, such as "0.27.0". */
   seenVersion: () => read('seen-version') ?? '',
   setSeenVersion: (v: string) => write('seen-version', v),

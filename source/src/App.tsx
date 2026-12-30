@@ -1,5 +1,6 @@
 import { LockGate, LockSetup } from './components/Lock';
 import { ReminderConsent, ReminderHost } from './components/Reminders';
+import Feedback from './components/Feedback';
 import { permission } from './lib/reminders';
 import { hasLock } from './lib/lock';
 import AccountButton from './components/Account';
@@ -88,6 +89,7 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
     <>
       {children}
       <ReminderHost />
+      <Feedback />
       {touring && <Tour onDone={() => setTouring(false)} />}
     </>
   );
@@ -139,6 +141,10 @@ export default function App() {
     return () => removeEventListener('hashchange', onHash);
   }, []);
   const Screen = (TABS.find((t) => t.id === tab) ?? TABS[0]).screen;
+  // Tabs fade through once you start moving between them; the first screen is simply there, so the tour can measure it.
+  const [firstTab] = useState(tab);
+  const moved = useRef(false);
+  moved.current ||= tab !== firstTab;
 
   return (
     <>
@@ -146,7 +152,7 @@ export default function App() {
       <Failsafe><DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <LockGate><Gate tab={tab}>
         <TopBar />
-        <main key={tab} className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]">
+        <main key={tab} className={`${moved.current ? 'enter-fade ' : ''}mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]`}>
           <Recovery key={tab}>
             <Screen />
           </Recovery>

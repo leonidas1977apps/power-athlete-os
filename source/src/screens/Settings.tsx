@@ -6,6 +6,8 @@ import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { jointLabel, soreOf, sorePatch } from '../engine/joints';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../data';
+import { buzz, chime } from '../lib/feel';
+import { prefs } from '../lib/prefs';
 import { db, patchState, saveConfig, seedConfig, type ConfigKey } from '../db';
 import { Badge, Banner, Button, Card, Chip, Collapsible, Field, Modal, NumberInput, Segmented, SettingNumber, Toggle, num } from '../components/ui';
 import InfoButton from '../components/Info';
@@ -40,6 +42,7 @@ export default function Settings() {
       </Card>
       <ReminderSettingsCard />
       <Appearance />
+      <SoundAndFeel />
       <Calendar />
       <Schedule />
       <Sessions />
@@ -91,6 +94,22 @@ function Appearance() {
         <Segmented label="Text and button size" options={TEXT_SIZES} value={size} onChange={(x) => { setTextSize(x); setSize(x); }} />
         <Toggle label="Athlete tracking" hint="Scan devices, body composition, Lumen, supplements and meal order." checked={state.extras !== false} onChange={(extras) => void patchState({ extras })} />
       </div>
+    </Card>
+  );
+}
+
+function SoundAndFeel() {
+  const [chimes, setChimes] = useState(prefs.chimes);
+  const [shake, setShake] = useState(prefs.buzz);
+  const [party, setParty] = useState(prefs.party);
+  return (
+    <Card title="Sound and feel">
+      <Toggle label="Sounds" hint="Short, quiet notes when you save, finish a goal or reach a milestone. Off to start, as the app cannot tell whether your phone is on silent." checked={chimes}
+        onChange={(on) => { prefs.setChimes(on); setChimes(on); if (on) chime('goal'); }} />
+      <Toggle label="Vibration" hint="A short buzz for the same moments. Some phones ignore it." checked={shake}
+        onChange={(on) => { prefs.setBuzz(on); setShake(on); if (on) buzz('goal'); }} />
+      <Toggle label="Celebrations" hint="A full screen for a completed day, a long streak or your target weight. Off: a short message instead." checked={party}
+        onChange={(on) => { prefs.setParty(on); setParty(on); }} />
     </Card>
   );
 }

@@ -14,7 +14,8 @@ import { EventPlanner, InjuryLog } from '../components/Journal';
 import Wellbeing from '../components/Wellbeing';
 import WorkoutTracker from '../components/WorkoutTracker';
 import Photos from '../components/Photos';
-import { addDays, fmtDate } from '../engine/dates';
+import { addDays, diffDays, fmtDate } from '../engine/dates';
+import { useSlide } from '../lib/motion';
 import type { Device } from '../types';
 
 /** Only on days with a fasting pattern, or while a fast is running. */
@@ -32,6 +33,8 @@ export default function Log() {
   // Following "today" unless another day was picked, so simulated days and midnight carry over.
   const date = picked ?? today;
   const hasLog = daily.some((d) => d.date === date);
+  // Today, Yesterday and Week sit left to right, so the page slides the same way.
+  const slide = useSlide(week ? 1_000_000 : diffDays(today, date));
   const choose = (v: string) => { setWeek(v === 'week'); if (v !== 'week') setPicked(v === today ? null : v); };
   return (
     <>
@@ -42,6 +45,7 @@ export default function Log() {
       <div data-tour="range" className="sticky top-[var(--header-h)] z-30 -mx-4 bg-bg px-4 py-2">
         <Segmented label="Time range" options={[{ value: today, label: 'Today' }, { value: addDays(today, -1), label: 'Yesterday' }, { value: 'week', label: 'Week' }]} value={week ? 'week' : date} onChange={choose} />
       </div>
+      <div ref={slide} className="space-y-4">
       {week ? <WeekView /> : (
         <>
           <Field label={`Entry date${date === today ? ' (today)' : ''}`}>
@@ -62,6 +66,7 @@ export default function Log() {
           <Photos date={date} />
         </>
       )}
+      </div>
     </>
   );
 }

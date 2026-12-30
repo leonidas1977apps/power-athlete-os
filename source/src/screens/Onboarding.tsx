@@ -8,6 +8,7 @@ import Icon from '../components/Icons';
 import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/Guide';
 import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
+import { useSlide } from '../lib/motion';
 import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
 import { EatingFields, startingTimes } from '../components/Eating';
@@ -72,6 +73,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const { state, daily, scans, protocol } = useApp();
   const old = state.profile ?? undefined;
   const [step, setStep] = useState(0);
+  const slide = useSlide(step);
   const [metric, setMetric] = useState(true);
   const [d, setD] = useState<Partial<Profile>>(() => old ?? { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' });
   const [age, setAge] = useState(str(old?.age));
@@ -167,7 +169,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         </div>
       )}
 
-      <div className="flex-1 space-y-4">
+      <div ref={slide} className="flex-1 space-y-4">
         {id !== 'welcome' && <GuideSays key={id} who={buddy} pose={says[id][0]}>{says[id][1]}</GuideSays>}
         {id === 'welcome' && (
           <>

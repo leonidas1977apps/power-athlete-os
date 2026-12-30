@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 33, date: '2026-12-30', title: 'Motion and rewards', items: ['A short message when you finish a goal or pass a weight step', 'A full screen for a completed day, streaks of 7, 30, 100 and 365 days, and your target weight', 'Short sounds, off until you turn them on under Plan, Sound and feel', 'Vibration and celebrations have their own switches there', 'Screens slide and fade, figures roll to their new value'] },
   { build: 32, date: '2026-12-30', title: 'New look', items: ['A circle at the top of Today shows the percent of the day filled in', 'Dark theme on true black, with a colour for each kind of record', 'Light theme in warm ivory and deep green', 'Gradient on the circle and the + button', 'Card titles in ordinary capitals'] },
   { build: 31, date: '2026-12-30', title: 'Sleep sync', items: ['Google Health sync brings in sleep, with REM and deep minutes', 'Sleep you typed in is never replaced'] },
   { build: 30, date: '2026-12-30', title: 'Training count fixed', items: ['The Week view counts imported and logged sessions, not only days given an intensity', 'The Week view says it covers the last 7 days'] },

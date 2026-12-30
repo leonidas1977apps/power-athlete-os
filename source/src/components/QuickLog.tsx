@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../data';
+import { useSlide } from '../lib/motion';
 import { Sheet } from './Info';
 import Icon, { type IconName } from './Icons';
 import { FoodAdd, LoggedFood } from './FoodDiary';
@@ -35,8 +36,11 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
   // A workout can be saved to an earlier day, which the tracker then shows.
   const [workDate, setWorkDate] = useState(today);
   const title = CHOICES.find((c) => c[0] === kind)?.[2] ?? 'What are you logging?';
+  // A form pushes in over the list of choices; going back pulls the list in again.
+  const slide = useSlide(kind ? 1 : 0);
   return (
     <Sheet title={title} onClose={onClose}>
+      <div ref={slide} className="space-y-3">
       {!kind && CHOICES.filter(([k]) => k !== 'supplements' || state.extras !== false).map(([k, icon, label, hint]) => (
         <button key={k} type="button" onClick={() => setKind(k)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-raised p-3 text-left">
           <Icon name={icon} className="h-7 w-7 text-volt" />
@@ -54,6 +58,7 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
       {kind === 'event' && <EventPlanner />}
       {kind === 'supplements' && <Supplements date={today} />}
       {kind === 'photo' && <Photos date={today} />}
+      </div>
     </Sheet>
   );
 }

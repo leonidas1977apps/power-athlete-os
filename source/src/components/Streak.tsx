@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useRolled } from '../lib/motion';
 import { useApp } from '../data';
 import { saveDaily } from '../db';
 import { fmtDate } from '../engine/dates';
@@ -36,6 +37,8 @@ function Dial({ done, total }: { done: number; total: number }) {
   const gradient = useId();
   const share = done / Math.max(1, total);
   const percent = Math.round(share * 100);
+  // The circle fills from empty when first seen, then rolls on from wherever it was.
+  const rolled = useRolled(percent, 'today percent', 0);
   return (
     <div role="img" aria-label={`${percent} percent of today done: ${done} of ${total}`} className="relative mx-auto mb-1 w-[11.625rem] max-w-full">
       <svg aria-hidden viewBox="0 0 216 205" className="block w-full" fill="none" strokeWidth="12" strokeLinecap="round">
@@ -46,10 +49,10 @@ function Dial({ done, total }: { done: number; total: number }) {
           </linearGradient>
         </defs>
         <path d={ARC} stroke="var(--color-raised)" />
-        <path d={ARC} stroke={`url(#${gradient})`} strokeDasharray={ARC_LENGTH} strokeDashoffset={ARC_LENGTH * (1 - share)} opacity={share ? 1 : 0} className="transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none" />
+        <path d={ARC} stroke={`url(#${gradient})`} strokeDasharray={ARC_LENGTH} strokeDashoffset={ARC_LENGTH * (1 - rolled / 100)} opacity={rolled > 0 ? 1 : 0} />
       </svg>
       <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[3.375rem] leading-none font-extralight tabular-nums">{percent}</span>
+        <span className="text-[3.375rem] leading-none font-extralight tabular-nums">{Math.round(rolled)}</span>
         <span className="mt-1 text-[0.6875rem] tracking-[0.14em] whitespace-nowrap text-muted uppercase">percent of today</span>
       </div>
     </div>
@@ -65,6 +68,15 @@ export default function Streak() {
   const run = currentStreak(data);
   const now = scoreDay(today, data);
   const label = (m: Medal | null) => MEDALS.find((x) => x.value === m)?.label;
+  // A tick pops only when it has just been earned, not every time the list is shown.
+  const done = now.goals.filter((g) => g.done).map((g) => g.key).join();
+  const before = useRef(done);
+  const [earned, setEarned] = useState<string[]>([]);
+  useEffect(() => {
+    const had = before.current.split(',');
+    before.current = done;
+    setEarned(done.split(',').filter((k) => k && !had.includes(k)));
+  }, [done]);
   const open = (key: GoalKey) => {
     const kind = OPENS[key];
     if (kind) dispatchEvent(new CustomEvent('athlete-os:log', { detail: kind }));
@@ -94,7 +106,7 @@ export default function Streak() {
         {now.goals.map((g) => (
           <li key={g.key} className="flex items-center gap-2">
             <button type="button" onClick={() => open(g.key)} className="flex min-h-11 flex-1 items-center gap-3 text-left text-sm">
-              <span aria-label={g.done ? 'Done' : 'To do'} className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border text-xs font-black ${g.done ? 'border-volt bg-volt text-on-volt' : 'border-line'}`}>{g.done ? '✓' : ''}</span>
+              <span aria-label={g.done ? 'Done' : 'To do'} className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border text-xs font-black ${earned.includes(g.key) ? 'tick-pop' : ''} ${g.done ? 'border-volt bg-volt text-on-volt' : 'border-line'}`}>{g.done ? '✓' : ''}</span>
               <span className="flex-1 font-semibold">{g.label}</span>
               {g.hint && <span className="text-xs text-muted">{g.hint}</span>}
               <span aria-hidden className="text-muted">›</span>
