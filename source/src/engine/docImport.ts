@@ -52,11 +52,16 @@ export function watchList(profile: Profile, found: Found['foods']): string[] {
 
 export function addGenes(genetics: Genetics, found: Found['genes'], stamp: string): Genetics {
   if (!found.length) return genetics;
-  const titles = new Set(found.map((g) => g.title.toLowerCase()));
+  // One note per title, and an id no earlier import can already be using.
+  const fresh = [...new Map(found.map((g) => [g.title.toLowerCase(), g])).values()];
+  const titles = new Set(fresh.map((g) => g.title.toLowerCase()));
+  const used = new Set(genetics.traits.map((t) => t.id));
+  let n = 0;
+  const nextId = () => { let id; do id = `import-${stamp}-${n++}`; while (used.has(id)); return id; };
   return {
     ...genetics,
     source: genetics.source || 'Imported document,',
     sample: genetics.sample || stamp,
-    traits: [...genetics.traits.filter((t) => !titles.has(t.title.toLowerCase())), ...found.map((g, i) => ({ id: `import-${stamp}-${i}`, ...g }))],
+    traits: [...genetics.traits.filter((t) => !titles.has(t.title.toLowerCase())), ...fresh.map((g) => ({ id: nextId(), ...g }))],
   };
 }

@@ -25,3 +25,12 @@ describe('document import', () => {
     expect(watchList({ allergens: [] } as unknown as Profile, [{ name: 'Sesame', value: null, level: 'sensitivity' }])).toEqual(['sesame-seeds']);
   });
 });
+
+it('never reuses an id when a second document is read the same day', async () => {
+  const { addGenes } = await import('./docImport');
+  const note = (title: string) => ({ category: 'c', title, result: 'r', genes: [], rule: '' });
+  const once = addGenes({ source: '', sample: '', traits: [] }, [note('A'), note('B')], '2026-12-30');
+  const twice = addGenes(once, [note('C'), note('A'), note('C')], '2026-12-30');
+  expect(twice.traits.map((t) => t.title).sort()).toEqual(['A', 'B', 'C']);
+  expect(new Set(twice.traits.map((t) => t.id)).size).toBe(3);
+});

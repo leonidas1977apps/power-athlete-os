@@ -91,7 +91,7 @@ export default function App() {
       <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <LockGate><Gate tab={tab}>
         <TopBar />
-        <main className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]">
+        <main key={tab} className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]">
           <Recovery key={tab}>
             <Screen />
           </Recovery>

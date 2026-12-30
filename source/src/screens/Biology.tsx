@@ -51,10 +51,10 @@ function Dna() {
       <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
       {found.map((t) => (
-        <Card key={t.id} title={t.title}>
+        <Card key={genetics.traits.indexOf(t)} title={t.title}>
           <p className="mb-1 font-bold text-volt">{t.result}</p>
           <p className="text-sm">{t.rule}</p>
-          {t.genes.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{t.genes.map((g) => <Badge key={g}>{g}</Badge>)}</div>}
+          {t.genes.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{t.genes.map((g, i) => <Badge key={i}>{g}</Badge>)}</div>}
         </Card>
       ))}
       {!found.length && <p className="text-sm text-muted">No genotype or rule matches “{q}”.</p>}
@@ -102,7 +102,7 @@ function Foods() {
           <Card key={t.key} title={`${t.icon} ${t.label}`} info={t.key === firstTier ? 'foods' : undefined}>
             <ul className="divide-y divide-line">
               {items.map((f) => (
-                <li key={f.name} className="flex items-start justify-between gap-3 py-2 text-sm">
+                <li key={foods.foods.indexOf(f)} className="flex items-start justify-between gap-3 py-2 text-sm">
                   <span><span className="font-semibold">{f.name}</span> <span className="text-xs text-muted">{f.group}</span>{f.note && <span className="block text-xs text-muted">{f.note}</span>}</span>
                   <Badge tone={t.tone}>{f.uml}{foods.date ? ' U/ml' : ''}</Badge>
                 </li>
@@ -166,8 +166,8 @@ function Labs() {
       {newest.map((p, i) => (
         <Card key={p.id} title={p.lab} info={i === 0 && !testosterone.length ? 'labs' : undefined} right={<span className="text-xs whitespace-nowrap text-muted">{p.dateLabel ?? fmtDate(p.date)}</span>}>
           <ul className="space-y-3">
-            {p.markers.map((m) => (
-              <li key={m.name} className="text-sm">
+            {p.markers.map((m, i) => (
+              <li key={i} className="text-sm">
                 <p className="flex items-start justify-between gap-2"><span><span className="font-semibold">{m.name}</span>: {m.value} {m.unit}</span><Badge tone={toneOf(statusOf(m))}>{statusOf(m)}</Badge></p>
                 <p className="text-xs text-muted">{rangeText(m)} {m.unit}</p>
                 <RangeBar m={m} />
