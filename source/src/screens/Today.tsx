@@ -1,3 +1,5 @@
+import Water from '../components/Water';
+import { WeekReady } from '../components/Report';
 import { useState } from 'react';
 import { useApp, useNow } from '../data';
 import { patchState, saveDaily } from '../db';
@@ -43,11 +45,13 @@ export default function Today() {
       </header>
 
       <DailyCard />
+      <WeekReady />
       <Ahead />
       <PhaseTracks plan={plan} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
       <div data-tour="food"><GoalCard date={today} /></div>
       <div data-tour="training"><TrainingCard plan={plan} /></div>
+      <Water date={today} />
       <ReadinessCard ready={ready} />
       <Wellbeing key={today} date={today} />
 

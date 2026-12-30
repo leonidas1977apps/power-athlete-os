@@ -1,3 +1,6 @@
+import { LockGate, LockSetup } from './components/Lock';
+import { ReminderHost } from './components/Reminders';
+import { hasLock } from './lib/lock';
 import Brand from './components/Brand';
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { DataProvider, useApp } from './data';
@@ -32,17 +35,20 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
   const { state } = useApp();
   const [introDue, setIntroDue] = useState(() => !prefs.introSeen());
   const [touring, setTouring] = useState(false);
+  const [lockOffered, setLockOffered] = useState(() => prefs.lockAsked() || hasLock());
   const first = state.profile === undefined;
   const home = () => { location.hash = '#today'; window.scrollTo(0, 0); };
   const ready = !first && tab === 'today';
 
-  useEffect(() => { if (ready && prefs.tourDue()) setTouring(true); }, [ready]);
+  useEffect(() => { if (ready && lockOffered && prefs.tourDue()) setTouring(true); }, [ready, lockOffered]);
 
   if (tab === 'intro' || (first && introDue)) return <Intro onDone={() => { prefs.setIntroSeen(); setIntroDue(false); if (tab === 'intro') home(); }} />;
   if (tab === 'setup' || first) return <Onboarding onDone={home} />;
+  if (!lockOffered) return <LockSetup onDone={() => { prefs.setLockAsked(); setLockOffered(true); }} />;
   return (
     <>
       {children}
+      <ReminderHost />
       {touring && <Tour onDone={() => setTouring(false)} />}
     </>
   );
@@ -82,7 +88,7 @@ export default function App() {
   return (
     <>
       <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
-        <Gate tab={tab}>
+        <LockGate><Gate tab={tab}>
         <TopBar />
         <main className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+6rem)]">
           <Recovery key={tab}>
@@ -90,7 +96,7 @@ export default function App() {
           </Recovery>
         </main>
           <Nav tab={tab} />
-        </Gate>
+        </Gate></LockGate>
       </DataProvider>
       <UpdateBanner />
     </>

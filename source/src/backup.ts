@@ -8,7 +8,7 @@ const APP = 'power-athlete-os';
 export interface Backup { app: string; version: number; kind?: 'profile'; exportedAt: string; daily: Daily[]; scans: Scan[]; labs: LabPanel[]; config: Record<string, unknown> }
 
 /** The share sheet is the reliable way to save a file from an installed iOS web app; fall back to a download. */
-async function deliver(name: string, type: string, text: string): Promise<boolean> {
+export async function deliver(name: string, type: string, text: string): Promise<boolean> {
   const file = new File([text], name, { type });
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
     try {

@@ -22,6 +22,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Tapping a reminder brings the app forward.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('./'))));
+});
+
 // Cache first: the app never needs the network once installed.
 self.addEventListener('fetch', (event) => {
   const { request } = event;

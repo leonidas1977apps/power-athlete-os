@@ -101,6 +101,8 @@ export interface FoodEntry {
 
 export interface Daily {
   date: string;
+  /** Water drunk, in millilitres. */
+  water?: number;
   foods?: FoodEntry[];
   workout?: WorkoutExercise[];
   /** 1 (really low) to 5 (great). */

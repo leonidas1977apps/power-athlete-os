@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../data';
 import { Card, Segmented } from '../components/ui';
+import { ReportView } from '../components/Report';
 import Milestones from '../components/Milestones';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
 import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
@@ -20,6 +21,7 @@ export default function Trends() {
   const hasRecovery = daily.some((d) => d.hrv != null || d.sleepMin != null || (d.intensity && d.intensity !== 'none'));
   const hasBoth = scans.some((s) => s.device === 'BioAge');
   const [range, setRange] = useState<number>(90);
+  const [view, setView] = useState<'charts' | 'reports'>('charts');
 
   const firstData = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
   const from = range ? addDays(today, -(range - 1)) : firstData;
@@ -63,6 +65,8 @@ export default function Trends() {
         <h1 className="text-2xl font-black">Trends</h1>
         <p className="text-sm text-muted">{extras ? 'Body composition from the Hume Pod; BioAge shown separately.' : 'Your weight over time, and anything else you log.'}</p>
       </header>
+      <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
+      {view === 'reports' ? <ReportView /> : <>
       <Segmented label="Date range" options={RANGES} value={range as 0 | 28 | 90 | 365} onChange={setRange} />
 
       <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart">
@@ -160,6 +164,7 @@ export default function Trends() {
         )}
       </Card>}
       <Milestones />
+      </>}
     </>
   );
 }

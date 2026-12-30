@@ -165,6 +165,26 @@ const entries = {
     what: 'Records each exercise: sets, reps, weight and rest, or time, distance, level and calories for cardio.',
     how: ['Type any name. Matches appear as you type, and your own come first.', 'The full library is the public-domain Free Exercise DB, fetched once from GitHub.', 'Watch: on iPhone open Health, tap your picture, Export All Health Data, save the zip to Files, then import it here. TCX files work too. The file is read on your phone and not sent anywhere.'],
   }),
+  water: () => ({
+    title: 'Water',
+    what: 'What you have drunk today, with a mark at each quarter of your goal.',
+    how: ['2 to 3 litres suits most adults; heat and hard training raise it.', 'More is not always better. Drinking very large amounts can be harmful.'],
+  }),
+  reminders: () => ({
+    title: 'Reminders',
+    what: 'Nudges to drink, eat and take supplements at the times you choose.',
+    how: ['The app can notify you only while it is open or has just been in the background. There is no server to wake it.', 'For reminders that always arrive, add them to your phone calendar. Change the times here, then delete the old calendar entries and add them again.', 'Notifications use general wording, as they can be read on a locked screen.'],
+  }),
+  report: () => ({
+    title: 'Reports',
+    what: 'The pictures and totals are worked out on this phone. The observations and recommendations come from the AI service you chose.',
+    how: ['Every service gets the same instructions and figures, and replies in the same shape. The wording will differ.', 'To compare, write a report, change service under Plan, and write it again. Each service\'s latest is kept.', 'Your name, journal, mood, notes and photos are not sent.'],
+  }),
+  lock: () => ({
+    title: 'App lock',
+    what: 'A username and password, and Face ID or fingerprint, asked for when the app is opened.',
+    how: ['It keeps someone holding your phone out of the app. It does not encrypt the records stored in the browser.', 'There is no account and nothing is sent. A forgotten password cannot be recovered, only erased along with your records.', 'Face ID and fingerprint use a passkey, which your phone may sync through its own password manager.'],
+  }),
   wellbeing: () => ({
     title: 'Wellbeing check',
     what: 'A quick note of how you feel, out of five, with a journal if you want one.',

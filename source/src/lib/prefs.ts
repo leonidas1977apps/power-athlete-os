@@ -18,6 +18,16 @@ export const prefs = {
   setDayOffset: (n: number) => { write('day-offset', n ? String(n) : null); dispatchEvent(new Event('athlete-os:day')); },
   tipSeen: () => read('tip-seen'),
   setTipSeen: (date: string) => write('tip-seen', date),
+  waterGoal: () => Number(read('water-goal')) || 0,
+  setWaterGoal: (ml: number) => write('water-goal', String(ml)),
+  lockAsked: () => read('lock-asked') === '1',
+  setLockAsked: () => write('lock-asked', '1'),
+  reportSeen: () => read('report-seen'),
+  setReportSeen: (week: string) => write('report-seen', week),
+  autoReport: () => read('auto-report') === '1',
+  setAutoReport: (on: boolean) => write('auto-report', on ? '1' : null),
+  report: (key: string) => read(`report:${key}`),
+  setReport: (key: string, json: string) => write(`report:${key}`, json),
   /** Removes only this app's entries: other apps on the same web address are left alone. */
   clear: () => Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k)),
 };

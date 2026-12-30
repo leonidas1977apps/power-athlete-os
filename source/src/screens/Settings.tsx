@@ -1,3 +1,5 @@
+import ReminderSettingsCard from '../components/Reminders';
+import { LockSettings } from '../components/Lock';
 import { TestTools } from '../components/Tools';
 import { eraseAll } from '../lib/eraseAll';
 import { AllergyPicker, JointPicker } from '../components/Pickers';
@@ -34,6 +36,8 @@ export default function Settings() {
         <OwnTarget />
         <Allergies />
       </Card>
+      <ReminderSettingsCard />
+      <LockSettings />
       <Appearance />
       <Calendar />
       <Schedule />

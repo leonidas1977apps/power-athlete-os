@@ -1,3 +1,4 @@
+import Water from '../components/Water';
 import { useState } from 'react';
 import { useApp } from '../data';
 import { Field, Segmented } from '../components/ui';
@@ -38,6 +39,7 @@ export default function Log() {
           <FoodDiary key={`food-${date}`} date={date} />
           <Morning key={`scan-${date}`} date={date} device={device} onDevice={setDevice} />
           <WorkoutTracker key={`work-${date}`} date={date} />
+          <Water date={date} />
           <SessionForm key={`session-${date}`} date={date} />
           <Wellbeing key={`mood-${date}`} date={date} />
           <InjuryLog />

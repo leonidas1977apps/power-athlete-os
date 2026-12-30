@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react';
+import { useApp } from '../data';
+import { calendarFile, due, reminders, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
+import { DEFAULT_GOAL } from '../engine/water';
+import { askPermission, loadReminders, notify, permission, saveReminders } from '../lib/reminders';
+import { deliver } from '../backup';
+import { prefs } from '../lib/prefs';
+import { Button, Card, Field, Toggle } from './ui';
+
+const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** Watches the clock while the app is open or recently in the background. */
+export function ReminderHost() {
+  const { daily, today, state } = useApp();
+  const [shown, setShown] = useState<Reminder | null>(null);
+  const water = daily.find((d) => d.date === today)?.water ?? 0;
+  const fasting = !!state.activeFast;
+  useEffect(() => {
+    let last = hhmm(new Date());
+    const look = () => {
+      const now = hhmm(new Date());
+      // Past midnight the clock starts again.
+      const found = due(reminders(loadReminders()), now < last ? '' : last, now)
+        .filter((r) => !(r.kind === 'water' && water >= (prefs.waterGoal() || DEFAULT_GOAL)) && !(r.kind === 'meals' && fasting));
+      last = now;
+      // After a long gap, one nudge of each kind is enough.
+      for (const r of new Map(found.map((f) => [f.kind, f])).values()) {
+        setShown(r);
+        void notify(r);
+      }
+    };
+    const id = setInterval(look, 20_000);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
+  }, [water, fasting]);
+  if (!shown) return null;
+  return (
+    <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-volt bg-surface p-3 text-sm shadow-lg">
+      <span><span className="block font-bold">{shown.title}</span><span className="text-muted">{shown.body}</span></span>
+      <Button onClick={() => setShown(null)}>OK</Button>
+    </div>
+  );
+}
+
+function Times({ label, times, onChange }: { label: string; times: string[]; onChange: (t: string[]) => void }) {
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-2">
+        {times.map((t, i) => <Field key={i} label={`${label} ${i + 1}`}><input type="time" value={t} onChange={(e) => onChange(times.map((x, n) => (n === i ? e.target.value : x)))} /></Field>)}
+      </div>
+      <div className="flex gap-4 text-sm underline">
+        {times.length < 6 && <button type="button" className="min-h-11" onClick={() => onChange([...times, '12:00'])}>Add a time</button>}
+        {times.length > 1 && <button type="button" className="min-h-11" onClick={() => onChange(times.slice(0, -1))}>Remove last</button>}
+      </div>
+    </div>
+  );
+}
+
+export default function ReminderSettingsCard() {
+  const { today } = useApp();
+  const [s, setS] = useState(loadReminders);
+  const [allowed, setAllowed] = useState(permission);
+  const [message, setMessage] = useState('');
+  const save = (next: ReminderSettings) => { saveReminders(next); setS(next); };
+  const set = <K extends Kind>(kind: K, patch: Partial<ReminderSettings[K]>) => {
+    save({ ...s, [kind]: { ...s[kind], ...patch } });
+    // Switching one on is the moment to ask.
+    if ((patch as { on?: boolean }).on && allowed === 'default') void askPermission().then(setAllowed);
+  };
+  const all = reminders(s);
+  const test = async () => setMessage((await notify({ id: 'test', title: 'APEX test', body: 'Notifications are working.' })) ? 'Sent. Check your notifications.' : 'It could not be shown on this device.');
+  return (
+    <Card title="Reminders" info="reminders">
+      <Toggle label="Water" checked={s.water.on} onChange={(on) => set('water', { on })} />
+      {s.water.on && (
+        <div className="grid grid-cols-3 gap-2 pb-2">
+          <Field label="From"><input type="time" value={s.water.from} onChange={(e) => set('water', { from: e.target.value })} /></Field>
+          <Field label="Until"><input type="time" value={s.water.to} onChange={(e) => set('water', { to: e.target.value })} /></Field>
+          <Field label="Every"><select value={s.water.every} onChange={(e) => set('water', { every: Number(e.target.value) })}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{h} h</option>)}</select></Field>
+        </div>
+      )}
+      <Toggle label="Meals" checked={s.meals.on} onChange={(on) => set('meals', { on })} />
+      {s.meals.on && <Times label="Meal" times={s.meals.times} onChange={(times) => set('meals', { times })} />}
+      <Toggle label="Supplements" checked={s.supplements.on} onChange={(on) => set('supplements', { on })} />
+      {s.supplements.on && <Times label="Dose" times={s.supplements.times} onChange={(times) => set('supplements', { times })} />}
+
+      <div className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
+        {allowed === 'granted' && <><p className="font-semibold text-volt">✓ Notifications allowed</p><Button className="w-full" onClick={test}>Send a test notification</Button></>}
+        {allowed === 'default' && <Button variant="primary" className="w-full" onClick={() => void askPermission().then(setAllowed)}>Allow notifications</Button>}
+        {allowed === 'denied' && <p className="text-warn">▲ Notifications are blocked. Turn them on for APEX in your phone's settings.</p>}
+        {allowed === 'unsupported' && <p className="text-warn">▲ This browser cannot show notifications. On iPhone, add the app to your home screen first.</p>}
+        <p className="text-muted">The app can only remind you while it is open. For reminders when it is closed, add the same times to your phone's calendar.</p>
+        <Button variant="primary" className="w-full" disabled={!all.length} onClick={() => void deliver('apex-reminders.ics', 'text/calendar', calendarFile(all, today))}>Add {all.length || ''} to my calendar</Button>
+        {message && <p role="status" className="font-semibold">{message}</p>}
+      </div>
+    </Card>
+  );
+}
