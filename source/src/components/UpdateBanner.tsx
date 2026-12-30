@@ -37,7 +37,7 @@ export default function UpdateBanner() {
 
   if (!waiting) return null;
   return (
-    <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl border border-volt bg-raised p-3 text-sm font-semibold">
+    <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl border border-volt bg-raised p-3 text-sm font-semibold">
       <span>A new version is ready.</span>
       <Button variant="primary" onClick={() => { requested.current = true; waiting.postMessage('SKIP_WAITING'); }}>Update now</Button>
     </div>

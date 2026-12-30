@@ -75,6 +75,9 @@ select {
   text-overflow: ellipsis;
 }
 
+/* The face in the corner stays still. */
+.avatar .art-bob { animation: none; }
+
 /* Gentle movement for the illustrations. */
 @keyframes art-bob { 50% { transform: translateY(-4px); } }
 @keyframes art-wave { 50% { transform: rotate(-14deg); } }

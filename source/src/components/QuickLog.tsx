@@ -57,9 +57,9 @@ export default function QuickLog() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" data-tour="log" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-volt pr-4 pl-3 text-sm font-black text-on-volt">
-        <Icon name="plus" className="h-5 w-5" />
-        Log
+      {/* Floats above the bottom bar on every screen. */}
+      <button type="button" data-tour="log" aria-label="Log" aria-haspopup="dialog" onClick={() => setOpen(true)} className="fixed right-[calc(env(safe-area-inset-right)+1rem)] bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-volt text-on-volt shadow-lg shadow-black/40 active:scale-95">
+        <Icon name="plus" className="h-7 w-7" />
       </button>
       {open && <LogSheet onClose={() => setOpen(false)} />}
     </>

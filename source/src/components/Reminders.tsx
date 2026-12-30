@@ -35,7 +35,7 @@ export function ReminderHost() {
   }, [water, fasting]);
   if (!shown) return null;
   return (
-    <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-volt bg-surface p-3 text-sm shadow-lg">
+    <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-volt bg-surface p-3 text-sm shadow-lg">
       <span><span className="block font-bold">{shown.title}</span><span className="text-muted">{shown.body}</span></span>
       <Button onClick={() => setShown(null)}>OK</Button>
     </div>

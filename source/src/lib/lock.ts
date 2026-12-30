@@ -16,7 +16,22 @@ export function loadLock(): Lock | null {
   }
 }
 export const hasLock = () => !!loadLock();
-export const removeLock = () => localStorage.removeItem(KEY);
+// "Stay signed in" is remembered until someone logs out.
+const STAY = 'athlete-os:stay';
+const IN = 'athlete-os:signed-in';
+export const staysSignedIn = () => localStorage.getItem(STAY) === '1';
+export function setStaySignedIn(on: boolean) {
+  if (on) {
+    localStorage.setItem(STAY, '1');
+    localStorage.setItem(IN, '1');
+  } else {
+    localStorage.removeItem(STAY);
+    localStorage.removeItem(IN);
+  }
+}
+export const signedIn = () => staysSignedIn() && localStorage.getItem(IN) === '1';
+export const markSignedIn = (on: boolean) => (on && staysSignedIn() ? localStorage.setItem(IN, '1') : localStorage.removeItem(IN));
+export const removeLock = () => { localStorage.removeItem(KEY); setStaySignedIn(false); };
 const save = (l: Lock) => localStorage.setItem(KEY, JSON.stringify(l));
 
 /** The password itself is never stored, only a slow salted hash of it. */
@@ -72,3 +87,12 @@ export async function unlockWithBiometrics(): Promise<boolean> {
 }
 
 export const removeBiometrics = () => { const l = loadLock(); if (l) save({ user: l.user, salt: l.salt, hash: l.hash }); };
+
+/** Keeps the username and any passkey. */
+export async function changePassword(current: string, next: string): Promise<boolean> {
+  const l = loadLock();
+  if (!l || !(await checkLogin(l.user, current))) return false;
+  const salt = random(16);
+  save({ ...l, salt: toText(salt), hash: await hashOf(next, salt) });
+  return true;
+}

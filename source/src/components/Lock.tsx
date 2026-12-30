@@ -1,11 +1,18 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, loadLock, removeBiometrics, removeLock, unlockWithBiometrics } from '../lib/lock';
+import { NewPassword, PasswordInput } from './Password';
+import { strongEnough } from '../engine/password';
+import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, loadLock, markSignedIn, signedIn, unlockWithBiometrics } from '../lib/lock';
 import { eraseAll } from '../lib/eraseAll';
 import Brand from './Brand';
-import { Button, Card, Field, Modal } from './ui';
+import { Button, Field, Modal } from './ui';
 
 /** Away this long and the app locks again. */
 const RELOCK_MS = 2 * 60_000;
+
+export function logOut() {
+  markSignedIn(false);
+  dispatchEvent(new Event('athlete-os:logout'));
+}
 
 const Screen = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
   <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-5 py-8">
@@ -34,7 +41,7 @@ function Biometrics({ onDone }: { onDone: () => void }) {
   );
 }
 
-function CreateForm({ onCreated }: { onCreated: () => void }) {
+export function CreateForm({ onCreated }: { onCreated: () => void }) {
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
@@ -42,7 +49,7 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user.trim()) return setError('Choose a username.');
-    if (password.length < 6) return setError('Use at least 6 characters for the password.');
+    if (!strongEnough(password)) return setError('The password does not meet every rule yet.');
     if (password !== again) return setError('The two passwords do not match.');
     await createLock(user, password);
     onCreated();
@@ -50,10 +57,9 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <Field label="Username"><input autoComplete="username" autoCapitalize="none" value={user} onChange={(e) => setUser(e.target.value)} /></Field>
-      <Field label="Password"><input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-      <Field label="Password again"><input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></Field>
+      <NewPassword password={password} again={again} onPassword={(v) => { setPassword(v); setError(''); }} onAgain={(v) => { setAgain(v); setError(''); }} />
       {error && <p role="alert" className="text-sm font-semibold text-warn">▲ {error}</p>}
-      <Button variant="primary" type="submit">Create login</Button>
+      <Button variant="primary" type="submit" disabled={!user.trim() || !strongEnough(password) || password !== again}>Create login</Button>
     </form>
   );
 }
@@ -93,7 +99,7 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
       {passkey && <Button variant="primary" onClick={() => void unlockWithBiometrics().then((ok) => (ok ? onOpen() : setError('Not recognised. Use your password.')))}>Unlock with Face ID or fingerprint</Button>}
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Username"><input autoComplete="username" autoCapitalize="none" value={user} onChange={(e) => setUser(e.target.value)} /></Field>
-        <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
         {error && <p role="alert" className="text-sm font-semibold text-warn">▲ {error}</p>}
         <Button variant={passkey ? 'ghost' : 'primary'} type="submit" disabled={busy || !user || !password}>Sign in</Button>
       </form>
@@ -110,39 +116,20 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
 
 /** Nothing inside is drawn until the lock is open. */
 export function LockGate({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(() => !hasLock());
+  const [open, setOpen] = useState(() => !hasLock() || signedIn());
+  useEffect(() => {
+    const out = () => setOpen(!hasLock());
+    addEventListener('athlete-os:logout', out);
+    return () => removeEventListener('athlete-os:logout', out);
+  }, []);
   useEffect(() => {
     let left = 0;
     const watch = () => {
       if (document.hidden) left = Date.now();
-      else if (left && hasLock() && Date.now() - left > RELOCK_MS) setOpen(false);
+      else if (left && hasLock() && !signedIn() && Date.now() - left > RELOCK_MS) setOpen(false);
     };
     document.addEventListener('visibilitychange', watch);
     return () => document.removeEventListener('visibilitychange', watch);
   }, []);
-  return open ? <>{children}</> : <LockScreen onOpen={() => setOpen(true)} />;
-}
-
-export function LockSettings() {
-  const [, refresh] = useState(0);
-  const [adding, setAdding] = useState(false);
-  const [able, setAble] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => { void biometricsAvailable().then(setAble); }, []);
-  const lock = loadLock();
-  const again = () => { setAdding(false); refresh((n) => n + 1); };
-  return (
-    <Card title="App lock" info="lock">
-      {lock ? (
-        <div className="space-y-2 text-sm">
-          <p className="font-semibold text-volt">✓ Locked with the login "{lock.user}"</p>
-          {able && (lock.passkey
-            ? <Button className="w-full" onClick={() => { removeBiometrics(); again(); }}>Turn off Face ID or fingerprint</Button>
-            : <Button className="w-full" variant="primary" onClick={() => void addBiometrics().then(again, () => setError('That did not complete.'))}>Turn on Face ID or fingerprint</Button>)}
-          <Button className="w-full" onClick={() => { removeLock(); again(); }}>Remove the lock</Button>
-          {error && <p role="alert" className="text-warn">▲ {error}</p>}
-        </div>
-      ) : adding ? <CreateForm onCreated={again} /> : <Button variant="primary" className="w-full" onClick={() => setAdding(true)}>Set up a login</Button>}
-    </Card>
-  );
+  return open ? <>{children}</> : <LockScreen onOpen={() => { markSignedIn(true); setOpen(true); }} />;
 }

@@ -1,6 +1,7 @@
 import { LockGate, LockSetup } from './components/Lock';
 import { ReminderHost } from './components/Reminders';
 import { hasLock } from './lib/lock';
+import AccountButton from './components/Account';
 import Brand from './components/Brand';
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { DataProvider, useApp } from './data';
@@ -90,12 +91,13 @@ export default function App() {
       <DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <LockGate><Gate tab={tab}>
         <TopBar />
-        <main className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+        <main className="mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]">
           <Recovery key={tab}>
             <Screen />
           </Recovery>
         </main>
           <Nav tab={tab} />
+          <QuickLog />
         </Gate></LockGate>
       </DataProvider>
       <UpdateBanner />
@@ -111,7 +113,7 @@ function TopBar() {
         <p className="text-xl"><Brand /></p>
         <span className="flex items-center gap-2">
           <ToolsButton />
-          <QuickLog />
+          <AccountButton />
         </span>
       </div>
     </div>

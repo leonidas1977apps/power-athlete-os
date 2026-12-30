@@ -1,0 +1,107 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { GUIDES, GuideBody } from './art/Guide';
+import { Sheet } from './Info';
+import { NewPassword, PasswordInput } from './Password';
+import { CreateForm, logOut } from './Lock';
+import { Button, Modal, Toggle } from './ui';
+import { strongEnough } from '../engine/password';
+import { addBiometrics, biometricsAvailable, changePassword, loadLock, removeBiometrics, removeLock, setStaySignedIn, staysSignedIn } from '../lib/lock';
+import { eraseAll } from '../lib/eraseAll';
+import { prefs } from '../lib/prefs';
+
+function ChangePassword({ onDone }: { onDone: (message: string) => void }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await changePassword(current, next)) onDone('Password changed.');
+    else setError('Your current password is not right.');
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl border border-line p-3">
+      <PasswordInput label="Current password" value={current} onChange={(v) => { setCurrent(v); setError(''); }} autoComplete="current-password" />
+      <NewPassword label="New password" password={next} again={again} onPassword={setNext} onAgain={setAgain} />
+      {error && <p role="alert" className="font-semibold text-warn">▲ {error}</p>}
+      <Button variant="primary" type="submit" disabled={!current || !strongEnough(next) || next !== again}>Save new password</Button>
+    </form>
+  );
+}
+
+/** Two steps, so one slip cannot take everything. */
+function Delete({ onClose }: { onClose: () => void }) {
+  const [step, setStep] = useState(1);
+  if (step === 1) {
+    return (
+      <Modal title="Delete your account?" actions={<><Button variant="primary" onClick={onClose}>Keep my account</Button><Button variant="danger" onClick={() => setStep(2)}>Continue</Button></>}>
+        <p>All of your data on this phone will be erased:</p>
+        <ul className="list-disc pl-5">
+          <li>Your login</li>
+          <li>Food, water, training, weight, mood and journal records</li>
+          <li>Photos, test results, reports, settings and reminders</li>
+          <li>Your AI keys and model choices</li>
+        </ul>
+        <p className="text-muted">Backup files you saved, calendar reminders and any passkey in your phone's password manager are outside the app. Delete those yourself.</p>
+      </Modal>
+    );
+  }
+  return (
+    <Modal title="Are you sure? This cannot be undone" actions={<><Button variant="primary" onClick={onClose}>No, go back</Button><Button variant="danger" onClick={() => void eraseAll()}>Yes, erase everything</Button></>}>
+      <p>There is no copy anywhere else. Once erased, your records are gone.</p>
+    </Modal>
+  );
+}
+
+function AccountSheet({ onClose }: { onClose: () => void }) {
+  const [, refresh] = useState(0);
+  const [panel, setPanel] = useState<'none' | 'create' | 'password' | 'delete'>('none');
+  const [able, setAble] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => { void biometricsAvailable().then(setAble); }, []);
+  const lock = loadLock();
+  const done = (m: string) => { setMessage(m); setPanel('none'); refresh((n) => n + 1); };
+  return (
+    <Sheet title="Your account" onClose={onClose}>
+      {lock ? (
+        <>
+          <p>Signed in as <strong>{lock.user}</strong>.</p>
+          <Button variant="primary" className="w-full" onClick={() => { onClose(); logOut(); }}>Log out</Button>
+          <Toggle label="Stay signed in on this phone" hint="Off: you sign in each time you open the app, or after two minutes away." checked={staysSignedIn()} onChange={(v) => { setStaySignedIn(v); refresh((n) => n + 1); }} />
+          {lock.passkey
+            ? <Button className="w-full" onClick={() => { removeBiometrics(); done('Face ID or fingerprint turned off.'); }}>Turn off Face ID or fingerprint</Button>
+            : able
+              ? <Button className="w-full" onClick={() => void addBiometrics().then(() => done('Face ID or fingerprint turned on.'), () => done('That did not complete.'))}>Turn on Face ID or fingerprint</Button>
+              : <p className="text-muted">This device does not offer Face ID or fingerprint to the app.</p>}
+          <Button className="w-full" onClick={() => setPanel(panel === 'password' ? 'none' : 'password')} >Change password</Button>
+          {panel === 'password' && <ChangePassword onDone={done} />}
+          <Button className="w-full" onClick={() => { removeLock(); done('The lock is off. Your records are unchanged.'); }}>Remove login, keep my records</Button>
+        </>
+      ) : (
+        <>
+          <p>No login yet, so anyone holding this phone can open the app.</p>
+          {panel === 'create' ? <CreateForm onCreated={() => done('Login created.')} /> : <Button variant="primary" className="w-full" onClick={() => setPanel('create')}>Set up a login</Button>}
+        </>
+      )}
+      {message && <p role="status" className="font-semibold text-volt">{message}</p>}
+      <div className="border-t border-line pt-3">
+        <Button variant="danger" className="w-full" onClick={() => setPanel('delete')}>Delete account and all data</Button>
+      </div>
+      {panel === 'delete' && <Delete onClose={() => setPanel('none')} />}
+    </Sheet>
+  );
+}
+
+/** Your training buddy's face, top right, opens your account. */
+export default function AccountButton() {
+  const [open, setOpen] = useState(false);
+  const who = prefs.guide();
+  return (
+    <>
+      <button type="button" data-tour="account" aria-label="Your account" aria-haspopup="dialog" onClick={() => setOpen(true)} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full border-2 border-volt bg-raised">
+        <svg viewBox="45 5 30 30" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} /></svg>
+      </button>
+      {open && <AccountSheet onClose={() => setOpen(false)} />}
+    </>
+  );
+}
