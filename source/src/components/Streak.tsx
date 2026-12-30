@@ -6,7 +6,7 @@ import { MEDALS, currentStreak, scoreDay, weekOf, type GoalKey, type Medal, type
 import { waterGoal } from '../lib/waterGoal';
 import { prefs } from '../lib/prefs';
 import InfoButton from './Info';
-import { Button } from './ui';
+import { Button, Expander } from './ui';
 
 const COLOUR: Record<Medal, string> = { bronze: '#d08a4e', silver: '#c3ccd8', gold: '#f5c542', diamond: '#7fe3f5' };
 /** Which logging form a tap on a goal opens. */
@@ -17,13 +17,13 @@ export function useStreakData(): StreakData {
   return { daily, scans, state, protocol, supplements, today, waterGoal: waterGoal(state.profile) };
 }
 
-/** Each medal has its own shape as well as its colour. */
+/** A disc for bronze, silver and gold; diamond has its own shape. */
 export function MedalMark({ medal, className = 'h-8 w-8' }: { medal: Medal | null; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={`flex-none ${className}`}>
       {!medal ? <circle cx="12" cy="12" r="9" fill="none" stroke="var(--color-line)" strokeWidth="2" strokeDasharray="3 3" />
-        : medal === 'diamond' ? <><path d="M6 4h12l4 6-10 11L2 10z" fill={COLOUR.diamond} /><path d="M2 10h20M9 4l-2 6 5 11 5-11-2-6" fill="none" stroke="#0a3540" strokeWidth="1" strokeLinejoin="round" /></>
-          : <><circle cx="12" cy="12" r="10" fill={COLOUR[medal]} />{Array.from({ length: medal === 'gold' ? 3 : medal === 'silver' ? 2 : 1 }, (_, i, ) => <rect key={i} x={12 - (medal === 'gold' ? 5 : medal === 'silver' ? 3 : 1) + i * 4} y="8" width="2" height="8" rx="1" fill="#231a0c" />)}</>}
+        : medal === 'diamond' ? <path d="M6 4h12l4 6-10 11L2 10z" fill={COLOUR.diamond} />
+          : <circle cx="12" cy="12" r="10" fill={COLOUR[medal]} />}
     </svg>
   );
 }
@@ -42,13 +42,11 @@ export default function Streak() {
     if (kind) dispatchEvent(new CustomEvent('athlete-os:log', { detail: kind }));
   };
   return (
-    <section className="card rounded-3xl border border-line bg-surface p-4">
-      <header className="relative mb-2 flex min-h-11 items-center gap-2">
-        <button type="button" aria-label="Show today's streak goals" aria-expanded={expanded} onClick={toggle} className="absolute inset-0 rounded-xl" />
+    <section className="card rounded-3xl border border-line bg-surface px-4 pt-4">
+      <header className="mb-2 flex min-h-11 items-center gap-2">
         <h2 className="text-sm font-bold tracking-wide whitespace-nowrap uppercase">Your streak</h2>
-        <span className="relative inline-flex"><InfoButton topic="streaks" /></span>
+        <InfoButton topic="streaks" />
         <span className="ml-auto text-sm font-black whitespace-nowrap">{run} day{run === 1 ? '' : 's'} in a row</span>
-        <span aria-hidden className="text-muted">{expanded ? '▲' : '▼'}</span>
       </header>
       <ol className="grid grid-cols-7 gap-1 text-center">
         {weekOf(today).map((date) => {
@@ -61,7 +59,7 @@ export default function Streak() {
           );
         })}
       </ol>
-      {expanded && <>
+      {expanded && <div id="streak-goals">
       <p className="mt-3 text-sm font-bold" role="status">{now.medal ? `Today: ${label(now.medal)}. ${now.done} of ${now.goals.length} done.` : 'Add one thing to keep your streak going.'}</p>
       <ul className="mt-2 divide-y divide-line">
         {now.goals.map((g) => (
@@ -79,7 +77,8 @@ export default function Streak() {
       <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
         {MEDALS.map((m) => <div key={m.value} className="flex flex-col items-center"><MedalMark medal={m.value} className="h-5 w-5" /><dt className="text-xs font-bold">{m.label}</dt><dd className="text-[0.625rem] leading-tight text-muted">{m.rule}</dd></div>)}
       </dl>
-      </>}
+      </div>}
+      <Expander open={expanded} onToggle={toggle} controls="streak-goals" label="today’s streak goals" />
     </section>
   );
 }

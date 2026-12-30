@@ -145,6 +145,17 @@ export function Modal({ title, children, actions }: { title: string; children: R
   );
 }
 
+/** The one way a card on Today opens and closes: a chevron centred at its foot. */
+export function Expander({ open, onToggle, controls, label }: { open: boolean; onToggle: () => void; controls: string; label: string }) {
+  return (
+    <button type="button" aria-expanded={open} aria-controls={controls} aria-label={`${open ? 'Hide' : 'Show'} ${label}`} onClick={onToggle} className={`flex min-h-11 w-full items-center justify-center text-muted ${open ? 'border-t border-line' : ''}`}>
+      <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={open ? 'rotate-180' : ''}>
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+  );
+}
+
 export function Collapsible({ title, summary, info, children }: { title: string; summary?: string; info: HelpKey; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (

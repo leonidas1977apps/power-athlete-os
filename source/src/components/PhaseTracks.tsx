@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useApp } from '../data';
-import { HelpBody } from './Info';
+import InfoButton, { HelpBody } from './Info';
+import { Expander } from './ui';
 import type { DayPlan } from '../engine/plan';
 import { help, type HelpKey } from '../help';
 import { fmtDate } from '../engine/dates';
@@ -12,19 +13,19 @@ const notch = '10px';
 const shape = (first: boolean, last: boolean) =>
   `polygon(0 0, ${last ? '100% 0, 100% 100%' : `calc(100% - ${notch}) 0, 100% 50%, calc(100% - ${notch}) 100%`}, 0 100%${first ? '' : `, ${notch} 50%`})`;
 
-/** A row of chevrons. Tappable only when given somewhere to go. */
-function Chevrons({ steps, onSelect }: { steps: Step[]; onSelect?: () => void }) {
+/** A row of chevrons showing where you are. They are a picture, not buttons. */
+function Chevrons({ steps }: { steps: Step[] }) {
   return (
     <ol className="flex">
       {steps.map((s, i) => {
         const props = {
           style: { clipPath: shape(i === 0, i === steps.length - 1) },
-          className: `flex h-10 w-full items-center justify-center px-3 text-xs font-bold whitespace-nowrap focus-visible:underline ${s.current ? 'bg-volt text-on-volt' : s.done ? 'bg-volt/30 text-ink' : 'bg-raised text-muted'}`,
+          className: `flex h-10 w-full items-center justify-center px-3 text-xs font-bold whitespace-nowrap ${s.current ? 'bg-volt text-on-volt' : s.done ? 'bg-volt/30 text-ink' : 'bg-raised text-muted'}`,
         };
         const label = <>{s.done && <span aria-label="done">✓ </span>}{s.label}</>;
         return (
           <li key={`${s.label}-${i}`} aria-current={s.current ? 'step' : undefined} className={`min-w-0 flex-1 ${i ? '-ml-1' : ''}`}>
-            {onSelect ? <button type="button" onClick={onSelect} {...props}>{label}</button> : <span {...props}>{label}</span>}
+            <span {...props}>{label}</span>
           </li>
         );
       })}
@@ -78,8 +79,11 @@ export default function PhaseTracks({ plan }: { plan: DayPlan }) {
 
   return (
     <section aria-label="Where you are" className="card rounded-3xl border border-line bg-surface px-4 pt-4">
-      <p className="mb-2 text-xs font-semibold text-muted">{weeks}-week training block · {blockStatus}</p>
-      <Chevrons steps={block} onSelect={() => { setOpen(true); setSection('block'); }} />
+      <header className="mb-2">
+        <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide uppercase">Your training plan<InfoButton topic="trainingBlock" /></h2>
+        <p className="text-xs text-muted">{weeks}-week block: {blockStatus}</p>
+      </header>
+      <Chevrons steps={block} />
       {soon && <p className="mt-2 text-xs text-muted">{foodStatus} {diet.reason}.</p>}
       {open && (
         <div id="journey" className="mt-3">
@@ -108,11 +112,7 @@ export default function PhaseTracks({ plan }: { plan: DayPlan }) {
           </Item>
         </div>
       )}
-      <button type="button" aria-expanded={open} aria-controls="journey" aria-label={open ? 'Hide journey details' : 'Show journey details'} onClick={() => setOpen(!open)} className={`flex min-h-11 w-full items-center justify-center text-muted ${open ? 'border-t border-line' : ''}`}>
-        <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={open ? 'rotate-180' : ''}>
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
+      <Expander open={open} onToggle={() => setOpen(!open)} controls="journey" label="journey details" />
     </section>
   );
 }
