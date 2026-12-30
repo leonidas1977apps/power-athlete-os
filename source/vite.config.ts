@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+// Alpha numbering: 0.<build>.<fix>. Raise it in package.json with every release.
+import { version } from './package.json' with { type: 'json' };
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -30,7 +32,7 @@ function offline(): Plugin {
 
 export default defineConfig(({ command }) => ({
   base: './',
-  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
+  define: { __VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   plugins: [react(), tailwindcss(), offline()],
   build: { chunkSizeWarningLimit: 1200 },
 }));

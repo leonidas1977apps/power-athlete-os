@@ -13,6 +13,7 @@ import PhotoSettings from '../components/PhotoSettings';
 import { exportCsv, exportJson, parseBackup, restoreBackup, type Backup } from '../backup';
 import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
+import { VERSION_LABEL } from '../lib/version';
 import { getTextSize, getTheme, setTextSize, setTheme, TEXT_SIZES } from '../lib/theme';
 import { guard } from '../engine/targets';
 import { shapeError } from '../engine/shape';
@@ -163,7 +164,7 @@ function Backups() {
       </div>
       {message && <p role="status" className={`mt-2 text-sm ${message.ok ? 'text-volt' : 'text-critical'}`}>{message.text}</p>}
       {persisted != null && <p className="mt-2 text-xs text-muted">{persisted ? '✓ Storage is marked persistent.' : 'Storage is not marked persistent by this browser; install to the home screen and keep backups.'}</p>}
-      <p className="mt-2 text-xs text-muted">App build {__BUILD__}</p>
+      <p className="mt-2 text-xs text-muted">{VERSION_LABEL} · built {__BUILD__}</p>
       {pending && (
         <Modal title={pending.kind === 'profile' ? 'Add your private profile?' : 'Replace everything with this backup?'} actions={<><Button onClick={() => setPending(null)}>Cancel</Button><Button variant={pending.kind === 'profile' ? 'primary' : 'danger'} onClick={() => { const b = pending; setPending(null); void run(() => restoreBackup(b), b.kind === 'profile' ? 'Profile added.' : 'Backup restored.'); }}>{pending.kind === 'profile' ? 'Add profile' : 'Replace'}</Button></>}>
           {pending.kind === 'profile' ? (
@@ -498,7 +499,7 @@ function AppUpdate() {
       <h3 className="mb-2 text-sm font-bold">App updates</h3>
       <Button variant="primary" className="w-full" disabled={busy} onClick={check}>Check for updates</Button>
       <p role="status" className="mt-2 text-sm">{message}</p>
-      <p className="text-xs text-muted">This version was built {__BUILD__}. Updating keeps your records.</p>
+      <p className="text-xs text-muted">{VERSION_LABEL}, built {__BUILD__}. Updating keeps your records.</p>
     </div>
   );
 }

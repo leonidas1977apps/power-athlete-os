@@ -5,6 +5,7 @@ import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, lo
 import { forceUpdate } from '../lib/update';
 import { eraseAll } from '../lib/eraseAll';
 import Brand from './Brand';
+import { VERSION_LABEL } from '../lib/version';
 import { Button, Field, Modal } from './ui';
 
 export function logOut() {
@@ -23,6 +24,7 @@ const Screen = ({ title, text, note, children }: { title: string; text: string; 
     <header className="text-center"><h1 className="text-2xl font-black">{title}</h1><p className="mt-1 text-sm text-muted">{text}</p></header>
     {children}
   </main>
+  <p className="pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center text-xs text-muted">{VERSION_LABEL}</p>
   </div>
 );
 
