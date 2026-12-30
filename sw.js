@@ -1,6 +1,6 @@
 // Offline app-shell cache. The build fills in VERSION and FILES (see vite.config.ts).
-const VERSION = '66a44b5b9b85';
-const FILES = ["./","./assets/ai-CKjzVtAi.js","./assets/claude-BZa4HYBm.js","./assets/esm-C5bvE22S.js","./assets/index-DTPJTx8k.css","./assets/index-DopkUtYn.js","./assets/node.browser-Cb7q8E4q.js","./assets/node.browser-s5Um3rRW.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-vCRCIuux.js","./assets/readDocument-CgVgbuhE.js","./assets/watchImport-BqboxUv9.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
+const VERSION = '1c22eac0656c';
+const FILES = ["./","./assets/ai-13RyDWQP.js","./assets/claude-sVgyQViP.js","./assets/esm-C5bvE22S.js","./assets/index-Bd59e27Z.js","./assets/index-buxzDknE.css","./assets/node.browser-BlBdVZfm.js","./assets/node.browser-DvwrdJvH.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-DQ8NHSc6.js","./assets/readDocument-Do9Gcr5k.js","./assets/watchImport-BqboxUv9.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
 const CACHE = `athlete-os-${VERSION}`;
 
 self.addEventListener('install', (event) => {
@@ -20,6 +20,12 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('athlete-os-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
+});
+
+// Tapping a reminder brings the app forward.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('./'))));
 });
 
 // Cache first: the app never needs the network once installed.
