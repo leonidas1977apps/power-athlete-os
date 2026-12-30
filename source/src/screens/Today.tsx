@@ -270,7 +270,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
               <span>
                 <span className="font-semibold">{e.swappedFor ?? e.name}</span>
                 {e.swappedFor && <span className="block text-xs text-muted">Swapped from {e.name}</span>}
-                {e.prehab && <span className="ml-2"><Badge tone="volt">Joint care</Badge></span>}
+                {e.prehab && <span className="mt-2.5 mb-1 block"><Badge tone="volt">Joint care</Badge></span>}
                 {e.caution && <span className="block text-xs font-semibold text-warn">▲ {e.caution}</span>}
               </span>
               <span className="text-right whitespace-nowrap tabular-nums">{e.plannedSets ? `${e.plannedSets} × ${e.reps}` : 'Rest'}</span>

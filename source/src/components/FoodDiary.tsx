@@ -30,7 +30,10 @@ function Flags({ text }: { text: string }) {
 
 /** Nothing is saved until the figures have been looked over here. */
 function Review({ date, entries, source, drafts, onSave, onClose }: { date: string; entries: FoodEntry[]; source: FoodEntry['source']; drafts: Draft[]; onSave: (e: FoodEntry[]) => void; onClose: () => void }) {
-  const avoid = useApp().state.profile?.allergens ?? [];
+  const { state, foods } = useApp();
+  const avoid = state.profile?.allergens ?? [];
+  const watching = avoid.length + foods.foods.filter((f) => f.uml >= foods.tiers.amberMin).length;
+  const toCheck = (r: Row) => [...new Set([...allergenHits(avoid, r).map((h) => h.label), ...flagFoods(`${r.name} ${r.ingredients ?? ''}`, foods).map((f) => f.name)])];
   const [rows, setRows] = useState(() => drafts.map(toRow));
   const update = (i: number, patch: Partial<Row>) => setRows((all) => all.map((r, n) => (n === i ? { ...r, ...patch } : r)));
   const setGrams = (i: number, grams: string) => {
@@ -41,13 +44,15 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
   };
   const ready = rows.length > 0 && rows.every((r) => r.name.trim());
   const save = () => onSave(rows.map((r) => JSON.parse(JSON.stringify({
-    id: crypto.randomUUID(), name: r.name.trim(), source, grams: num(r.grams), ...numbersOf(r),
+    id: crypto.randomUUID(), name: r.name.trim(), source, grams: num(r.grams), ...numbersOf(r), check: toCheck(r).length ? toCheck(r) : undefined,
   }))));
 
   return (
     <Sheet title={source === 'photo' ? 'Check the estimate' : 'Check before saving'} onClose={onClose}
       actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!ready} onClick={save}>Add to diary</Button></>}>
-      {source === 'photo' && <Banner tone="warn" title="A rough estimate from a picture"><p>Portions, oil and sauces are easy to get wrong. Correct anything you know. It cannot see ingredients.</p></Banner>}
+      {source === 'photo' && <Banner tone="warn" title="A rough estimate from a picture"><p>Portions, oil and sauces are easy to get wrong. Correct anything you know. Ingredients are a guess too, so check anything you must avoid.</p></Banner>}
+      {!watching && rows.length > 0 && <Banner tone="info" title="Nothing to check this against yet"><p>Add allergies or intolerances under Plan, or a food sensitivity report under Biology, and matching foods will be flagged here.</p></Banner>}
+      {watching > 0 && rows.length > 0 && !rows.some((r) => toCheck(r).length) && <p className="text-xs text-muted">Checked against your {watching} watch item{watching === 1 ? '' : 's'}: nothing matched. That does not prove it is safe.</p>}
       {rows.length > 0 && (
         <div className="rounded-xl border border-line p-3">
           <p className="mb-2 text-xs font-bold text-muted uppercase">What this does to your day</p>
@@ -76,11 +81,12 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
               {MACROS.slice(4).map((k) => <NumberInput key={k} label={LABELS[k]} value={r[k]} onChange={(v) => update(i, { [k]: v, per100: undefined })} />)}
             </div>
           </details>
-          {allergenHits(avoid, r).map((h) => <Banner key={h.label} tone={h.declared ? 'critical' : 'warn'} title={`${h.declared ? 'Lists' : 'Mentions'} ${h.label.toLowerCase()}, which you asked us to watch`} />)}
+          {allergenHits(avoid, r).map((h) => <Banner key={h.label} tone={h.declared ? 'critical' : 'warn'} title={`${h.declared ? 'Lists' : source === 'photo' ? 'May contain' : 'Mentions'} ${h.label.toLowerCase()}, which you asked us to watch`} />)}
           {r.kcalLow != null && r.kcalHigh != null && <p className="text-xs text-muted">First guess: somewhere from {Math.round(r.kcalLow)} to {Math.round(r.kcalHigh)} kcal.</p>}
           {source === 'barcode' && (r.ingredients
             ? <p className="text-xs text-muted">Ingredients: {r.ingredients}</p>
             : <p className="text-xs text-muted">No ingredient list, so nothing could be checked against your food guide.</p>)}
+          {source === 'photo' && r.ingredients && <p className="text-xs text-muted">Likely ingredients (a guess): {r.ingredients}</p>}
           <Flags text={`${r.name} ${r.ingredients ?? ''}`} />
           {rows.length > 1 && <button type="button" className="min-h-11 text-sm underline" onClick={() => setRows((all) => all.filter((_, n) => n !== i))}>Remove this item</button>}
         </div>
@@ -113,6 +119,7 @@ export function FoodAdd({ date }: { date: string }) {
   const [added, setAdded] = useState('');
   const [review, setReview] = useState<{ source: FoodEntry['source']; drafts: Draft[] } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const clear = () => { setMessage(''); setAdded(''); };
   const lookUp = async (code: string) => {
@@ -134,11 +141,12 @@ export function FoodAdd({ date }: { date: string }) {
     }
   };
 
-  const photo = () => {
+  const photo = (from: typeof picker) => {
     clear();
     if (!getKey()) return setMessage('Photo estimates need your own API key. Add it under Plan, in "AI features".');
-    picker.current!.click();
+    from.current!.click();
   };
+  const chosen = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void estimate(f); };
   const estimate = async (file: File) => {
     setBusy(true);
     setMessage('');
@@ -160,10 +168,11 @@ export function FoodAdd({ date }: { date: string }) {
   return (
     <Card title="Food Entry" info="foodDiary">
       <div className="grid grid-cols-3 gap-2">
-        <Way icon="camera" label="Camera" onClick={photo} disabled={busy} />
+        <Way icon="camera" label="Camera" onClick={() => photo(picker)} disabled={busy} />
         <Way icon="barcode" label="Barcode" onClick={() => { clear(); setBusy(false); setScanning(true); }} />
         <Way icon="pen" label="By hand" onClick={() => { clear(); setReview({ source: 'manual', drafts: [{ name: '' }] }); }} />
       </div>
+      <button type="button" className="mt-1 min-h-11 text-sm underline disabled:opacity-40" disabled={busy} onClick={() => photo(library)}>Use a photo you already have</button>
       {recent.length > 0 && (
         <div className="mt-3">
           <p className="mb-1 text-xs font-semibold text-muted">Had it before? Tap to add again</p>
@@ -172,7 +181,9 @@ export function FoodAdd({ date }: { date: string }) {
           </div>
         </div>
       )}
-      <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void estimate(f); }} />
+      {/* "capture" opens the camera itself on a phone; without it the phone offers its files. */}
+      <input ref={picker} type="file" accept="image/*" capture="environment" hidden onChange={chosen} />
+      <input ref={library} type="file" accept="image/*" hidden onChange={chosen} />
       {!scanning && <p role="status" className="mt-2 text-sm font-semibold text-warn empty:hidden">{busy ? 'Estimating from your photo…' : message}</p>}
       {added && <p role="status" className="mt-2 text-sm font-semibold text-volt">✓ {added}</p>}
       {scanning && <Scanner busy={busy} message={message} onCode={lookUp} onClose={() => { request.current++; setScanning(false); setMessage(''); }} />}
@@ -213,6 +224,7 @@ export function LoggedFood({ date }: { date: string }) {
                 <span className="min-w-0">
                   <span className="font-semibold">{e.name}</span>
                   <span className="block text-xs text-muted">{[e.grams != null && `${e.grams} g`, e.kcal != null && `${Math.round(e.kcal)} kcal`, e.protein != null && `${Math.round(e.protein)} g protein`, e.source === 'photo' && 'estimated'].filter(Boolean).join(' · ')}</span>
+                  {e.check?.length ? <span className="block text-xs font-semibold text-warn">▲ Check: {e.check.join(', ')}</span> : null}
                 </span>
                 <button type="button" aria-label={`Remove ${e.name}`} className="flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={() => { setError(''); setRemoving(e); }}><Icon name="trash" className="h-5 w-5" /></button>
               </li>

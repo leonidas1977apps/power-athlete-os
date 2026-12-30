@@ -70,7 +70,7 @@ export function parsePhoto(text: string): Draft[] {
     const grams = clean(i.grams);
     const macros: Macros = { kcal: clean(i.kcal), protein: clean(i.protein), carbs: clean(i.carbs), fat: clean(i.fat), sugar: clean(i.sugar), fibre: clean(i.fibre), satFat: clean(i.sat_fat), salt: clean(i.salt) };
     const per100 = grams ? Object.fromEntries(MACROS.map((k) => [k, macros[k] == null ? undefined : (macros[k] / grams) * 100])) : undefined;
-    return { name: String(i.name || 'Food').slice(0, 80), grams, per100, ...macros, kcalLow: clean(i.kcal_low), kcalHigh: clean(i.kcal_high) };
+    return { name: String(i.name || 'Food').slice(0, 80), grams, per100, ...macros, kcalLow: clean(i.kcal_low), kcalHigh: clean(i.kcal_high), ingredients: typeof i.ingredients === 'string' && i.ingredients ? i.ingredients.slice(0, 400) : undefined };
   });
 }
 

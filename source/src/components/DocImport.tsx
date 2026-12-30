@@ -56,7 +56,7 @@ function Review({ found, onClose, onSaved }: { found: Found; onClose: () => void
           ))}
         </fieldset>
       ))}
-      {found.foods.some((f) => f.level === 'allergy' || f.level === 'intolerance') && !state.profile && <p className="text-warn">Finish setup first if you want allergies added to your watch list.</p>}
+      {found.foods.some((f) => f.level !== 'fine') && !state.profile && <p className="text-warn">Finish setup first if you want these added to your watch list.</p>}
       <p className="text-muted">Dated {fmtDate(date)}. These notes are for your reference and are not medical advice.</p>
     </Sheet>
   );

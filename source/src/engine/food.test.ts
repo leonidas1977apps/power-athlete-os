@@ -31,6 +31,7 @@ describe('food diary', () => {
     const [d] = parsePhoto(JSON.stringify({ items: [{ name: 'Rice', grams: 200, kcal: 260, protein: -3, carbs: 56, fat: 1, kcal_low: 220, kcal_high: 330 }] }));
     expect([d.name, d.kcal, d.protein, d.kcalHigh, d.per100?.kcal]).toEqual(['Rice', 260, undefined, 330, 130]);
     expect(() => parsePhoto('{"foo":1}')).toThrow();
+    expect(parsePhoto(JSON.stringify({ items: [{ name: 'Pesto', ingredients: 'basil, pine nuts' }] }))[0].ingredients).toBe('basil, pine nuts');
   });
 
   it('flags red and amber foods by whole word', () => {

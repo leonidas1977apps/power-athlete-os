@@ -21,5 +21,7 @@ describe('document import', () => {
     const db = { test: '', date: '', ref: '', disclaimer: '', tiers: { redMin: 30, amberMin: 24, watchMin: 16 }, foods: [] } as FoodDb;
     expect(addFoods(db, found.foods, '2026-12-29').foods.map((f) => f.name)).toEqual(['Oats']);
     expect(watchList({ allergens: ['eggs'] } as unknown as Profile, found.foods)).toEqual(['eggs', 'custom:kiwi', 'milk']);
+    // A sensitivity with no measured figure has nowhere else to go, so it is watched too.
+    expect(watchList({ allergens: [] } as unknown as Profile, [{ name: 'Sesame', value: null, level: 'sensitivity' }])).toEqual(['sesame-seeds']);
   });
 });

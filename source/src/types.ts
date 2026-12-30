@@ -83,6 +83,8 @@ export interface Profile {
 }
 
 export interface FoodEntry {
+  /** Things on your watch lists that this appeared to contain when it was added. */
+  check?: string[];
   id: string;
   name: string;
   source: 'barcode' | 'photo' | 'manual';
