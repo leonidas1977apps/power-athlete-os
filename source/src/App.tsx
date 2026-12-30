@@ -1,5 +1,6 @@
 import { LockGate, LockSetup } from './components/Lock';
-import { ReminderHost } from './components/Reminders';
+import { ReminderConsent, ReminderHost } from './components/Reminders';
+import { permission } from './lib/reminders';
 import { hasLock } from './lib/lock';
 import AccountButton from './components/Account';
 import Brand from './components/Brand';
@@ -39,15 +40,18 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
   const [introDue, setIntroDue] = useState(() => !prefs.introSeen());
   const [touring, setTouring] = useState(false);
   const [lockOffered, setLockOffered] = useState(() => prefs.lockAsked() || hasLock());
+  // Not asked where the browser cannot notify at all, such as an iPhone before the app is on the home screen.
+  const [remindersOffered, setRemindersOffered] = useState(() => prefs.remindersAsked() || permission() === 'unsupported');
   const first = state.profile === undefined;
   const home = () => { location.hash = '#today'; window.scrollTo(0, 0); };
   const ready = !first && tab === 'today';
 
-  useEffect(() => { if (ready && lockOffered && prefs.tourDue()) setTouring(true); }, [ready, lockOffered]);
+  useEffect(() => { if (ready && lockOffered && remindersOffered && prefs.tourDue()) setTouring(true); }, [ready, lockOffered, remindersOffered]);
 
   if (tab === 'intro' || (first && introDue)) return <Intro onDone={() => { prefs.setIntroSeen(); setIntroDue(false); if (tab === 'intro') home(); }} />;
   if (tab === 'setup' || first) return <Onboarding onDone={home} />;
   if (!lockOffered) return <LockSetup onDone={() => { prefs.setLockAsked(); setLockOffered(true); }} />;
+  if (!remindersOffered) return <ReminderConsent onDone={() => { prefs.setRemindersAsked(); setRemindersOffered(true); }} />;
   return (
     <>
       {children}

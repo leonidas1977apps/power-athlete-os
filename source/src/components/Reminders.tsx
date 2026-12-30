@@ -56,6 +56,49 @@ function Times({ label, times, onChange }: { label: string; times: string[]; onC
   );
 }
 
+/** Asked once on each device: nothing reminds anyone until they have said yes here or under Plan. */
+export function ReminderConsent({ onDone }: { onDone: () => void }) {
+  const { state } = useApp();
+  const [want, setWant] = useState<Record<Kind, boolean>>(() => {
+    const s = loadReminders();
+    const fresh = !s.water.on && !s.meals.on && !s.supplements.on;
+    return { water: fresh || s.water.on, meals: fresh || s.meals.on, supplements: s.supplements.on };
+  });
+  const [blocked, setBlocked] = useState(false);
+  const kinds: [Kind, string, string][] = [['water', 'Water', 'Every 2 hours, 08:00 to 20:00'], ['meals', 'Meals', '08:00, 13:00 and 19:00']];
+  if (state.extras !== false) kinds.push(['supplements', 'Supplements', '08:00 and 21:00']);
+  const save = (on: boolean) => {
+    const s = loadReminders();
+    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false } });
+  };
+  const allow = async () => {
+    save(true);
+    if ((await askPermission()) === 'granted') onDone();
+    else setBlocked(true);
+  };
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 px-5 py-8">
+      <header className="text-center">
+        <h1 className="text-2xl font-black">Want reminders?</h1>
+        <p className="mt-1 text-sm text-muted">APEX only sends them if you agree. They are made on this device, and arrive while the app is open.</p>
+      </header>
+      {blocked ? (
+        <>
+          <p role="alert" className="text-sm text-warn">▲ Notifications were not allowed, so reminders will only show inside the app. You can change this in your device's settings.</p>
+          <Button variant="primary" onClick={onDone}>Continue</Button>
+        </>
+      ) : (
+        <>
+          <div>{kinds.map(([kind, label, hint]) => <Toggle key={kind} label={label} hint={hint} checked={want[kind]} onChange={(on) => setWant({ ...want, [kind]: on })} />)}</div>
+          <Button variant="primary" disabled={!kinds.some(([kind]) => want[kind])} onClick={() => void allow()}>Allow reminders</Button>
+          <Button onClick={() => { save(false); onDone(); }}>No thanks</Button>
+          <p className="text-center text-xs text-muted">Change the times, or your answer, under Plan.</p>
+        </>
+      )}
+    </main>
+  );
+}
+
 export default function ReminderSettingsCard() {
   const { today } = useApp();
   const [s, setS] = useState(loadReminders);

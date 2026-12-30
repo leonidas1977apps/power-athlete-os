@@ -27,6 +27,9 @@ export const prefs = {
   setStreakOpen: (open: boolean) => write('streak-open', open ? '1' : null),
   waterGoal: () => Number(read('water-goal')) || 0,
   setWaterGoal: (ml: number) => write('water-goal', String(ml)),
+  /** Per install, so each new device is asked for itself. Updates keep it. */
+  remindersAsked: () => read('reminders-asked') === '1',
+  setRemindersAsked: () => write('reminders-asked', '1'),
   lockAsked: () => read('lock-asked') === '1',
   setLockAsked: () => write('lock-asked', '1'),
   reportSeen: () => read('report-seen'),
