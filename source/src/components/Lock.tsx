@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { NewPassword, PasswordInput } from './Password';
 import { strongEnough } from '../engine/password';
 import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, loadLock, markSignedIn, signedIn, unlockWithBiometrics } from '../lib/lock';
+import { forceUpdate } from '../lib/update';
 import { eraseAll } from '../lib/eraseAll';
 import Brand from './Brand';
 import { Button, Field, Modal } from './ui';
@@ -14,12 +15,18 @@ export function logOut() {
   dispatchEvent(new Event('athlete-os:logout'));
 }
 
-const Screen = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
-  <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-5 py-8">
+// Temporary, while the app is in alpha. Remove this and the `note` it is passed to when that ends.
+const ALPHA_NOTE = 'This app is in alpha release and is constantly being updated and improved. Pull the screen down to refresh and get the latest update. All data stays stored on your device, so nothing will be lost.';
+
+const Screen = ({ title, text, note, children }: { title: string; text: string; note?: string; children: ReactNode }) => (
+  <div className="flex min-h-dvh flex-col">
+  {note && <p className="mx-auto mt-[calc(env(safe-area-inset-top)+0.75rem)] w-[calc(100%-2.5rem)] max-w-sm rounded-xl border border-line bg-surface p-3 text-center text-xs text-muted">{note}</p>}
+  <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 px-5 py-8">
     <Brand className="items-center text-4xl" />
     <header className="text-center"><h1 className="text-2xl font-black">{title}</h1><p className="mt-1 text-sm text-muted">{text}</p></header>
     {children}
   </main>
+  </div>
 );
 
 function Biometrics({ onDone }: { onDone: () => void }) {
@@ -86,6 +93,9 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const passkey = !!loadLock()?.passkey;
+  const typed = useRef(false);
+  typed.current = !!(user || password);
+  useEffect(() => { void forceUpdate(() => !typed.current).catch(() => {}); }, []);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -95,7 +105,7 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
     else setError('That username and password do not match.');
   };
   return (
-    <Screen title="Welcome back" text="Sign in to open your records.">
+    <Screen title="Welcome back" text="Sign in to open your records." note={ALPHA_NOTE}>
       {passkey && <Button variant="primary" onClick={() => void unlockWithBiometrics().then((ok) => (ok ? onOpen() : setError('Not recognised. Use your password.')))}>Unlock with Face ID or fingerprint</Button>}
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Username"><input autoComplete="username" autoCapitalize="none" value={user} onChange={(e) => setUser(e.target.value)} /></Field>
