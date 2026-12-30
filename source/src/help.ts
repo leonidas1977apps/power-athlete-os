@@ -9,7 +9,7 @@ const entries = {
   // ---- Today ----
   streaks: () => ({
     title: 'Streaks',
-    what: 'Enter anything on a day and it joins your streak. The medal shows how much of that day is filled in.',
+    what: 'Enter anything on a day and it joins your streak. The circle shows the percent of today filled in, and the medal does the same for each day.',
     why: 'Turning up and writing things down is what gives the plan and reports something to work with.',
     how: ['Bronze: something entered. Silver: about half of the day’s goals. Gold: nearly all. Diamond: all of them.', 'On a rest day, resting is the goal. Tap "I\'m resting". Light activity counts too; a hard session does not.', 'Water counts once you reach your target. Supplements appear only if you track them.', 'An empty today does not break the streak until the day is over.'],
   }),

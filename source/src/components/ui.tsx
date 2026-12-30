@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import InfoButton from './Info';
+import Icon, { type IconName } from './Icons';
 import { useSheetMotion } from '../lib/sheetMotion';
 import type { HelpKey } from '../help';
 
@@ -16,13 +17,23 @@ function WithInfo({ title, info }: { title: ReactNode; info: HelpKey }) {
   );
 }
 
+/** Which kind of record a card is about, told by its help topic. */
+const KIND: Partial<Record<HelpKey, [IconName, string]>> = {
+  water: ['water', 'text-water'],
+  foodDiary: ['food', 'text-food'], dailyGoal: ['food', 'text-food'], week: ['food', 'text-food'], mealSequence: ['food', 'text-food'],
+  training: ['training', 'text-train'], workout: ['training', 'text-train'],
+  readiness: ['weight', 'text-body'],
+};
+
 export function Card({ title, right, info, children, className = '' }: { title?: ReactNode; right?: ReactNode; info?: HelpKey; children: ReactNode; className?: string }) {
+  const kind = info && KIND[info];
   return (
     <section className={`card rounded-3xl border border-line bg-surface p-5 ${className}`}>
       {(title || right || info) && (
         <header className="mb-3 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold tracking-wide uppercase">{info ? <WithInfo title={title} info={info} /> : title}</h2>
+          <div className={`flex min-w-0 items-center gap-2 ${kind ? kind[1] : ''}`}>
+            {kind && <Icon name={kind[0]} className="h-4 w-4" />}
+            <h2 className="min-w-0 text-sm font-bold">{info ? <WithInfo title={title} info={info} /> : title}</h2>
           </div>
           {right && <span className="flex-none">{right}</span>}
         </header>
@@ -164,7 +175,7 @@ export function Collapsible({ title, summary, info, children }: { title: string;
         <button type="button" aria-label={title} aria-expanded={open} onClick={() => setOpen(!open)} className="absolute inset-0 rounded-2xl" />
         <div className="min-w-0">
           <div>
-            <span className="text-sm font-bold tracking-wide uppercase"><WithInfo title={title} info={info} /></span>
+            <span className="text-sm font-bold"><WithInfo title={title} info={info} /></span>
           </div>
           {summary && <span className="block text-xs text-muted">{summary}</span>}
         </div>

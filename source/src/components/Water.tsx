@@ -21,9 +21,9 @@ export default function Water({ date }: { date: string }) {
   });
   return (
     <Card title="Water" info="water">
-      <p><span className="text-4xl font-black tracking-tight tabular-nums">{(ml / 1000).toFixed(2)}</span> <span className="text-sm text-muted">of {goal / 1000} litres · {Math.round((ml / goal) * 100)}%</span></p>
+      <p><span className="text-4xl font-bold tracking-tight tabular-nums">{(ml / 1000).toFixed(2)}</span> <span className="text-sm text-muted">of {goal / 1000} litres · {Math.round((ml / goal) * 100)}%</span></p>
       <div role="progressbar" aria-label="Water today" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(ml, goal)} className="relative mt-2 h-4 overflow-hidden rounded-full bg-raised">
-        <div className="h-full rounded-full bg-s1 transition-all" style={{ width: `${p.share * 100}%` }} />
+        <div className="h-full rounded-full bg-water transition-all" style={{ width: `${p.share * 100}%` }} />
         {[25, 50, 75].map((x) => <span key={x} aria-hidden className="absolute inset-y-0 w-0.5 bg-bg" style={{ left: `${x}%` }} />)}
       </div>
       <ol className="mt-1 grid grid-cols-4 text-right text-xs">

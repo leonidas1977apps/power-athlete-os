@@ -80,7 +80,7 @@ export default function PhaseTracks({ plan }: { plan: DayPlan }) {
   return (
     <section aria-label="Where you are" className="card rounded-3xl border border-line bg-surface px-4 pt-4">
       <header className="mb-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide uppercase">Your training plan<InfoButton topic="trainingBlock" /></h2>
+        <h2 className="flex items-center gap-2 text-sm font-bold">Your training plan<InfoButton topic="trainingBlock" /></h2>
         <p className="text-xs text-muted">{weeks}-week block: {blockStatus}</p>
       </header>
       <Chevrons steps={block} />

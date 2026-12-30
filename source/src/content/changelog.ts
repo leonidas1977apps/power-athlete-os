@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 32, date: '2026-12-30', title: 'New look', items: ['A circle at the top of Today shows the percent of the day filled in', 'Dark theme on true black, with a colour for each kind of record', 'Light theme in warm ivory and deep green', 'Gradient on the circle and the + button', 'Card titles in ordinary capitals'] },
   { build: 31, date: '2026-12-30', title: 'Sleep sync', items: ['Google Health sync brings in sleep, with REM and deep minutes', 'Sleep you typed in is never replaced'] },
   { build: 30, date: '2026-12-30', title: 'Training count fixed', items: ['The Week view counts imported and logged sessions, not only days given an intensity', 'The Week view says it covers the last 7 days'] },
   { build: 29, date: '2026-12-30', title: 'Streak spacing', items: ['The streak key has room above the line under it'] },

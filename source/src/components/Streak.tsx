@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useApp } from '../data';
 import { saveDaily } from '../db';
 import { fmtDate } from '../engine/dates';
@@ -28,6 +28,34 @@ export function MedalMark({ medal, className = 'h-8 w-8' }: { medal: Medal | nul
   );
 }
 
+const ARC = 'M 37.3 182.7 A 100 100 0 1 1 178.7 182.7';
+const ARC_LENGTH = 471.2;
+
+/** How much of today is in, as an open circle that fills as things are entered. */
+function Dial({ done, total }: { done: number; total: number }) {
+  const gradient = useId();
+  const share = done / Math.max(1, total);
+  const percent = Math.round(share * 100);
+  return (
+    <div role="img" aria-label={`${percent} percent of today done: ${done} of ${total}`} className="relative mx-auto mb-1 w-[11.625rem] max-w-full">
+      <svg aria-hidden viewBox="0 0 216 205" className="block w-full" fill="none" strokeWidth="12" strokeLinecap="round">
+        <defs>
+          <linearGradient id={gradient} x1="0" x2="1">
+            <stop offset="0" style={{ stopColor: 'var(--color-volt)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--color-accent2)' }} />
+          </linearGradient>
+        </defs>
+        <path d={ARC} stroke="var(--color-raised)" />
+        <path d={ARC} stroke={`url(#${gradient})`} strokeDasharray={ARC_LENGTH} strokeDashoffset={ARC_LENGTH * (1 - share)} opacity={share ? 1 : 0} className="transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none" />
+      </svg>
+      <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[3.375rem] leading-none font-extralight tabular-nums">{percent}</span>
+        <span className="mt-1 text-[0.6875rem] tracking-[0.14em] whitespace-nowrap text-muted uppercase">percent of today</span>
+      </div>
+    </div>
+  );
+}
+
 export default function Streak() {
   // Only the week shows until it is asked for, and the choice is remembered.
   const [expanded, setExpanded] = useState(prefs.streakOpen);
@@ -44,10 +72,11 @@ export default function Streak() {
   return (
     <section className="card rounded-3xl border border-line bg-surface px-4 pt-4">
       <header className="mb-2 flex min-h-11 items-center gap-2">
-        <h2 className="text-sm font-bold tracking-wide whitespace-nowrap uppercase">Your streak</h2>
+        <h2 className="text-[0.6875rem] font-bold tracking-[0.14em] whitespace-nowrap uppercase">Today</h2>
         <InfoButton topic="streaks" />
         <span className="ml-auto text-sm font-black whitespace-nowrap">{run} day{run === 1 ? '' : 's'} in a row</span>
       </header>
+      <Dial done={now.done} total={now.goals.length} />
       <ol className="grid grid-cols-7 gap-1 text-center">
         {weekOf(today).map((date) => {
           const { medal } = date > today ? { medal: null } : scoreDay(date, data);

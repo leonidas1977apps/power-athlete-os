@@ -41,8 +41,8 @@ export default function Today() {
         <h1 className="text-[clamp(1.125rem,5.2vw,1.875rem)] font-black tracking-tight">Today's Plan... You've got this!</h1>
       </header>
 
-      <DailyCard />
       <div data-tour="streak"><Streak /></div>
+      <DailyCard />
       {/* Up top, so what to do about eating right now is the first thing seen. */}
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
       <WeekReady />
@@ -111,7 +111,7 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
   return (
     <div className="rounded-2xl border border-volt bg-volt/10 p-4">
       <div className="flex items-center gap-1.5">
-        <p className="text-xs font-bold tracking-widest text-muted uppercase">Eating today</p>
+        <p className="text-xs font-bold text-muted">Eating today</p>
         <InfoButton topic="metabolicMode" />
       </div>
       <p className="text-xl font-black">{NUTRITION[plan.nutrition]}</p>

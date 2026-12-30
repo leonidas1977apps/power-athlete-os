@@ -215,7 +215,7 @@ export function LoggedFood({ date }: { date: string }) {
     <section className="card rounded-3xl border border-line bg-surface">
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-3xl p-5 text-left">
         <span>
-          <span className="block text-sm font-bold tracking-wide uppercase">{date === today ? "Today's logged food" : 'Logged food'}</span>
+          <span className="block text-sm font-bold text-food">{date === today ? "Today's logged food" : 'Logged food'}</span>
           <span className="block text-xs text-muted tabular-nums">{entries.length ? `${entries.length} item${entries.length === 1 ? '' : 's'} · ${sum.kcal.toLocaleString('en-GB')} kcal` : 'Nothing logged yet'}</span>
         </span>
         <Icon name="chevron" className={`h-5 w-5 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />

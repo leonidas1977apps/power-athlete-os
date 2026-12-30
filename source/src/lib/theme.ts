@@ -43,7 +43,7 @@ function apply() {
   const choice = getTheme();
   const theme = choice === 'auto' ? (light().matches ? 'light' : 'dark') : choice;
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f2ec' : '#0a0d12');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f2eee6' : '#000000');
 }
 
 export function setTheme(choice: ThemeChoice) {

@@ -1,14 +1,21 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #0a0d12;
-  --color-surface: #141a22;
-  --color-raised: #1d2530;
-  --color-line: #2b3544;
-  --color-ink: #f3f6fa;
-  --color-muted: #b2bdce;
+  --color-bg: #000000;
+  --color-surface: #17181c;
+  --color-raised: #2a2c32;
+  --color-line: #2a2c32;
+  --color-ink: #ffffff;
+  --color-muted: #a4a9b4;
   --color-volt: #c8f135;
-  --color-on-volt: #0a0d12;
+  --color-on-volt: #0a0c00;
+  /* The far end of the gradient on the circle and the + button. */
+  --color-accent2: #3fe0b6;
+  /* A colour for each kind of record. */
+  --color-water: #58c4f5;
+  --color-food: #ffab4a;
+  --color-train: #ff7597;
+  --color-body: #b9a0ff;
   --color-protein: #3d8fd6;
   --color-carbs: #d96a3a;
   --color-fat: #b863c9;
@@ -27,14 +34,19 @@
 /* The daylight look. lib/theme.ts sets data-theme from the setting or the phone. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-bg: #f5f2ec;
-  --color-surface: #ffffff;
-  --color-raised: #ece8df;
-  --color-line: #ddd7ca;
-  --color-ink: #1c1b19;
-  --color-muted: #575349;
-  --color-volt: #1f5c46;
+  --color-bg: #f2eee6;
+  --color-surface: #fcfaf5;
+  --color-raised: #e9e4d8;
+  --color-line: #e8e2d5;
+  --color-ink: #15171a;
+  --color-muted: #59554c;
+  --color-volt: #0d5948;
   --color-on-volt: #ffffff;
+  --color-accent2: #8a6a22;
+  --color-water: #08669c;
+  --color-food: #935000;
+  --color-train: #b81f54;
+  --color-body: #6540c4;
   --color-good: #1c7a33;
   --color-warn: #855400;
   --color-critical: #b3261e;
@@ -45,7 +57,10 @@
   --color-carbs: #c4641a;
   --color-fat: #7a4fa3;
 }
-:root[data-theme='light'] .card { box-shadow: 0 1px 2px rgb(40 32 20 / 0.06), 0 8px 24px rgb(40 32 20 / 0.05); }
+/* Cards: flat panels on black, or ivory with a fine edge and soft shadow on paper. */
+.card { border-color: transparent; border-radius: 18px; }
+:root[data-theme='light'] .card { border-color: rgb(70 55 20 / 0.1); background: linear-gradient(180deg, #fffefb, #faf7f0); box-shadow: 0 1px 1px rgb(60 45 15 / 0.05), 0 14px 30px rgb(60 45 15 / 0.08); }
+.fab { background-image: linear-gradient(135deg, var(--color-volt), var(--color-accent2)); }
 /* The page is a fixed size: no pinch zoom (Text size lives under Plan), and the browser's own pull to reload is off. */
 html { background: var(--color-bg); -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; touch-action: pan-x pan-y; }
 body { margin: 0; color: var(--color-ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
