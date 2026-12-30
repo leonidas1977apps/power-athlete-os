@@ -59,7 +59,7 @@ export default function Streak() {
           );
         })}
       </ol>
-      {expanded && <div id="streak-goals">
+      {expanded && <div id="streak-goals" className="pb-4">
       <p className="mt-3 text-sm font-bold" role="status">{now.medal ? `Today: ${label(now.medal)}. ${now.done} of ${now.goals.length} done.` : 'Add one thing to keep your streak going.'}</p>
       <ul className="mt-2 divide-y divide-line">
         {now.goals.map((g) => (
