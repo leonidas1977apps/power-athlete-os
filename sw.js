@@ -1,6 +1,6 @@
 // Offline app-shell cache. The build fills in VERSION and FILES (see vite.config.ts).
-const VERSION = '94147df17470';
-const FILES = ["./","./assets/ai-D1U9H_r8.js","./assets/claude-BfFGHAjs.js","./assets/esm-C5bvE22S.js","./assets/index-BqugDArk.js","./assets/index-BufIzGfm.css","./assets/node.browser-D5NXo76F.js","./assets/node.browser-Douk8fGR.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-DPlRRtkt.js","./assets/readDocument-DZOoaaKi.js","./assets/watchImport-BqboxUv9.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
+const VERSION = '66a44b5b9b85';
+const FILES = ["./","./assets/ai-CKjzVtAi.js","./assets/claude-BZa4HYBm.js","./assets/esm-C5bvE22S.js","./assets/index-DTPJTx8k.css","./assets/index-DopkUtYn.js","./assets/node.browser-Cb7q8E4q.js","./assets/node.browser-s5Um3rRW.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-vCRCIuux.js","./assets/readDocument-CgVgbuhE.js","./assets/watchImport-BqboxUv9.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
 const CACHE = `athlete-os-${VERSION}`;
 
 self.addEventListener('install', (event) => {
