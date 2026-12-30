@@ -10,6 +10,7 @@ import { downloaded, getLibrary, library } from '../lib/exerciseLibrary';
 import { Sheet } from './Info';
 import Icon from './Icons';
 import TrainingAdvice from './TrainingAdvice';
+import GoogleHealth from './GoogleHealth';
 import { Button, Card, Field, Modal, Segmented, num, str } from './ui';
 import type { WorkoutExercise, WorkoutSet } from '../types';
 
@@ -166,7 +167,8 @@ function History({ date, onRepeat }: { date: string; onRepeat: (list: WorkoutExe
 function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
   const { daily, today } = useApp();
   const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
-  const recent = found.filter((w) => w.date >= addDays(today, -90) && !have.has(w.entry.watchId)).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
+  const started = new Set([...have].map((id) => id?.slice(0, 16)));
+  const recent = found.filter((w) => w.date >= addDays(today, -90) && !have.has(w.entry.watchId) && !started.has(w.entry.watchId!.slice(0, 16))).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
   const [off, setOff] = useState<string[]>([]);
   const chosen = recent.filter((w) => !off.includes(w.entry.watchId!));
   const save = async () => {
@@ -182,8 +184,8 @@ function Import({ found, onClose, onDone }: { found: Imported[]; onClose: () => 
     }
   };
   return (
-    <Sheet title="Workouts from your watch" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length} onClick={save}>Add {chosen.length}</Button></>}>
-      {!recent.length && <p>No new workouts from the last 90 days were found in that file.</p>}
+    <Sheet title="New workouts" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!chosen.length} onClick={save}>Add {chosen.length}</Button></>}>
+      {!recent.length && <p>No new workouts from the last 90 days were found.</p>}
       {recent.map((w) => (
         <label key={w.entry.watchId} className="flex min-h-11 items-center gap-3">
           <input type="checkbox" checked={!off.includes(w.entry.watchId!)} onChange={() => setOff((o) => (o.includes(w.entry.watchId!) ? o.filter((x) => x !== w.entry.watchId) : [...o, w.entry.watchId!]))} />
@@ -204,6 +206,7 @@ export default function WorkoutTracker({ date }: { date: string }) {
   const [found, setFound] = useState<Imported[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [extra, setExtra] = useState(() => downloaded().length);
   const file = useRef<HTMLInputElement>(null);
   const planned = dayPlan(date, { state, protocol, today }).exercises.filter((e) => e.plannedSets).map((e) => ({ name: e.swappedFor ?? e.name, sets: e.plannedSets })).filter((p) => !list.some((x) => matches(x.name, p.name)));
@@ -288,7 +291,10 @@ export default function WorkoutTracker({ date }: { date: string }) {
             </div>
           )}
           <div className="mt-3 grid gap-2 border-t border-line pt-3">
-            <Button disabled={busy} onClick={() => file.current!.click()}>{busy ? 'Working…' : 'Import from your watch'}</Button>
+            <div className="grid gap-1">
+              <Button onClick={() => setSyncing(true)}>Sync Google Health data</Button>
+              <button type="button" className="min-h-11 text-sm font-semibold text-muted" disabled={busy} onClick={() => file.current!.click()}>{busy ? 'Working…' : 'Import a file instead'}</button>
+            </div>
             {!extra && <Button disabled={busy} onClick={fetchLibrary}>Get the full exercise library (800+)</Button>}
           </div>
         </>
@@ -296,6 +302,7 @@ export default function WorkoutTracker({ date }: { date: string }) {
       <input ref={file} type="file" multiple hidden onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) void read(files); }} />
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}
       {picking && <Picker onClose={() => setPicking(false)} onPick={(name, kind) => { setPicking(false); add(name, kind); }} />}
+      {syncing && <GoogleHealth onClose={() => setSyncing(false)} onFound={(list) => { setSyncing(false); setFound(list); }} />}
       {found && <Import found={found} onClose={() => setFound(null)} onDone={(m, dates) => { setFound(null); setMessage(m); if (dates?.some((d) => d !== date)) setView('history'); }} />}
       {removing && (
         <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={() => { change((l) => l.filter((x) => x.id !== removing.id)); setRemoving(null); }}>Remove</Button></>}>

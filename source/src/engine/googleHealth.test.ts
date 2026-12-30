@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { googleWorkouts } from './googleHealth';
+
+describe('Google Health workouts', () => {
+  it('reads an exercise record', () => {
+    const [w] = googleWorkouts([{ exercise: { exerciseType: 'RUNNING', activeDuration: '1800s', interval: { civilStartTime: { date: { year: 2026, month: 12, day: 29 }, time: { hours: 7, minutes: 5 } } }, metricsSummary: { caloriesKcal: 320.4, distanceMillimeters: 5_000_000 } } }]);
+    expect(w.start).toBe('2026-12-29 07:05:00');
+    expect(w.entry).toMatchObject({ name: 'Running', kind: 'cardio', minutes: 30, distanceKm: 5, kcal: 320 });
+  });
+
+  it('spots strength work and falls back to the time span', () => {
+    const [w] = googleWorkouts([{ exercise: { exerciseType: 'STRENGTH_TRAINING', interval: { startTime: '2026-12-29T12:00:00Z', endTime: '2026-12-29T12:45:00Z' } } }]);
+    expect(w.entry).toMatchObject({ name: 'Strength training', kind: 'strength', minutes: 45 });
+    expect(w.entry.kcal).toBeUndefined();
+  });
+
+  it('skips records with no workout or start', () => {
+    expect(googleWorkouts([{}, { exercise: { exerciseType: 'WALKING' } }])).toEqual([]);
+  });
+});
