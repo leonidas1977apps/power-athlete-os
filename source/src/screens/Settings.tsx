@@ -1,6 +1,7 @@
 import ReminderSettingsCard from '../components/Reminders';
 import { TestTools } from '../components/Tools';
 import { eraseAll } from '../lib/eraseAll';
+import { forceUpdate } from '../lib/update';
 import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { jointLabel, soreOf, sorePatch } from '../engine/joints';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -474,6 +475,32 @@ function FoodEditor() {
   );
 }
 
+/** For anyone who would not think to pull the screen down. */
+function AppUpdate() {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const check = async () => {
+    setBusy(true);
+    setMessage('Checking…');
+    try {
+      const result = await forceUpdate();
+      setMessage(result === 'current' ? '✓ You have the latest version.' : 'New version found. Restarting…');
+      if (result === 'current') setBusy(false);
+    } catch {
+      setMessage('▲ Could not check. Connect to the internet and try again.');
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-bold">App updates</h3>
+      <Button variant="primary" className="w-full" disabled={busy} onClick={check}>Check for updates</Button>
+      <p role="status" className="mt-2 text-sm">{message}</p>
+      <p className="text-xs text-muted">This version was built {__BUILD__}. Updating keeps your records.</p>
+    </div>
+  );
+}
+
 const SECTIONS = ['athlete', 'genetics', 'foods', 'supplements', 'protocol'] as const satisfies readonly ConfigKey[];
 
 function Advanced() {
@@ -495,7 +522,9 @@ function Advanced() {
     }
   };
   return (
-    <Collapsible info="advanced" title="Advanced: edit all seed data" summary="Targets, meal wording, reference notes and every other value">
+    <Collapsible info="advanced" title="Advanced settings" summary="App updates, and every stored value">
+      <AppUpdate />
+      <h3 className="border-t border-line pt-3 text-sm font-bold">Edit all seed data</h3>
       <Field label="Section">
         <select value={key} onChange={(e) => { setKey(e.target.value as typeof key); setDraft(null); setMessage(null); }}>
           {SECTIONS.map((s) => <option key={s}>{s}</option>)}

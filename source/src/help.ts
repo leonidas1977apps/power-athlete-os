@@ -300,8 +300,8 @@ const entries = {
     what: 'Add, remove or rescore foods in the guide. A score of 30 or more is red, 24 to 29 amber, 16 to 23 watchlist, 0 green.',
   }),
   advanced: () => ({
-    title: 'Advanced editing',
-    what: 'Every setting as raw text (JSON). A change that would break the app is refused.',
+    title: 'Advanced settings',
+    what: 'Check for updates fetches and installs a newer version straight away. Below it, every setting as raw text (JSON): a change that would break the app is refused.',
   }),
 } satisfies Record<string, (ctx: Ctx) => Help>;
 
