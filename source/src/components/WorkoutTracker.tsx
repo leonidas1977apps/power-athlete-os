@@ -3,7 +3,7 @@ import { useApp, useNow } from '../data';
 import { db, saveDaily } from '../db';
 import { dayPlan } from '../engine/plan';
 import { guard } from '../engine/targets';
-import { bestKg, describe, filled, history, lastTime, matches, suggest, workoutTotals } from '../engine/workout';
+import { bestKg, describe, filled, history, lastTime, matches, performed, suggest, workoutTotals } from '../engine/workout';
 import { hollow, relabel, unnamed, type Imported } from '../engine/watch';
 import { fmtDate, addDays } from '../engine/dates';
 import { downloaded, getLibrary, library } from '../lib/exerciseLibrary';
@@ -49,8 +49,12 @@ function RestBar({ until, onAdd, onEnd }: { until: number; onAdd: () => void; on
 }
 
 function Exercise({ date, entry, edit, onRest, onRemove }: { date: string; entry: WorkoutExercise; edit: (fn: (e: WorkoutExercise) => WorkoutExercise) => void; onRest: (seconds: number) => void; onRemove: () => void }) {
-  const { daily } = useApp();
+  const { daily, state, today } = useApp();
+  const showKcal = !state.profile || !guard(state.profile).hideNumbers;
   const last = lastTime(entry.name, daily, date);
+  // The card's own day comes first, so an earlier date is never mistaken for it.
+  const day = `${date === today ? 'Today, ' : ''}${fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  const lastFigures = last && entry.kind === 'cardio' ? describe(showKcal ? last.entry : { ...last.entry, kcal: undefined }) : '';
   const before = last?.entry.sets?.filter(filled) ?? [];
   const best = bestKg(daily, entry.name);
   const sets = entry.sets ?? [];
@@ -71,7 +75,8 @@ function Exercise({ date, entry, edit, onRest, onRemove }: { date: string; entry
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="font-bold">{entry.name}</h3>
-          <p className="text-xs text-muted">{[last && `Last: ${fmtDate(last.date)}`, best > 0 && `Best ${best} kg`].filter(Boolean).join(' · ') || 'First time'}</p>
+          <p className="text-xs font-semibold">{day}</p>
+          <p className="text-xs text-muted">{[last ? `Last time was ${fmtDate(last.date, { day: 'numeric', month: 'short' })}${lastFigures && `: ${lastFigures}`}` : 'First time', best > 0 && `Best ${best} kg`].filter(Boolean).join(' · ')}</p>
         </div>
         <button type="button" aria-label={`Remove ${entry.name}`} className="-mt-1 -mr-1 flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={onRemove}><Icon name="trash" className="h-5 w-5" /></button>
       </div>
@@ -101,7 +106,10 @@ function Exercise({ date, entry, edit, onRest, onRemove }: { date: string; entry
           </label>
         </>
       ) : (
-        <div className="mt-2 grid grid-cols-4 gap-2">{figure('minutes', 'Minutes')}{figure('distanceKm', 'km')}{figure('level', 'Level')}{figure('kcal', 'kcal')}</div>
+        <>
+          <div className="mt-2 grid grid-cols-4 gap-2">{figure('minutes', 'Minutes')}{figure('distanceKm', 'km')}{figure('level', 'Level')}{figure('kcal', 'kcal')}</div>
+          {!performed(entry) && <p className="mt-2 text-xs font-semibold text-warn">Fill in what you did or it won’t count.{showKcal && ' Minutes are enough: APEX estimates the calories.'}</p>}
+        </>
       )}
     </li>
   );
@@ -135,7 +143,7 @@ function Picker({ onPick, onClose }: { onPick: (name: string, kind: Kind) => voi
 
 /** Everything ever recorded, newest first. */
 function History({ date, onRepeat }: { date: string; onRepeat: (list: WorkoutExercise[]) => void }) {
-  const { daily } = useApp();
+  const { daily, today } = useApp();
   const [find, setFind] = useState('');
   const [shown, setShown] = useState(10);
   const days = history(daily, find);
@@ -154,7 +162,7 @@ function History({ date, onRepeat }: { date: string; onRepeat: (list: WorkoutExe
             <ul className="divide-y divide-line border-t border-line text-sm">
               {d.list.map((e) => <li key={e.id} className="py-2"><span className="font-semibold">{e.name}</span><span className="block text-xs text-muted">{describe(e) || 'No figures recorded'}</span></li>)}
             </ul>
-            {d.date !== date && <Button className="mb-3 w-full" onClick={() => onRepeat(d.list)}>Do this again</Button>}
+            {d.date !== date && <Button className="mb-3 w-full" onClick={() => onRepeat(d.list)}>Add these to {date === today ? 'today' : fmtDate(date, { day: 'numeric', month: 'short' })}</Button>}
           </details>
         );
       })}
@@ -238,6 +246,7 @@ export default function WorkoutTracker({ date }: { date: string }) {
   const file = useRef<HTMLInputElement>(null);
   const planned = dayPlan(date, { state, protocol, today }).exercises.filter((e) => e.plannedSets).map((e) => ({ name: e.swappedFor ?? e.name, sets: e.plannedSets })).filter((p) => !list.some((x) => matches(x.name, p.name)));
   const t = workoutTotals(list);
+  const lifting = list.some((e) => e.kind === 'strength');
   const showKcal = !state.profile || !guard(state.profile).hideNumbers;
 
   const change = (fn: Change) => void db.transaction('rw', db.daily, async () => {
@@ -296,7 +305,7 @@ export default function WorkoutTracker({ date }: { date: string }) {
           {date === today && <div className="mt-3"><TrainingAdvice compact /></div>}
           {list.length > 0 && (
             <dl className="mt-3 grid grid-flow-col auto-cols-fr gap-2 text-center">
-              {([['Exercises', list.length], ['Sets', t.sets], t.volumeKg || !t.minutes ? ['Volume kg', t.volumeKg] : ['Minutes', t.minutes], ...(t.kcal && showKcal ? [['Kcal burned', t.kcal] as const] : [])] as const).map(([k, v]) => (
+              {([['Exercises', list.length], ...(lifting ? [['Sets', t.sets], ['Volume kg', t.volumeKg]] as const : []), ...(t.minutes ? [['Minutes', t.minutes] as const] : []), ...(t.kcal && showKcal ? [['Kcal burned', t.kcal] as const] : [])] as const).map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-raised p-2"><dt className="text-[0.6875rem] font-bold text-muted uppercase">{k}</dt><dd className="text-xl font-black tabular-nums">{v.toLocaleString('en-GB')}</dd></div>
               ))}
             </dl>
