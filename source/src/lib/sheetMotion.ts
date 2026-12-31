@@ -26,7 +26,8 @@ export function useSheetMotion() {
       document.body.append(ghost);
       ghost.querySelectorAll('*').forEach((e, i) => { if (scrolled[i]) e.scrollTop = scrolled[i]; });
       ghost.animate([{}, { backgroundColor: 'transparent' }], { ...TIMING, fill: 'forwards' });
-      const out = (ghost.firstElementChild as HTMLElement).animate([{ transform: 'none' }, { transform: 'translateY(100vh)' }], { ...TIMING, fill: 'forwards' });
+      // From wherever a drag left it.
+      const out = (ghost.firstElementChild as HTMLElement).animate([{ transform: panel.style.transform || 'none' }, { transform: 'translateY(100vh)' }], { ...TIMING, fill: 'forwards' });
       out.onfinish = out.oncancel = () => ghost.remove();
       // In case the page is hidden and animations are paused.
       setTimeout(() => ghost.remove(), 600);

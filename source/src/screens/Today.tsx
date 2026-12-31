@@ -9,6 +9,7 @@ import { activeInjuries, areaLabel } from '../engine/journal';
 import DailyCard from '../components/DailyCard';
 import { WaterCard, WeightCard } from '../components/Glance';
 import Checklist from '../components/Checklist';
+import GoalsGlance from '../components/goals/GoalsGlance';
 import MealCard from '../components/MealCard';
 import { BurnCard, StepsCard } from '../components/Activity';
 import FastingCard from '../components/Fasting';
@@ -53,6 +54,7 @@ export default function Today() {
       <div data-tour="food"><GoalCard date={today} /></div>
       <div data-tour="training"><TrainingCard plan={plan} /></div>
       <WeightCard />
+      <GoalsGlance />
       <Checklist />
       {/* Up top, so what to do about eating right now is the first thing seen. */}
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}

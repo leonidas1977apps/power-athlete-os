@@ -1,5 +1,5 @@
 import ReminderSettingsCard from '../components/Reminders';
-import { TestTools } from '../components/Tools';
+import { DevTools } from '../components/Tools';
 import { eraseAll } from '../lib/eraseAll';
 import { forceUpdate } from '../lib/update';
 import { AllergyPicker, JointPicker } from '../components/Pickers';
@@ -27,22 +27,15 @@ export default function Settings() {
   return (
     <>
       <header>
-        <h1 className="text-2xl font-black">Plan and Settings</h1>
-        <p className="text-sm text-muted">Your records are stored only on this device.</p>
+        <h1 className="text-2xl font-black">Plan</h1>
+        <p className="text-sm text-muted">Your goal, your week and what shapes them.</p>
       </header>
-      <Card title="Dev tools">
-        <TestTools />
-      </Card>
-      <div data-find="backup"><Backups /></div>
       <Card title="Your profile and goals" info="dailyGoal">
         <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
         <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
         <OwnTarget />
         <Allergies />
       </Card>
-      <div data-find="reminders"><ReminderSettingsCard /></div>
-      <div data-find="sound"><SoundAndFeel /></div>
-      <Appearance />
       <Calendar />
       <Schedule />
       <Sessions />
@@ -51,9 +44,19 @@ export default function Settings() {
       <Profile />
       <Rules />
       <FoodEditor />
+
+      <header className="pt-4">
+        <h2 className="text-2xl font-black">Settings</h2>
+        <p className="text-sm text-muted">How the app behaves on this device. Your records are stored only here.</p>
+      </header>
+      <div data-find="reminders"><ReminderSettingsCard /></div>
+      <div data-find="sound"><SoundAndFeel /></div>
+      <Appearance />
       <PhotoSettings />
+      <div data-find="backup"><Backups /></div>
       <Advanced />
       <ChangeLog />
+      <DevTools />
     </>
   );
 }
@@ -85,6 +88,7 @@ function OwnTarget() {
 function Appearance() {
   const [theme, choose] = useState(getTheme);
   const [size, setSize] = useState(getTextSize);
+  const [simple, setSimple] = useState(prefs.simple);
   const { state } = useApp();
   return (
     <Card title="Appearance">
@@ -92,6 +96,7 @@ function Appearance() {
       <div className="mt-2">
         <p className="mb-1 text-sm font-semibold">Text and button size</p>
         <Segmented label="Text and button size" options={TEXT_SIZES} value={size} onChange={(x) => { setTextSize(x); setSize(x); }} />
+        <Toggle label="Simplified view" hint="Today shows rings and tiles in place of bars and bar charts. The figures are the same." checked={simple} onChange={(on) => { prefs.setSimple(on); setSimple(on); }} />
         <Toggle label="Athlete tracking" hint="Scan devices, body composition, Lumen, supplements and meal order." checked={state.extras !== false} onChange={(extras) => void patchState({ extras })} />
       </div>
     </Card>

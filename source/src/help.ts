@@ -176,9 +176,9 @@ const entries = {
     how: ['In the seven days after, your calorie target is eased a little to even things out: never by more than a tenth of a day, and never below the safe minimum.', 'If you log the food on the day, the real figure is used instead of the guess.', 'It applies to fat loss, fitness and health goals. It is off while healing, and where your answers rule out a calorie cut.'],
   }),
   milestones: () => ({
-    title: 'Milestones',
-    what: 'Steps between your starting weight and your target, with rough dates at your planned pace.',
-    how: ['Weight is judged on your seven-day average.', 'A strain or tear that is still healing pushes the dates back.'],
+    title: 'Your journey',
+    what: 'A countdown to your target, the line you have walked so far and the planned line ahead, with a flag at each step.',
+    how: ['Weight is judged on your seven-day average.', 'Drag along the line to read a day, and tap a flag for its date.', '"Try a pace" shows what a different weekly rate would do. Nothing changes until you choose "Use this pace".', 'A strain or tear that is still healing pushes the dates back.'],
   }),
   documents: () => ({
     title: 'Add from a document',

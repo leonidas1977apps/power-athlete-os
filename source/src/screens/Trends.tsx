@@ -5,7 +5,7 @@ import { Button, Card, Segmented } from '../components/ui';
 import Explorer, { ExpandButton } from '../components/Explorer';
 import type { Group } from '../engine/explore';
 import { ReportView } from '../components/Report';
-import Milestones from '../components/Milestones';
+import Journey from '../components/goals/Journey';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
 import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
 import { useSlide } from '../lib/motion';
@@ -225,7 +225,7 @@ export default function Trends() {
           </>
         )}
       </Card>}
-      <Milestones />
+      <Journey />
       </>}
       </div>
     </>

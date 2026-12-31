@@ -7,6 +7,7 @@ import { dnaAdvice } from '../engine/dna';
 import { MEDALS, scoreDay } from '../engine/streaks';
 import { MedalMark, useStreakData } from './Streak';
 import { addDays, fmtDate, mondayOf } from '../engine/dates';
+import { REPORT_LIMIT_MS } from '../lib/aiLimits';
 import { PROVIDERS, getKey, getModel, getProvider, provider, setProvider, type Provider } from '../lib/aiSettings';
 import { prefs } from '../lib/prefs';
 import { Sheet } from './Info';
@@ -58,6 +59,8 @@ function write(key: string, period: Period, m: Metrics, context: Context, today:
       let model = getModel();
       const by = provider().name;
       const reply = await askAI([{ type: 'text', text: prompt(period, m, context) }], SCHEMA, {
+        limitMs: REPORT_LIMIT_MS,
+        quick: true,
         onStatus: (status) => put(key, { ...jobs.get(key)!, status }),
         onModel: (id) => { model = id; },
       });
@@ -71,17 +74,23 @@ function write(key: string, period: Period, m: Metrics, context: Context, today:
   return job.done;
 }
 
-/** Says it is still working, and for how long. */
+/** Says it is still working, for how long, and how long it can go on. */
 function Writing({ job }: { job: Job }) {
   const [seconds, setSeconds] = useState(() => Math.round((Date.now() - job.since) / 1000));
   useEffect(() => {
     const id = setInterval(() => setSeconds(Math.round((Date.now() - job.since) / 1000)), 1000);
     return () => clearInterval(id);
   }, [job.since]);
+  const most = REPORT_LIMIT_MS / 1000;
   return (
     <div className="rounded-xl bg-raised p-3">
-      <p className="flex items-center gap-2 font-bold"><span aria-hidden className="h-4 w-4 flex-none animate-spin rounded-full border-2 border-volt border-t-transparent motion-reduce:animate-none" /><span role="status">{job.status}</span><span className="ml-auto text-xs font-normal text-muted tabular-nums">{seconds} s</span></p>
-      <p className="mt-1 text-xs text-muted">It can take a minute or so. You can use other tabs meanwhile, and it will be here when you come back.</p>
+      <p className="flex items-center gap-2 font-bold">
+        <span aria-hidden className="h-4 w-4 flex-none animate-spin rounded-full border-2 border-volt border-t-transparent motion-reduce:animate-none" />
+        <span role="status" className="min-w-0 flex-1">{job.status}</span>
+        <span className="flex-none text-xs font-normal whitespace-nowrap text-muted tabular-nums">{Math.min(seconds, most)}&nbsp;s</span>
+      </p>
+      <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"><div className="fab h-full rounded-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${Math.min(100, (seconds / most) * 100)}%` }} /></div>
+      <p className="mt-2 text-xs text-muted">I am writing your report. This can take up to {most} seconds, and usually less. You can use other tabs meanwhile, and it will be here when you come back.</p>
     </div>
   );
 }

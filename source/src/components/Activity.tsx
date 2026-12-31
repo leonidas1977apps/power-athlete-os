@@ -11,6 +11,7 @@ import MiniWeek from './MiniWeek';
 import Rolled from './Rolled';
 import StepSlider from './StepSlider';
 import SyncHealth from './SyncHealth';
+import { Hero, Tiles, WeekRings, useSimple } from './Simple';
 import { Button, Card } from './ui';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-GB');
@@ -26,16 +27,26 @@ export function StepsCard() {
   const steps = daily.find((d) => d.date === today)?.steps;
   const goal = state.stepGoal ?? STEPS.suggested;
   const [editing, setEditing] = useState<number | null>(null);
+  const simple = useSimple();
   const walked = lastWeek(daily, today, (d) => d.steps);
   return (
     <Card title="Steps" info="steps" right={<button type="button" onClick={() => setEditing(goal)} className="-my-3 min-h-11 text-xs font-semibold text-muted">{state.stepGoal ? 'Change goal' : 'Set my goal'} ›</button>}>
-      <div className="flex items-end justify-between gap-3">
-        <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`steps ${today}`} value={steps ?? 0} format={n} /></span> <span className="whitespace-nowrap text-sm text-muted">of {n(goal)}</span></p>
-        <Spark className="text-accent2" points={walked} target={goal} label={`Steps on the last ${walked.length} days recorded: ${walked.map(n).join(', ')}. Goal ${n(goal)}.`} />
-      </div>
-      <div aria-hidden className={bar}><div className={`fab ${grow}`} style={{ width: `${Math.min(100, ((steps ?? 0) / goal) * 100)}%` }} /></div>
-      <p className="mt-1 text-sm text-muted">{steps == null ? 'Nothing synced for today yet.' : stepsLine(steps, goal)}</p>
-      <MiniWeek label="Steps" pick={(d) => d.steps} goal={goal} colour="bg-accent2" />
+      {simple ? (
+        <>
+          <Hero figure={n(steps ?? 0)} of={n(goal)} note={steps == null ? 'Nothing synced for today yet.' : stepsLine(steps, goal)} share={(steps ?? 0) / goal} colour="var(--color-accent2)" />
+          <WeekRings label="Steps" pick={(d) => d.steps} goal={goal} colour="var(--color-accent2)" />
+        </>
+      ) : (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`steps ${today}`} value={steps ?? 0} format={n} /></span> <span className="whitespace-nowrap text-sm text-muted">of {n(goal)}</span></p>
+            <Spark className="text-accent2" points={walked} label={`Steps on the last ${walked.length} days recorded: ${walked.map(n).join(', ')}. Goal ${n(goal)}.`} />
+          </div>
+          <div aria-hidden className={bar}><div className={`fab ${grow}`} style={{ width: `${Math.min(100, ((steps ?? 0) / goal) * 100)}%` }} /></div>
+          <p className="mt-1 text-sm text-muted">{steps == null ? 'Nothing synced for today yet.' : stepsLine(steps, goal)}</p>
+          <MiniWeek label="Steps" pick={(d) => d.steps} goal={goal} colour="bg-accent2" />
+        </>
+      )}
       <SyncHealth />
       {editing != null && (
         <Sheet title="Daily step goal" onClose={() => setEditing(null)} actions={<><Button onClick={() => setEditing(null)}>Cancel</Button><Button variant="primary" onClick={() => { void patchState({ stepGoal: editing }); setEditing(null); }}>Save goal</Button></>}>
@@ -48,6 +59,7 @@ export function StepsCard() {
 
 export function BurnCard() {
   const { daily, state, today } = useApp();
+  const simple = useSimple();
   // Calorie figures stay hidden from anyone they are hidden from elsewhere.
   if (state.profile && guard(state.profile).hideNumbers) return null;
   const d = daily.find((x) => x.date === today);
@@ -63,20 +75,30 @@ export function BurnCard() {
   );
   return (
     <Card title="Energy burned" info="energyBurned">
-      <div className="flex items-end justify-between gap-3">
-        <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`burn ${today}`} value={total} format={n} /></span> <span className="whitespace-nowrap text-sm text-muted">kcal so far</span></p>
-        <Spark className="text-train" points={burned} label={`Energy burned on the last ${burned.length} days recorded: ${burned.map(n).join(', ')} kcal.`} />
-      </div>
-      <div aria-hidden className={bar}>
-        <div className={`bg-body ${grow}`} style={{ width: part(resting) }} />
-        <div className={`bg-train ${grow}`} style={{ width: part(active) }} />
-      </div>
-      <dl className="mt-2 space-y-1 text-sm">
-        {row('Resting (basal metabolic)', resting, 'bg-body')}
-        {row('Active', active, 'bg-train')}
-      </dl>
-      {!total && <p className="mt-1 text-sm text-muted">Nothing synced for today yet.</p>}
-      <MiniWeek label="Energy burned" pick={(x) => x.burnKcal} colour="bg-train" />
+      {simple ? (
+        <>
+          <Hero figure={n(total)} note={total ? 'kcal so far · ring shows the active share' : 'Nothing synced for today yet.'} share={total ? active / total : 0} colour="var(--color-train)" />
+          <Tiles items={[{ label: 'Resting', figure: n(resting), colour: 'var(--color-body)' }, { label: 'Active', figure: n(active), colour: 'var(--color-train)' }]} />
+          <WeekRings label="Energy burned" pick={(x) => x.burnKcal} colour="var(--color-train)" />
+        </>
+      ) : (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`burn ${today}`} value={total} format={n} /></span> <span className="whitespace-nowrap text-sm text-muted">kcal so far</span></p>
+            <Spark className="text-train" points={burned} label={`Energy burned on the last ${burned.length} days recorded: ${burned.map(n).join(', ')} kcal.`} />
+          </div>
+          <div aria-hidden className={bar}>
+            <div className={`bg-body ${grow}`} style={{ width: part(resting) }} />
+            <div className={`bg-train ${grow}`} style={{ width: part(active) }} />
+          </div>
+          <dl className="mt-2 space-y-1 text-sm">
+            {row('Resting (basal metabolic)', resting, 'bg-body')}
+            {row('Active', active, 'bg-train')}
+          </dl>
+          {!total && <p className="mt-1 text-sm text-muted">Nothing synced for today yet.</p>}
+          <MiniWeek label="Energy burned" pick={(x) => x.burnKcal} colour="bg-train" />
+        </>
+      )}
       <SyncHealth />
     </Card>
   );

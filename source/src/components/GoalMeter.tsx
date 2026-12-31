@@ -3,6 +3,7 @@ import { useApp } from '../data';
 import { Card } from './ui';
 import Rolled from './Rolled';
 import Spark from './Spark';
+import { Hero, Tiles, useSimple } from './Simple';
 import { addDays } from '../engine/dates';
 import InfoButton from './Info';
 import { totals, type Macros } from '../engine/food';
@@ -158,6 +159,7 @@ export function Meter({ date, entries, extra = [], headless }: { date: string; e
 
 export function GoalCard({ date }: { date: string }) {
   const { daily, state } = useApp();
+  const simple = useSimple();
   const [open, setOpen] = useState(false);
   const goal = useGoal(date);
   const entries = daily.find((d) => d.date === date)?.foods ?? [];
@@ -177,14 +179,23 @@ export function GoalCard({ date }: { date: string }) {
   const eaten = daily.filter((d) => d.date <= date && d.date > addDays(date, -7)).sort((a, b) => a.date.localeCompare(b.date)).flatMap((d) => (d.foods?.length ? [totals(d.foods).kcal] : []));
   return (
     <Card title="Energy" info="dailyGoal" right={<span className="text-xs font-semibold text-muted">Target {n(t.kcal)} kcal</span>}>
-      <div className="flex items-end justify-between gap-3">
-        <p><span className={`text-4xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}><Rolled id={`glance kcal ${date}`} value={Math.abs(left)} format={n} /></span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}</span></p>
-        <Spark className="text-food" points={eaten} target={t.kcal} label={`Calories on the last ${eaten.length} days with food: ${eaten.map(n).join(', ')}. Target ${n(t.kcal)}.`} />
-      </div>
-      <div role="progressbar" aria-label="Calories today" aria-valuemin={0} aria-valuemax={t.kcal} aria-valuenow={Math.round(Math.min(now.kcal, t.kcal))} className="mt-3 h-3 overflow-hidden rounded-full bg-raised">
-        <div className={`h-full rounded-full ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
-      </div>
-      <p className="mt-2 text-sm text-muted tabular-nums">Protein {Math.round(now.protein)} of {t.protein} g</p>
+      {simple ? (
+        <>
+          <Hero figure={n(Math.abs(left))} note={`kcal ${left < 0 ? 'over' : 'left'} · ${n(now.kcal)} eaten`} share={now.kcal / t.kcal} colour={left < 0 ? 'var(--color-critical)' : 'var(--color-food)'} tone={left < 0 ? 'text-critical' : ''} />
+          <Tiles items={(['protein', 'carbs', 'fat'] as const).map((k) => ({ label: `${k[0].toUpperCase()}${k.slice(1)}`, figure: `${Math.round(now[k])}`, of: `${t[k]}g`, share: t[k] ? now[k] / t[k] : 0, colour: `var(--color-${k})` }))} />
+        </>
+      ) : (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <p><span className={`text-4xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}><Rolled id={`glance kcal ${date}`} value={Math.abs(left)} format={n} /></span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}</span></p>
+            <Spark className="text-food" points={eaten} label={`Calories on the last ${eaten.length} days with food: ${eaten.map(n).join(', ')}. Target ${n(t.kcal)}.`} />
+          </div>
+          <div role="progressbar" aria-label="Calories today" aria-valuemin={0} aria-valuemax={t.kcal} aria-valuenow={Math.round(Math.min(now.kcal, t.kcal))} className="mt-3 h-3 overflow-hidden rounded-full bg-raised">
+            <div className={`h-full rounded-full ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-muted tabular-nums">Protein {Math.round(now.protein)} of {t.protein} g</p>
+        </>
+      )}
       {goal.trim > 0 && <p className="mt-2 text-sm">Today is {goal.trim} kcal gentler than usual, to even out a recent event.</p>}
       {goal.healing && <p className="mt-2 text-sm">You are healing, so any calorie cut is halved. Keep your protein up.</p>}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 min-h-11 text-sm font-semibold underline">{open ? 'Hide energy and macros' : 'Energy and macros'}</button>

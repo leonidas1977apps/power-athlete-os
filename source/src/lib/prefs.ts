@@ -51,6 +51,14 @@ export const prefs = {
   setSynced: () => write('synced', '1'),
   tipSeen: () => read('tip-seen'),
   setTipSeen: (date: string) => write('tip-seen', date),
+  /** Rings and tiles on Today in place of bars. */
+  simple: () => read('simple') === '1',
+  setSimple: (on: boolean) => write('simple', on ? '1' : null),
+  /** The AI company the coach may send to, once that has been agreed. */
+  coachAgreed: () => read('coach-agreed') ?? '',
+  setCoachAgreed: (company: string) => write('coach-agreed', company),
+  chat: () => read(`chat:${demoPattern() ? 'demo' : 'own'}`),
+  setChat: (json: string | null) => write(`chat:${demoPattern() ? 'demo' : 'own'}`, json),
   streakOpen: () => read('streak-open') === '1',
   setStreakOpen: (open: boolean) => write('streak-open', open ? '1' : null),
   waterGoal: () => Number(read('water-goal')) || 0,

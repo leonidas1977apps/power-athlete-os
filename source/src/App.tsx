@@ -17,7 +17,7 @@ import Intro from './screens/Intro';
 import { prefs } from './lib/prefs';
 import { WhatsNew, type AfterUpdate } from './components/ChangeLog';
 import { unseen } from './content/changelog';
-import ToolsButton from './components/Tools';
+import CoachButton from './components/Coach';
 import { demoPattern, exitDemo } from './lib/demo';
 import PullToRefresh from './components/PullToRefresh';
 import UpdateBanner from './components/UpdateBanner';
@@ -166,13 +166,15 @@ export default function App() {
   );
 }
 
-/** Always on screen in demo mode, so made-up records are never mistaken for your own. */
+/** Always on screen in demo mode or a simulated day, so neither is mistaken for the real thing. */
 function DemoStrip() {
-  if (!demoPattern()) return null;
+  const demo = !!demoPattern();
+  const ahead = prefs.dayOffset();
+  if (!demo && !ahead) return null;
   return (
     <p className="flex items-center justify-center gap-2 bg-warn/20 px-4 py-1 text-xs font-semibold">
-      Demo: fictitious records
-      <button type="button" className="min-h-9 underline" onClick={() => void exitDemo()}>Leave demo</button>
+      {demo ? 'Demo: fictitious records' : `Testing: ${ahead} day${ahead === 1 ? '' : 's'} ahead`}
+      <button type="button" className="min-h-9 underline" onClick={() => (demo ? void exitDemo() : prefs.setDayOffset(0))}>{demo ? 'Leave demo' : 'Back to today'}</button>
     </p>
   );
 }
@@ -184,7 +186,7 @@ function TopBar() {
       <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
         <p className="text-xl"><Brand /></p>
         <span className="flex items-center gap-2">
-          <ToolsButton />
+          <CoachButton />
           <AccountButton />
         </span>
       </div>

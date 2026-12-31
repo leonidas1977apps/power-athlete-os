@@ -1,0 +1,181 @@
+// Leonidas, the virtual coach: a chat about your own figures, opened from the mortarboard at the top.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useApp } from '../data';
+import { badges, nextTier } from '../engine/badges';
+import { coachSystem } from '../engine/coachPrompt';
+import { addDays, diffDays } from '../engine/dates';
+import { journey } from '../engine/journey';
+import { dayPlan } from '../engine/plan';
+import { readiness } from '../engine/readiness';
+import { metrics, range } from '../engine/report';
+import { guard } from '../engine/targets';
+import { totals } from '../engine/food';
+import { STEPS } from '../engine/activity';
+import { getKey, provider } from '../lib/aiSettings';
+import { CHAT_LIMIT_MS } from '../lib/aiLimits';
+import type { Turn } from '../lib/chat';
+import { prefs } from '../lib/prefs';
+import { waterGoal } from '../lib/waterGoal';
+import Icon from './Icons';
+import { Sheet } from './Info';
+import { Button } from './ui';
+
+const OPEN = 'athlete-os:coach';
+/** Opens the coach from anywhere, with a question ready. */
+export const askLeonidas = (question = '') => dispatchEvent(new CustomEvent(OPEN, { detail: question }));
+
+const IDEAS = ['What should I do today?', 'How is my week going?', 'How can I sleep better?', 'Am I on course for my goal?'];
+
+// The conversation is kept outside the sheet, so closing it does not lose an answer on its way.
+interface Chat { turns: Turn[]; writing: string | null; error: string; since: number }
+let chat: Chat | null = null;
+const listeners = new Set<() => void>();
+const load = (): Chat => {
+  let turns: Turn[] = [];
+  try { turns = JSON.parse(prefs.chat() ?? '[]'); } catch { /* start afresh */ }
+  return { turns, writing: null, error: '', since: 0 };
+};
+const current = () => (chat ??= load());
+const put = (next: Partial<Chat>) => {
+  chat = { ...current(), ...next };
+  if (next.turns) prefs.setChat(next.turns.length ? JSON.stringify(next.turns.slice(-40)) : null);
+  listeners.forEach((l) => l());
+};
+const watch = (changed: () => void) => { listeners.add(changed); return () => { listeners.delete(changed); }; };
+
+async function send(system: string, turns: Turn[]) {
+  put({ turns, writing: '', error: '', since: Date.now() });
+  try {
+    const { askCoach } = await import('../lib/chat');
+    const reply = await askCoach(system, turns, (writing) => put({ writing }), { onStatus: () => put({ writing: '' }) });
+    put({ turns: [...turns, { role: 'coach', text: reply }], writing: null });
+  } catch (e) {
+    put({ writing: null, error: (e as Error).message });
+  }
+}
+
+function useSystem() {
+  const { daily, scans, state, protocol, today, genetics } = useApp();
+  return () => {
+    const data = { daily, scans, profile: state.profile, injuries: state.injuries, waterGoal: waterGoal(state.profile) };
+    const first = [state.programmeStart, ...daily.map((d) => d.date), ...scans.map((s) => s.date)].sort()[0];
+    const at = (period: 'week' | 'month', back = 0) => { const r = range(period, today, first, back); return metrics(data, r.from, r.to); };
+    const hidden = !!state.profile && guard(state.profile).hideNumbers;
+    const log = daily.find((d) => d.date === today);
+    const level = readiness(daily, today, protocol).level;
+    const plan = dayPlan(today, { state, protocol, today, level, genetics });
+    const road = journey(state.profile, scans, state.injuries, today);
+    const stepGoal = state.stepGoal ?? STEPS.suggested;
+    const next = badges({ daily, scans, today, waterGoal: data.waterGoal, stepGoal, journey: road })
+      .flatMap((c) => { const t = c.key === 'weight' ? undefined : nextTier(c); return t ? [`${c.title}: ${t.label} (now ${c.current})`] : []; });
+    return coachSystem({
+      week: at('week'),
+      month: at('month'),
+      context: { profile: state.profile, injuries: state.injuries, stepGoal: state.stepGoal, waterGoal: data.waterGoal, previous: at('week', 1), stillRunning: true },
+      today: {
+        date: today, session: plan.session.title, sessionKind: plan.session.kind, readiness: level, eating: plan.nutrition,
+        kcalSoFar: !hidden && log?.foods?.length ? totals(log.foods).kcal : undefined, waterMl: log?.water, steps: log?.steps, lastNightSleepMin: log?.sleepMin, hrvMs: log?.hrv,
+      },
+      journey: road && !hidden ? { startKg: road.startKg, nowKg: road.nowKg, targetKg: road.targetKg, plannedKgPerWeek: Math.round(road.perWeek * 100) / 100, actualKgPerWeek: road.actualPerWeek, daysLeft: road.daysLeft, expectedDate: road.eta, status: road.status } : undefined,
+      events: (state.events ?? []).filter((e) => e.date >= today && e.date <= addDays(today, 60)).map((e) => ({ inDays: diffDays(e.date, today), name: e.name, size: e.size })),
+      badgesNext: next.slice(0, 4),
+    });
+  };
+}
+
+const Avatar = ({ className = 'h-9 w-9' }: { className?: string }) => (
+  <span aria-hidden className={`fab flex flex-none items-center justify-center rounded-full text-on-volt ${className}`}><Icon name="coach" className="h-1/2 w-1/2" /></span>
+);
+
+function CoachSheet({ question, onClose }: { question: string; onClose: () => void }) {
+  const system = useSystem();
+  const { turns, writing, error } = useSyncExternalStore(watch, current);
+  const company = provider().company;
+  const [agreed, setAgreed] = useState(() => prefs.coachAgreed() === company);
+  const [text, setText] = useState(question);
+  const end = useRef<HTMLDivElement>(null);
+  const busy = writing != null;
+  const ready = !!getKey() && agreed;
+
+  const ask = (say: string) => {
+    const words = say.trim();
+    if (!words || busy || !ready) return;
+    setText('');
+    void send(system(), [...turns, { role: 'user', text: words }]);
+  };
+  // A question brought from elsewhere in the app is asked straight away, once.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current && question && ready) { asked.current = true; ask(question); }
+  }, [ready]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns.length, writing, error]);
+
+  const bubble = (t: Turn, i: number) => t.role === 'user'
+    ? <li key={i} className="ml-10 flex justify-end"><p className="rounded-2xl rounded-br-md bg-volt px-3.5 py-2.5 text-[0.9375rem] whitespace-pre-wrap text-on-volt">{t.text}</p></li>
+    : <li key={i} className="mr-6 flex items-end gap-2"><Avatar className="h-7 w-7" /><p className="min-w-0 rounded-2xl rounded-bl-md bg-raised px-3.5 py-2.5 text-[0.9375rem] break-words whitespace-pre-wrap">{t.text}</p></li>;
+
+  return (
+    <Sheet tall title="Leonidas, your virtual coach" onClose={onClose}
+      heading={<div className="flex items-center gap-3"><Avatar /><h2 className="text-lg leading-tight font-bold">Leonidas<span className="block text-xs font-normal text-muted">Virtual coach · AI</span></h2></div>}
+      footer={ready && (
+        <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+          <input aria-label="Message Leonidas" placeholder="Message Leonidas…" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} className="rounded-full!" />
+          <button type="submit" aria-label="Send" disabled={!text.trim() || busy} className="fab flex h-12 w-12 flex-none items-center justify-center rounded-full text-on-volt disabled:opacity-40"><Icon name="send" className="h-5 w-5" /></button>
+        </form>
+      )}>
+      {!getKey() ? (
+        <div className="space-y-3">
+          <p>Leonidas runs on the AI service of your choice, using your own API key. Add one under Plan, in "AI features", then come back.</p>
+          <a href="#plan" onClick={onClose} className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Go to Plan</a>
+        </div>
+      ) : !agreed ? (
+        <div className="space-y-3">
+          <p>To answer about you, each message goes to {company} using your API key, together with your recent figures (food, water, training, steps, sleep, HRV, weight, supplement days), your targets and your setup answers.</p>
+          <p className="text-muted">Your name, journal, mood, notes, allergies and photos are not sent. What you type is, so leave out anything you would rather not share. {company} charges your account for each answer.</p>
+          <Button variant="primary" className="w-full" onClick={() => { prefs.setCoachAgreed(company); setAgreed(true); }}>Agree and start</Button>
+        </div>
+      ) : (
+        <>
+          <p className="text-center text-xs text-muted">Ask anything about your training, food, sleep or goal. Leonidas is an AI and can be wrong; this is not medical advice.</p>
+          <ul className="space-y-3">
+            {turns.map(bubble)}
+            {busy && (writing ? bubble({ role: 'coach', text: writing }, -1) : (
+              <li className="flex items-end gap-2"><Avatar className="h-7 w-7" /><p role="status" className="rounded-2xl rounded-bl-md bg-raised px-3.5 py-2.5 text-muted">Thinking. This can take up to {CHAT_LIMIT_MS / 1000} seconds.</p></li>
+            ))}
+          </ul>
+          {error && (
+            <div role="alert" className="space-y-2">
+              <p className="font-semibold text-warn">▲ {error}</p>
+              <Button onClick={() => void send(system(), turns)}>Try again</Button>
+            </div>
+          )}
+          {!busy && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {(turns.length ? [] : IDEAS).map((q) => <button key={q} type="button" onClick={() => ask(q)} className="min-h-11 rounded-full border border-line px-3 text-sm font-semibold">{q}</button>)}
+              {turns.length > 0 && <button type="button" onClick={() => put({ turns: [], error: '' })} className="min-h-11 text-xs font-semibold text-muted underline">Clear this chat</button>}
+            </div>
+          )}
+          <div ref={end} />
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** The mortarboard in the header. */
+export default function CoachButton() {
+  const [question, setQuestion] = useState<string | null>(null);
+  useEffect(() => {
+    const open = (e: Event) => setQuestion((e as CustomEvent<string>).detail);
+    addEventListener(OPEN, open);
+    return () => removeEventListener(OPEN, open);
+  }, []);
+  return (
+    <>
+      <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label="Ask Leonidas, your virtual coach" onClick={() => setQuestion('')} className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-volt">
+        <Icon name="coach" />
+      </button>
+      {question != null && <CoachSheet question={question} onClose={() => setQuestion(null)} />}
+    </>
+  );
+}

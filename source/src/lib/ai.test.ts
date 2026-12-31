@@ -42,3 +42,15 @@ describe('a busy service', () => {
     expect(goes).toBe(1);
   });
 });
+
+describe('time limit', () => {
+  it('stops trying once the limit is nearly spent', async () => {
+    let now = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    let goes = 0;
+    const slow = () => { goes++; now += 45_000; return Promise.reject(new Busy('slow')); };
+    await expect(persist(['a', 'b'], slow, { limitMs: 90_000 }, async () => {})).rejects.toThrow(/90 seconds/);
+    expect(goes).toBe(2);
+    clock.mockRestore();
+  });
+});

@@ -6,16 +6,16 @@ import { demoPattern, exitDemo, startDemo } from '../lib/demo';
 import { removeSample } from '../lib/sampleData';
 import { eraseAll } from '../lib/eraseAll';
 import { prefs } from '../lib/prefs';
-import { Sheet } from './Info';
+import Icon from './Icons';
 import ClearData from './ClearData';
 import { Button, Modal } from './ui';
 
 /** Ways to try the app out: move through days, see the first run again, or start from nothing. */
-export function TestTools({ onUsed }: { onUsed?: () => void }) {
+export function TestTools() {
   const { today } = useApp();
   const [confirm, setConfirm] = useState(false);
   const offset = prefs.dayOffset();
-  const go = (hash: string) => { onUsed?.(); location.hash = hash; };
+  const go = (hash: string) => { location.hash = hash; };
   return (
     <div className="space-y-2">
       <p className="text-sm">The app thinks today is <strong>{fmtDate(today, { weekday: 'short', day: 'numeric', month: 'short' })}</strong>{offset ? ` (${offset} day${offset === 1 ? '' : 's'} ahead)` : ''}.</p>
@@ -23,7 +23,7 @@ export function TestTools({ onUsed }: { onUsed?: () => void }) {
         <Button variant="primary" onClick={() => prefs.setDayOffset(offset + 1)}>Simulate next day</Button>
         <Button disabled={!offset} onClick={() => prefs.setDayOffset(0)}>Back to real date</Button>
         <Button onClick={() => go('#intro')}>Replay intro</Button>
-        <Button onClick={() => { prefs.setTourDue(true); onUsed?.(); location.hash = '#today'; location.reload(); }}>Replay coach marks</Button>
+        <Button onClick={() => { prefs.setTourDue(true); location.hash = '#today'; location.reload(); }}>Replay coach marks</Button>
         <Button className="col-span-2" onClick={() => go('#setup')}>Run setup again</Button>
       </div>
       <DemoMode />
@@ -69,17 +69,18 @@ function DemoMode() {
   );
 }
 
-/** A visible badge in the header while the app is in pre-alpha. */
-export default function ToolsButton() {
+/** Folded away at the foot of Plan until it is wanted. The app is still being developed. */
+export function DevTools() {
   const [open, setOpen] = useState(false);
   const simulating = prefs.dayOffset();
   const demo = !!demoPattern();
   return (
-    <>
-      <button type="button" aria-haspopup="dialog" aria-label="Dev tools" onClick={() => setOpen(true)} className={`min-h-11 rounded-full border px-3 text-xs font-bold ${demo || simulating ? 'border-warn text-warn' : 'border-line text-muted'}`}>
-        {demo ? 'Demo' : simulating ? `Day +${simulating}` : 'Dev'}
+    <section data-find="dev" className="card rounded-3xl border border-line bg-surface">
+      <button type="button" aria-expanded={open} aria-controls="dev-tools" onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left">
+        <span><span className="block text-sm font-bold">Dev tools</span><span className="block text-xs text-muted">{demo ? 'Demo mode is on' : simulating ? `The app is ${simulating} day${simulating === 1 ? '' : 's'} ahead` : 'For testing: simulate days, demo records and resets'}</span></span>
+        <Icon name="chevron" className={`h-5 w-5 text-muted ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <Sheet title="Dev tools" onClose={() => setOpen(false)}><TestTools onUsed={() => setOpen(false)} /></Sheet>}
-    </>
+      {open && <div id="dev-tools" className="border-t border-line p-4"><TestTools /></div>}
+    </section>
   );
 }

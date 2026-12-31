@@ -8,12 +8,14 @@ import Icon from './Icons';
 import Rolled from './Rolled';
 import Spark from './Spark';
 import { Button, Card } from './ui';
+import { Hero, useSimple } from './Simple';
 
 const log = (kind: 'water' | 'body') => dispatchEvent(new CustomEvent('athlete-os:log', { detail: kind }));
 const more = 'min-h-11 -my-3 text-xs font-semibold text-muted';
 
 export function WaterCard() {
   const { daily, today, state } = useApp();
+  const simple = useSimple();
   const goal = waterGoal(state.profile);
   const ml = daily.find((d) => d.date === today)?.water ?? 0;
   // Read the stored figure, so two quick taps both count.
@@ -23,13 +25,22 @@ export function WaterCard() {
   });
   return (
     <Card title="Water" info="water" right={<button type="button" className={more} onClick={() => log('water')}>Goal {goal.toLocaleString('en-GB')} ml ›</button>}>
-      <div className="flex items-center justify-between gap-3">
-        <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`glance water ${today}`} value={ml} format={(x) => Math.round(x).toLocaleString('en-GB')} /></span> <span className="text-sm text-muted">ml</span></p>
-        <Button variant="primary" className="flex-none" onClick={add}>+ 250 ml</Button>
-      </div>
-      <div role="progressbar" aria-label="Water today" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(ml, goal)} className="mt-3 h-3 overflow-hidden rounded-full bg-raised">
-        <div className="h-full rounded-full bg-water transition-all motion-reduce:transition-none" style={{ width: `${Math.min(100, (ml / goal) * 100)}%` }} />
-      </div>
+      {simple ? (
+        <>
+          <Hero figure={ml.toLocaleString('en-GB')} of={goal.toLocaleString('en-GB')} note={ml >= goal ? 'ml · goal reached' : `ml · ${(goal - ml).toLocaleString('en-GB')} to go`} share={ml / goal} colour="var(--color-water)" />
+          <Button variant="primary" className="mt-3 w-full" onClick={add}>+ 250 ml</Button>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`glance water ${today}`} value={ml} format={(x) => Math.round(x).toLocaleString('en-GB')} /></span> <span className="text-sm text-muted">ml</span></p>
+            <Button variant="primary" className="flex-none" onClick={add}>+ 250 ml</Button>
+          </div>
+          <div role="progressbar" aria-label="Water today" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(ml, goal)} className="mt-3 h-3 overflow-hidden rounded-full bg-raised">
+            <div className="h-full rounded-full bg-water transition-all motion-reduce:transition-none" style={{ width: `${Math.min(100, (ml / goal) * 100)}%` }} />
+          </div>
+        </>
+      )}
     </Card>
   );
 }
@@ -52,7 +63,7 @@ export function WeightCard() {
         <>
           <div className="flex items-end justify-between gap-3">
             <p><span className="text-4xl font-bold tracking-tight tabular-nums">{latest.weightKg!.toFixed(1)}</span> <span className="text-sm text-muted">kg</span></p>
-            <Spark className="text-body" points={weighed.map((s) => s.weightKg!)} target={target} label={`Your last ${weighed.length} weigh-ins, from ${weighed[0].weightKg} to ${latest.weightKg} kg`} />
+            <Spark className="text-body" points={weighed.map((s) => s.weightKg!)} label={`Your last ${weighed.length} weigh-ins, from ${weighed[0].weightKg} to ${latest.weightKg} kg`} />
           </div>
           <p className="mt-2 text-xs text-muted">
             {latest.date === today ? 'Weighed today' : `Weighed ${fmtDate(latest.date, { day: 'numeric', month: 'short' })}`}

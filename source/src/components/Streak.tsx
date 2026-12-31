@@ -9,6 +9,7 @@ import { dayDetail } from '../engine/dayDetail';
 import { guard } from '../engine/targets';
 import { prefs } from '../lib/prefs';
 import InfoButton from './Info';
+import HabitsSheet from './goals/Habits';
 import { Button, Expander } from './ui';
 
 const COLOUR: Record<Medal, string> = { bronze: '#d08a4e', silver: '#c3ccd8', gold: '#f5c542', diamond: '#7fe3f5' };
@@ -69,6 +70,7 @@ export default function Streak() {
   // Only the week shows until it is asked for, and the choice is remembered.
   const [expanded, setExpanded] = useState(prefs.streakOpen);
   const toggle = () => { prefs.setStreakOpen(!expanded); setExpanded(!expanded); };
+  const [history, setHistory] = useState(false);
   const data = useStreakData();
   const { today } = data;
   const run = currentStreak(data);
@@ -119,6 +121,10 @@ export default function Streak() {
           );
         })}
       </ol>
+      <div className="flex justify-center">
+        <button type="button" aria-haspopup="dialog" onClick={() => setHistory(true)} className="min-h-11 px-3 text-xs font-bold text-volt">Habit history ›</button>
+      </div>
+      {history && <HabitsSheet onClose={() => setHistory(false)} />}
       {(expanded || past) && <div id="streak-goals" className="pb-4">
       <p className="mt-3 text-sm font-bold" role="status">{past
         ? shown.medal ? `${weekday}: ${label(shown.medal)}. ${shown.done} of ${shown.goals.length} done.` : `${weekday}: nothing entered.`
