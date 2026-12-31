@@ -9,7 +9,7 @@ import { useGoals } from '../components/goals/useGoals';
 import { useStreakData } from '../components/Streak';
 import { Button } from '../components/ui';
 import { currentStreak, scoreDay, weekOf } from '../engine/streaks';
-import { sessionsOn } from '../engine/week';
+import { attendance } from '../engine/week';
 
 export default function BadgesScreen() {
   const { daily, today } = useApp();
@@ -27,7 +27,7 @@ export default function BadgesScreen() {
   const tiles = [
     ['Day streak', currentStreak(data)],
     ['Days active this week', week.filter((d) => scoreDay(d, data).medal).length],
-    ['Sessions this week', daily.filter((d) => week.includes(d.date)).reduce((n, d) => n + sessionsOn(d), 0)],
+    ['Sessions this week', daily.filter((d) => week.includes(d.date)).reduce((n, d) => n + attendance(d), 0)],
     ['Badges earned', earned.length],
   ] as const;
   const names = news.flatMap((k) => { const [key, goal] = k.split(':'); const t = shown.find((c) => c.key === key)?.tiers.find((x) => x.goal === Number(goal)); return t ? [t.label] : []; });

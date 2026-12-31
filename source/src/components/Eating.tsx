@@ -157,17 +157,23 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
           </div>
         </div>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(status === 'before' || status === 'closed') && <Button variant="danger" onClick={() => setChecking('end')}>End fast now</Button>}
-          {status === 'eating' && <Button variant="primary" onClick={() => setChecking('start')}>Start fast now</Button>}
-          {changed && <button type="button" className="link min-h-11 px-2 text-xs" onClick={() => void note({ ate: undefined, done: undefined, first: undefined, last: undefined })}>Undo today’s changes</button>}
-          {status === 'before' && <Button onClick={() => ask('ate')}>I’ve already eaten</Button>}
-          {w && status !== 'closed' && <Button onClick={() => ask('last')}>Eating later tonight</Button>}
-          {status === 'closed' && <Button onClick={() => ask('done')}>Change last meal time</Button>}
+        <div className="mt-3">
+          {w && (
+            <div className="grid grid-cols-2 gap-2 [&>button]:px-2">
+              {status === 'eating'
+                ? <Button variant="primary" onClick={() => setChecking('start')}>Start fast now</Button>
+                : <Button variant="danger" onClick={() => setChecking('end')}>End fast now</Button>}
+              {status === 'closed'
+                ? <Button onClick={() => ask('done')}>Change last meal time</Button>
+                : <Button onClick={() => ask('last')}>Eating late tonight?</Button>}
+              {status === 'before' && <Button className="col-span-2" onClick={() => ask('ate')}>I’ve already eaten</Button>}
+            </div>
+          )}
+          {changed && <div className="mt-1 text-center"><button type="button" className="link min-h-11 px-3 text-xs" onClick={() => void note({ ate: undefined, done: undefined, first: undefined, last: undefined })}>Undo today’s changes</button></div>}
         </div>
       )}
-      <div className="mt-2 flex flex-wrap gap-x-4 text-sm link">
-        <button type="button" className="min-h-11" onClick={() => setEditing(true)}>Configure</button>
+      <div className="link mt-2 flex flex-wrap gap-x-4 text-xs">
+        <button type="button" className="min-h-11" onClick={() => setEditing(true)}>Configure ›</button>
         {log.off && <button type="button" className="min-h-11" onClick={() => void note({ off: false })}>Fast today after all</button>}
         {!w && !log.off && times.days[weekdayIndex(today)]?.off && <button type="button" className="min-h-11" onClick={() => void note({ off: false })}>Fast today anyway</button>}
       </div>

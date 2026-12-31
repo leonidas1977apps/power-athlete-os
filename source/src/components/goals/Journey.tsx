@@ -6,7 +6,7 @@ import { activeInjuries, areaLabel } from '../../engine/journal';
 import { addDays, diffDays, fmtDate, mondayOf } from '../../engine/dates';
 import { hasTarget, type Journey as Road, type Status } from '../../engine/journey';
 import { PACES } from '../../engine/targets';
-import { sessionsOn } from '../../engine/week';
+import { attendance } from '../../engine/week';
 import { askLeonidas } from '../Coach';
 import { coachName } from '../../lib/coachName';
 import { Button, Card, Segmented } from '../ui';
@@ -28,7 +28,7 @@ function Week() {
   const { daily, state, today } = useApp();
   const planned = state.profile?.sessions ?? 3;
   const monday = mondayOf(today);
-  const done = daily.filter((d) => d.date >= monday && d.date <= today).reduce((n, d) => n + sessionsOn(d), 0);
+  const done = daily.filter((d) => d.date >= monday && d.date <= today).reduce((n, d) => n + attendance(d), 0);
   return (
     <div>
       <p className="flex justify-between gap-2 text-sm"><span className="font-bold">This week's sessions</span><span className="tabular-nums">{done} of {planned}</span></p>

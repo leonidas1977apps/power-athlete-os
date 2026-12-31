@@ -29,6 +29,12 @@ export function sessionsOn(log?: Daily): number {
   return log?.intensity && log.intensity !== 'none' ? 1 : 0;
 }
 
+/**
+ * A day with any training on it is one attendance, however many activities a watch split it into.
+ * Milestones count these; the records keep every activity.
+ */
+export const attendance = (log?: Daily) => Math.min(1, sessionsOn(log));
+
 export function weekSummary(daily: Daily[], scans: Scan[], end: string): Week {
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(end, i - 6);

@@ -6,8 +6,8 @@ export interface Goals { waterGoal: number; stepGoal: number; sleepGoal: number 
 
 const WHAT: Record<Category['key'], (g: Goals) => string> = {
   streak: () => 'For days in a row with something written down: a weigh-in, food, water, training or how you feel.',
-  workouts: () => 'For training sessions recorded, all added together.',
-  month: () => 'For the sessions you fit into one calendar month.',
+  workouts: () => 'For turning up to train. Several activities on one day count as one session.',
+  month: () => 'For the days you train in one calendar month, counted as one session each.',
   water: (g) => `For days you reached your water goal of ${g.waterGoal.toLocaleString('en-GB')} ml.`,
   food: () => 'For days with your food written down. It rewards keeping the diary, not eating less.',
   steps: (g) => `For days you reached your step goal of ${g.stepGoal.toLocaleString('en-GB')}.`,

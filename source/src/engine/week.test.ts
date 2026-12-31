@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sessionsOn, weekSummary } from './week';
+import { attendance, sessionsOn, weekSummary } from './week';
 import type { Daily, Scan } from '../types';
 
 const food = (id: string, kcal: number) => ({ id, name: id, source: 'manual' as const, kcal, protein: 10 });
@@ -42,4 +42,14 @@ describe('weekSummary', () => {
     expect(w.sleepMin).toBe(450);
     expect(w.weight?.change).toBe(-0.8);
   });
+});
+
+describe('attendance', () => {
+  const cardio = (id: string) => ({ id, name: id, kind: 'cardio' as const, minutes: 20, watchId: id });
+  it('counts a day of several activities as one visit and keeps them all', () => {
+    const log = { date: '2027-01-01', workout: [cardio('row'), cardio('bike'), cardio('walk')] };
+    expect(sessionsOn(log)).toBe(3);
+    expect(attendance(log)).toBe(1);
+  });
+  it('counts nothing on a day with no training', () => expect(attendance({ date: '2027-01-01' })).toBe(0));
 });

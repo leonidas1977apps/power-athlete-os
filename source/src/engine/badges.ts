@@ -3,7 +3,7 @@
 import type { Daily, Scan } from '../types';
 import { addDays } from './dates';
 import { entered } from './entered';
-import { sessionsOn } from './week';
+import { attendance } from './week';
 import type { Journey } from './journey';
 
 export type BadgeKey = 'streak' | 'workouts' | 'month' | 'water' | 'food' | 'steps' | 'sleep' | 'weighIns' | 'weight';
@@ -46,8 +46,8 @@ export function badges({ daily, scans, today, waterGoal, stepGoal, sleepGoal, jo
   const running = last === today || last === addDays(today, -1) ? run : 0;
   const streak: Category = { key: 'streak', title: 'Streaks', unit: 'days in a row', current: running, tiers: STREAKS.map((goal) => ({ goal, label: `${goal} days in a row`, earned: reached.get(goal) })) };
 
-  // Each session counts once, dated by the day it happened.
-  const sessions = days.flatMap((d) => Array<string>(sessionsOn(d)).fill(d.date));
+  // One a day trained, however many activities it was recorded as.
+  const sessions = days.flatMap((d) => Array<string>(attendance(d)).fill(d.date));
   const workouts = counted('workouts', 'Workouts', 'sessions', sessions, [1, 10, 25, 50, 100, 200, 500], (n) => (n === 1 ? 'First session' : `${n} sessions`));
 
   // The fullest calendar month so far.
