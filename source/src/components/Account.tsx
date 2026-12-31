@@ -96,11 +96,9 @@ export function AccountCard() {
 export default function AccountButton({ current }: { current?: boolean }) {
   const who = prefs.guide();
   return (
-    <a href="#account" data-tour="account" aria-label="Your account" aria-current={current ? 'page' : undefined} className="avatar flex h-11 w-11 flex-none items-center justify-center">
-      {/* The circle is smaller than the link, so it stays easy to tap. */}
-      <span className="block h-9 w-9 overflow-hidden rounded-full border-2 border-volt bg-raised">
-        <svg viewBox="45 5 30 30" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
-      </span>
+    <a href="#account" data-tour="account" aria-label="Your account" aria-current={current ? 'page' : undefined} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full border-2 border-volt bg-raised">
+      {/* A wider view than the face alone, so there is space around it inside the circle. */}
+      <svg viewBox="40 1 40 40" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
     </a>
   );
 }
