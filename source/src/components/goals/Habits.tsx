@@ -69,9 +69,9 @@ export default function HabitsSheet({ onClose }: { onClose: () => void }) {
             <li key={r.title} className="rounded-2xl bg-raised p-3">
               <p className="text-sm font-bold">{r.title}</p>
               <p className="text-xs text-muted">{past.filter((d) => hit(d, r.keys)).length} of {past.length} days</p>
-              <div aria-hidden className="mt-2 grid grid-cols-7 gap-1">
+              <div aria-hidden className="mt-2 grid grid-cols-7 justify-items-center gap-y-2">
                 {Array.from({ length: weekdayIndex(dates[0]) }, (_, i) => <span key={`pad${i}`} />)}
-                {dates.map((d) => <span key={d} className={`aspect-square rounded-full ${d <= today && hit(d, r.keys) ? r.colour : 'bg-surface'} ${d > today ? 'opacity-40' : ''}`} />)}
+                {dates.map((d) => <span key={d} className={`h-2.5 w-2.5 rounded-full ${d <= today && hit(d, r.keys) ? r.colour : 'bg-surface'} ${d > today ? 'opacity-40' : ''}`} />)}
               </div>
               <p className="mt-2 text-xs text-muted">This week <strong className="text-sm text-ink tabular-nums">{week.filter((d) => hit(d, r.keys)).length}/7</strong></p>
             </li>

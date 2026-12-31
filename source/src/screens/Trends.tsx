@@ -6,6 +6,7 @@ import Explorer, { ExpandButton } from '../components/Explorer';
 import type { Group } from '../engine/explore';
 import { ReportView } from '../components/Report';
 import Journey from '../components/goals/Journey';
+import StoryCard from '../components/StoryCard';
 import { calibrationDelta, movingAverage, nextDayHrv, pearson, round, type Point } from '../engine/trends';
 import { addDays, diffDays, fmtDate, fmtSleep } from '../engine/dates';
 import { useSlide } from '../lib/motion';
@@ -104,6 +105,7 @@ export default function Trends() {
           </span>
         )}
       </div>
+      {range !== 'D' && <StoryCard from={from} to={to} />}
       <Button className="w-full" onClick={() => setExpanded('recovery')}>Compare trends full screen</Button>
       {expanded && <Explorer start={expanded} onClose={() => setExpanded(null)} />}
 
