@@ -170,7 +170,7 @@ export default function App() {
         </main>
           <Nav tab={tab} />
           <QuickLog />
-          <TopButton key={tab} />
+          <TopButton key={`top-${tab}`} />
         </Gate></LockGate>
       </DataProvider></Failsafe>
       <UpdateBanner />
