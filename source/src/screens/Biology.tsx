@@ -120,11 +120,11 @@ function Foods() {
       {foods.date && <p className="text-xs text-muted">{foods.test}, {fmtDate(foods.date)}, ref {foods.ref}. {foods.disclaimer}</p>}
       {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">Optional. If you have a food sensitivity report, add its foods in <a className="underline" href="#account">your account</a> and your diary will flag them.</p></Card>}
       <input type="search" aria-label="Search foods" placeholder="Search a food (e.g. egg, whey, oats)" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-1.5">
         {TIERS.filter((t) => t.key !== 'low').map((t) => (
           <button key={t.key} type="button" aria-pressed={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}
-            className={`min-h-10 rounded-full border-2 px-3 text-sm font-semibold ${PILL[t.key]} ${tier === t.key ? 'ring-2 ring-ink' : ''}`}>
-            <span aria-hidden>{t.icon} </span>{t.label.split(':')[0]}
+            className={`min-h-10 flex-auto rounded-full border-2 px-2 text-sm font-semibold ${PILL[t.key]} ${tier === t.key ? 'ring-2 ring-ink' : ''}`}>
+            {t.label.split(':')[0]}
           </button>
         ))}
       </div>

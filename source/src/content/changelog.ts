@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 49, date: '2026-12-31', title: 'Tidier food colour key', items: ['The colour key on Biology has no shapes and sits on one line'] },
   { build: 48, date: '2026-12-31', title: 'Navigation fixed', items: ['The tabs at the bottom change page again, after a fault since Build 46'] },
   { build: 47, date: '2026-12-31', title: 'See-through Top button', items: ['The Top button is see-through over content and solid once it is clear at the end of a page'] },
   { build: 46, date: '2026-12-31', title: 'Floating Top button', items: ['The Top button now floats, and appears after you have scrolled down twice'] },
