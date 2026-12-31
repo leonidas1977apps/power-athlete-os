@@ -132,7 +132,7 @@ export default function Streak() {
             <span className="min-w-0 flex-1 text-right text-xs text-muted">{g.key === 'supplements' ? g.hint : detail[g.key] || 'Not recorded'}</span>
           </li>
         )) : now.goals.map((g) => (
-          <li key={g.key} className="flex items-center gap-2">
+          <li key={g.key} className={`flex items-center gap-2 ${g.key === 'rest' && !g.done ? 'py-2' : ''}`}>
             <button type="button" onClick={() => open(g.key)} className="flex min-h-11 flex-1 items-center gap-3 text-left text-sm">
               <Tick done={g.done} pop={earned.includes(g.key)} />
               {/* Beside the rest button there is no room for the hint alongside, so it goes underneath. */}
@@ -141,7 +141,7 @@ export default function Streak() {
                 : <><span className="flex-1 font-semibold">{g.label}</span>{g.hint && <span className="text-xs text-muted">{g.hint}</span>}</>}
               <span aria-hidden className="text-muted">›</span>
             </button>
-            {g.key === 'rest' && !g.done && <Button onClick={() => void saveDaily(today, { rested: true })}>I'm resting</Button>}
+            {g.key === 'rest' && !g.done && <Button className="min-h-9! flex-none border border-line px-3! py-1! text-xs" onClick={() => void saveDaily(today, { rested: true })}>I'm resting</Button>}
           </li>
         ))}
       </ul>

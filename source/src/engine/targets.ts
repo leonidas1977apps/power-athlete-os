@@ -1,5 +1,6 @@
 // Calorie and nutrient targets from the onboarding answers. Estimates for healthy adults, not clinical advice.
 import type { Intensity, Profile } from '../types';
+import type { DnaPlan } from './dnaPlan';
 
 export const GOALS = {
   lose: { label: 'Lose fat', blurb: 'Eat a little less than you burn and protect muscle.', protein: 2.0 },
@@ -81,9 +82,11 @@ export interface DayContext {
   trim?: number;
   /** Worked out from the day's recorded workouts; replaces the estimate. */
   workoutKcal?: number;
+  /** Limits a DNA report names, for people it is safe to apply them to. */
+  shares?: Pick<DnaPlan, 'carbs' | 'satFat' | 'salt'>;
 }
 
-export function targets(p: Profile, { kg = p.weightKg, trained, maintenance, healing, trim = 0, workoutKcal }: DayContext = {}): Targets {
+export function targets(p: Profile, { kg = p.weightKg, trained, maintenance, healing, trim = 0, workoutKcal, shares = {} }: DayContext = {}): Targets {
   const resting = restingKcal(p, kg);
   const daily = resting * (DAY_JOB[p.dayJob].factor - 1);
   const exercise = workoutKcal != null ? workoutKcal : trained === 'none' ? 0 : trained ? sessionKcal(kg, p.minutes, trained) : (p.sessions * sessionKcal(kg, p.minutes, 'M')) / 7;
@@ -119,12 +122,18 @@ export function targets(p: Profile, { kg = p.weightKg, trained, maintenance, hea
   // Protein per kg is taken on a weight no higher than BMI 27, so it stays sensible for heavier people.
   const reference = Math.min(kg, 27 * (p.heightCm / 100) ** 2);
   const protein = Math.round((reference * Math.max(goal === 'lose' && p.experience !== 'experienced' ? 1.6 : GOALS[goal].protein, p.age >= 65 ? 1.4 : 0)) / 5) * 5;
-  const fat = Math.round((kcal * 0.3) / 9);
-  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  let fat = Math.round((kcal * 0.3) / 9);
+  let carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  // A carbohydrate cap moves the difference to fat, so the day's energy stays the same.
+  const cap = shares.carbs ? Math.round((kcal * shares.carbs.pct) / 400) : carbs;
+  if (carbs > cap) {
+    fat += Math.round(((carbs - cap) * 4) / 9);
+    carbs = cap;
+  }
   return {
     kcal, protein, carbs, fat,
-    satFat: p.sex === 'male' ? 30 : p.sex === 'female' ? 20 : 25,
-    fibre: FIBRE, sugar: SUGAR_TOTAL, salt: SALT,
+    satFat: shares.satFat ? Math.round((kcal * shares.satFat.pct) / 900) : p.sex === 'male' ? 30 : p.sex === 'female' ? 20 : 25,
+    fibre: FIBRE, sugar: SUGAR_TOTAL, salt: shares.salt ? Math.min(SALT, shares.salt.grams) : SALT,
     resting: Math.round(resting), daily: Math.round(daily), exercise: Math.round(exercise),
     adjustment: Math.round(adjustment), burn: Math.round(burn), floored,
   };
@@ -159,11 +168,13 @@ export function dayStartHour(bedtime?: string) {
   return h >= 4 && h < 17 ? h : 0;
 }
 
-/** A fortnight that matches how often the person wants to train. */
-export function buildSchedule(p: Profile, nutrition: 'open' | '16:8' | '18:6') {
-  const patterns: Record<number, number[]> = { 0: [], 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const PATTERNS = [[], [2], [0, 3], [0, 2, 4], [0, 1, 3, 4], [0, 1, 2, 4, 5], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6]];
+/** Well-spread weekdays for a number of sessions. 0 is Monday. */
+export const usualDays = (sessions: number) => PATTERNS[Math.min(7, Math.max(0, Math.round(sessions)))];
+
+/** A fortnight that matches how often the person wants to train, on the days they chose. */
+export function buildSchedule(p: Profile, nutrition: 'open' | '16:8' | '18:6', days = usualDays(p.sessions)) {
   const rota = p.goal === 'endurance' ? ['zone2', 'A', 'intervals', 'zone2', 'B'] : p.goal === 'health' || p.goal === 'fitness' ? ['A', 'zone2', 'B', 'zone2', 'C'] : ['A', 'B', 'C'];
-  const days = patterns[Math.min(7, Math.max(0, Math.round(p.sessions)))];
   let n = 0;
   return Array.from({ length: 14 }, (_, i) => {
     const trains = days.includes(i % 7);

@@ -41,8 +41,8 @@ export default function Settings() {
         <Allergies />
       </Card>
       <div data-find="reminders"><ReminderSettingsCard /></div>
-      <Appearance />
       <div data-find="sound"><SoundAndFeel /></div>
+      <Appearance />
       <Calendar />
       <Schedule />
       <Sessions />
@@ -88,7 +88,7 @@ function Appearance() {
   const { state } = useApp();
   return (
     <Card title="Appearance">
-      <Segmented label="Appearance" options={[{ value: 'auto', label: 'Match device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
+      <Segmented label="Appearance" options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { setTheme(t); choose(t); }} />
       <div className="mt-2">
         <p className="mb-1 text-sm font-semibold">Text and button size</p>
         <Segmented label="Text and button size" options={TEXT_SIZES} value={size} onChange={(x) => { setTextSize(x); setSize(x); }} />

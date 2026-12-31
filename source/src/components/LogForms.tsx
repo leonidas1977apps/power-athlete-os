@@ -269,7 +269,7 @@ export function SessionForm({ date }: { date: string }) {
       <p className="mt-2 mb-1 text-xs font-semibold text-muted">Diet adherence</p>
       <Segmented label="Diet adherence" options={['Yes', 'Kinda', 'No'] as const} value={adherence} onChange={setAdherence} />
       <div className="mt-3">
-        <Field label="Notes"><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        <Field label={`Notes (${notes.length} / 255)`}><textarea rows={5} maxLength={255} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </div>
       <Button variant="primary" className="mt-4 w-full" onClick={submit}>Save session and day</Button>
       {save.ui}

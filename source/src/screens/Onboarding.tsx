@@ -9,15 +9,19 @@ import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/G
 import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { useSlide } from '../lib/motion';
+import { slotFor } from '../engine/plan';
 import StepSlider from '../components/StepSlider';
-import TrainingWeek from '../components/TrainingWeek';
+import TrainingWeek, { type DayKind } from '../components/TrainingWeek';
+import ReportUpload from '../components/ReportUpload';
 import Group from '../components/Group';
 import { STEPS as STEP_GOALS } from '../engine/activity';
 import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
 import { EatingFields, startingTimes } from '../components/Eating';
 import { Banner, Button, Field, NumberInput, Segmented, Toggle, num, str } from '../components/ui';
-import { DAY_JOB, GOALS, PACES, bmi, guard, minHealthyKg, targets, type Goal } from '../engine/targets';
+import { DAY_JOB, GOALS, PACES, bmi, guard, minHealthyKg, targets, type Goal, buildSchedule, usualDays } from '../engine/targets';
+import InfoButton from '../components/Info';
+import { dietShares } from '../engine/dnaPlan';
 import type { Profile } from '../types';
 
 const STEPS = ['welcome', 'about', 'health', 'goal', 'activity', 'eating', 'routine', 'plan'] as const;
@@ -74,17 +78,18 @@ function Measure({ label, metric, value, onChange }: { label: 'Weight' | 'Height
 }
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
-  const { state, daily, scans, protocol } = useApp();
+  const { state, daily, scans, protocol, genetics } = useApp();
   const old = state.profile ?? undefined;
   const [step, setStep] = useState(0);
   const slide = useSlide(step);
   const [metric, setMetric] = useState(true);
-  const [d, setD] = useState<Partial<Profile>>(() => old ?? { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' });
+  const [d, setD] = useState<Partial<Profile>>(() => (old ? { ...old, minutes: Math.max(30, old.minutes) } : { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' }));
   const [age, setAge] = useState(str(old?.age));
   const [sore, setSore] = useState(() => soreOf(state));
   // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
   const [times, setTimes] = useState(() => state.eating ?? startingTimes(protocol));
-  const [schedule, setSchedule] = useState(!old && state.extras === false && !daily.length && !scans.length);
+  const fresh = !old && state.extras === false && !daily.length && !scans.length;
+  const [picked, setPicked] = useState<number[] | null>(null);
   const [error, setError] = useState('');
   const [stepGoal, setStepGoal] = useState(state.stepGoal ?? STEP_GOALS.suggested);
   // New people see silhouettes until they pick; anyone already set up sees their buddy as it is.
@@ -94,8 +99,17 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const id = STEPS[step];
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
+  // The first week of the plan already in place, which is kept unless a day is changed.
+  const current = Array.from({ length: 7 }, (_, i) => slotFor(protocol, i + 1).session);
+  const kindOf = (session: string): DayKind => { const kind = protocol.sessions[session]?.kind ?? 'rest'; return kind === 'rest' ? 'rest' : kind === 'lift' ? 'lift' : 'cardio'; };
+  const inPlace = current.flatMap((s, i) => (kindOf(s) === 'rest' ? [] : [i]));
+  const wanted = d.sessions ?? 0;
+  const days = picked ?? (!fresh && (!old || old.sessions === d.sessions) && inPlace.length >= wanted ? inPlace : usualDays(wanted));
+  const changed = fresh || days.join() !== inPlace.join();
+  const toggleDay = (i: number) => { setPicked(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort((a, b) => a - b)); setError(''); };
+
   const complete = d.sex && d.weightKg && d.heightCm && d.goal && d.dayJob && d.experience && age;
-  const profile = complete ? ({ ...d, age: Number(age) } as Profile) : null;
+  const profile = complete ? ({ ...d, age: Number(age), sessions: days.length } as Profile) : null;
   const g = d.weightKg && d.heightCm && age ? guard({ ...d, age: Number(age), health: d.health ?? [] } as Profile) : null;
 
   const problem = (): string => {
@@ -116,6 +130,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       if (d.goal === 'muscle' && d.targetKg != null && d.targetKg <= d.weightKg!) return 'For muscle gain, the target should be above your weight now.';
     }
     if (id === 'activity' && (!d.dayJob || !d.experience)) return 'Answer both of the choices on this screen.';
+    if (id === 'routine' && days.length < wanted) return `Choose at least ${wanted} training days. You asked for ${wanted} session${wanted === 1 ? '' : 's'} a week.`;
     return '';
   };
   const buddy = who ?? prefs.guide();
@@ -126,7 +141,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     if (!profile) return;
     try {
       if (!old) prefs.setTourDue(true);
-      await applyProfile(profile, { sore, schedule });
+      await applyProfile(profile, { sore, schedule: changed, days });
       await patchState({ stepGoal });
       if (profile.eating !== 'open' && !guard(profile).noFasting) await patchState({ eating: times });
       fanfare();
@@ -151,7 +166,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       <p className="mt-1 text-sm text-muted">{why}</p>
     </header>
   );
-  const t = profile ? targets(profile) : null;
+  const t = profile ? targets(profile, { shares: dietShares(genetics, profile) }) : null;
 
   const name = d.name?.trim();
   // What the guide says on each screen, reacting to the answers as they arrive.
@@ -275,8 +290,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <Group icon="training" tone="text-train" title="Exercise">
             <p className="text-xs font-semibold text-muted">Sessions a week</p>
             <Segmented label="Sessions a week" options={[0, 1, 2, 3, 4, 5, 6, 7]} value={d.sessions} onChange={(sessions) => set({ sessions })} />
-            <p className="text-xs font-semibold text-muted">Typical session</p>
-            <Segmented label="Minutes per session" options={[20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} value={d.minutes} onChange={(minutes) => set({ minutes })} />
+            <p className="text-xs font-semibold text-muted">Typical session, in minutes</p>
+            <Segmented label="Minutes per session" options={[30, 45, 60, 90, 120].map((m) => ({ value: m, label: m === 120 ? '2 h+' : `${m}` }))} value={d.minutes} onChange={(minutes) => set({ minutes })} />
             <p className="text-xs font-semibold text-muted">Training experience</p>
             <Segmented label="Experience" options={[{ value: 'new', label: 'New' }, { value: 'regular', label: 'Regular' }, { value: 'experienced', label: 'Years' }]} value={d.experience} onChange={(experience) => set({ experience })} />
             </Group>
@@ -302,6 +317,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             </div>
             {d.eating !== 'open' && !g?.noFasting && <div className="rounded-2xl border border-line bg-raised p-3"><EatingFields value={times} onChange={setTimes} /></div>}
             <p className="text-xs font-semibold text-muted">Any allergies or intolerances? We will warn you when a scanned product lists them.</p>
+            <ReportUpload onUse={(keys) => setD((x) => ({ ...x, allergens: [...new Set([...(x.allergens ?? []), ...keys])] }))} />
             <AllergyPicker value={d.allergens!} onChange={(allergens) => set({ allergens })} />
           </>
         )}
@@ -315,11 +331,14 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             </Group>
             {profile && (
               <Group icon="training" tone="text-train" title="Your training week">
-                <p className="text-sm text-muted">{d.sessions
-                  ? `${d.sessions} session${d.sessions === 1 ? '' : 's'} and ${7 - d.sessions!} rest day${7 - d.sessions! === 1 ? '' : 's'}, from your last answers. Today will show each day's session.`
-                  : 'You chose no sessions, so every day is a rest day until you change it.'}</p>
-                <TrainingWeek profile={profile} faded={!schedule} />
-                <Toggle label={old ? 'Change my training days to these' : 'Plan my week like this'} hint={old ? 'Replaces the sessions shown on Today. Nothing you have logged changes. Edit it any time under Plan.' : 'Change any day later under Plan.'} checked={schedule} onChange={setSchedule} />
+                <p className="text-sm">{wanted
+                  ? `Tap a day to switch it between training and rest. Choose at least ${wanted}, to match the ${wanted} session${wanted === 1 ? '' : 's'} you asked for.`
+                  : 'You asked for no sessions. Tap any day you would like to train.'}</p>
+                <TrainingWeek week={Array.from({ length: 7 }, (_, i) => (changed ? kindOf(buildSchedule(profile, 'open', days)[i].session) : kindOf(current[i])))} onToggle={toggleDay} />
+                <p role="status" className={`text-sm font-bold ${days.length < wanted ? 'text-warn' : 'text-volt'}`}>
+                  {days.length < wanted ? `${days.length} chosen: ${wanted - days.length} more to go.` : `${days.length} training day${days.length === 1 ? '' : 's'}, ${7 - days.length} for rest.`}
+                </p>
+                <p className="text-xs text-muted">{fresh ? 'You can change any day later under Plan.' : changed ? 'These replace the sessions in your plan. Nothing you have logged changes.' : 'This is your current plan. It stays as it is unless you change a day.'}</p>
               </Group>
             )}
           </>
@@ -342,10 +361,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 <dl className="grid grid-cols-3 gap-2 text-center">
                   {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-black">{v}g</dd></div>)}
                 </dl>
+                {Object.values(dietShares(genetics, profile)).some(Boolean) && <p className="text-center text-xs text-muted">Some of these limits come from your DNA report.</p>}
                 <div className="rounded-2xl bg-surface p-4 text-sm">
                   <p className="font-bold">How we got there</p>
                   <dl className="mt-1 space-y-1">
-                    {([['At rest', t.resting], ['Daily life', t.daily], ['Exercise, averaged', t.exercise], [t.adjustment < 0 ? 'Fat loss cut' : 'Goal surplus', t.adjustment]] as const).filter(([, v]) => v !== 0).map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-muted">{k}</dt><dd className="tabular-nums">{v > 0 ? '+' : '−'}{Math.abs(v).toLocaleString('en-GB')}</dd></div>)}
+                    {([['At rest', t.resting], ['Daily life (NEAT)', t.daily], ['Exercise, averaged', t.exercise], [t.adjustment < 0 ? 'Fat loss cut' : 'Goal surplus', t.adjustment]] as const).filter(([, v]) => v !== 0).map(([k, v]) => <div key={k} className="flex justify-between"><dt className="flex items-center gap-1.5 text-muted">{k}{k.includes('NEAT') && <InfoButton topic="neat" />}</dt><dd className="tabular-nums">{v > 0 ? '+' : '−'}{Math.abs(v).toLocaleString('en-GB')}</dd></div>)}
                   </dl>
                   {t.floored && <p className="mt-2 text-warn">We have not gone lower than this. Eating less than this is not advisable without supervision.</p>}
                 </div>

@@ -3,7 +3,7 @@ import { Button, Collapsible, Field, Segmented } from './ui';
 import { PROVIDERS, getKey, getModel, getProvider, setKey, setModel, setProvider, type Provider } from '../lib/aiSettings';
 
 /** Key and model for one service. Remounted when the service changes. */
-function Service({ which, onChange }: { which: Provider; onChange: () => void }) {
+export function Service({ which, onChange }: { which: Provider; onChange: () => void }) {
   const s = PROVIDERS[which];
   const [saved, setSaved] = useState(() => !!getKey(which));
   const [typed, setTyped] = useState('');

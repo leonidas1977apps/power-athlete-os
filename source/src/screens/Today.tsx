@@ -30,10 +30,10 @@ const LOAD = { L: 'Low', M: 'Medium', H: 'High' };
 
 export default function Today() {
   const app = useApp();
-  const { state, protocol, daily, scans, today } = app;
+  const { state, protocol, daily, scans, today, genetics } = app;
   const log = daily.find((d) => d.date === today);
   const ready = readiness(daily, today, protocol);
-  const plan = dayPlan(today, { state, protocol, today, level: ready.level });
+  const plan = dayPlan(today, { state, protocol, today, level: ready.level, genetics });
   const fasting = plan.nutrition === 'fast' || !!state.activeFast;
   const symptoms = log?.symptoms ?? [];
   const now = useNow(60_000);
@@ -220,6 +220,14 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
         </ul>
       )}
       {plan.notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      {plan.dna.length > 0 && (
+        <div className="mt-3 rounded-xl bg-raised p-3">
+          <h3 className="text-xs font-bold text-volt">From your DNA report</h3>
+          <ul className="mt-1 space-y-2 text-sm">
+            {plan.dna.map((e) => <li key={e.text}>{e.text}<span className="block text-xs text-muted">{e.from}</span></li>)}
+          </ul>
+        </div>
+      )}
       <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Track this workout</a>
       <p className="mt-3 text-sm"><a href="#log" className="font-semibold underline">Something sore? Tell the app under Log</a></p>
     </Card>

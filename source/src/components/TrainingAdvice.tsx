@@ -3,6 +3,7 @@ import { useApp } from '../data';
 import { trainingAdvice, FOCUS } from '../engine/coach';
 import { addDays } from '../engine/dates';
 import { dayPlan } from '../engine/plan';
+import { dnaPlan } from '../engine/dnaPlan';
 import { readiness } from '../engine/readiness';
 import { starterReason } from '../engine/starter';
 import { GOALS } from '../engine/targets';
@@ -11,7 +12,7 @@ import { Button } from './ui';
 
 /** What kind of session suits today. Worked out on the device; a second opinion from AI only when asked. */
 export default function TrainingAdvice({ compact = false }: { compact?: boolean }) {
-  const { daily, state, protocol, today } = useApp();
+  const { daily, state, protocol, today, genetics } = useApp();
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const p = state.profile;
@@ -21,7 +22,7 @@ export default function TrainingAdvice({ compact = false }: { compact?: boolean 
   const starter = starterReason(p);
   const caution = !!p?.health.some((h) => h === 'condition' || h === 'diabetes');
   const { focus, why } = trainingAdvice({
-    goal: p?.goal ?? 'fitness', age: p?.age ?? 30, charge: log?.charge, level: ready.level, deload: plan.meso.isDeload,
+    goal: p?.goal ?? 'fitness', age: p?.age ?? 30, charge: log?.charge, level: ready.level, deload: plan.meso.isDeload, dna: dnaPlan(genetics),
     yesterdayHigh: daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H', starter, caution,
   });
   const { title, how } = FOCUS[focus];

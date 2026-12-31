@@ -21,8 +21,8 @@ import type { Device } from '../types';
 
 /** Only on days with a fasting pattern, or while a fast is running. */
 function Fast() {
-  const { state, protocol, daily, today } = useApp();
-  const plan = dayPlan(today, { state, protocol, today, level: readiness(daily, today, protocol).level });
+  const { state, protocol, daily, today, genetics } = useApp();
+  const plan = dayPlan(today, { state, protocol, today, level: readiness(daily, today, protocol).level, genetics });
   return plan.nutrition === 'open' && !state.activeFast ? null : <FastingCard plan={plan} controls />;
 }
 

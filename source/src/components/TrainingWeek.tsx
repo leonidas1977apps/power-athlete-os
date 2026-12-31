@@ -1,26 +1,30 @@
-import { useApp } from '../data';
-import { buildSchedule } from '../engine/targets';
 import Icon from './Icons';
-import type { Profile } from '../types';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-/** The week that setup would plan, so nobody has to guess what ticking the box does. */
-export default function TrainingWeek({ profile, faded }: { profile: Profile; faded?: boolean }) {
-  const { protocol } = useApp();
-  const week = buildSchedule(profile, 'open').slice(0, 7).map((slot) => {
-    const kind = protocol.sessions[slot.session]?.kind ?? 'rest';
-    return kind === 'rest' ? 'Rest' : kind === 'lift' ? 'Weights' : 'Cardio';
-  });
+export type DayKind = 'lift' | 'cardio' | 'rest';
+const LOOK = {
+  lift: { icon: 'training', name: 'Weights' },
+  cardio: { icon: 'steps', name: 'Cardio' },
+  rest: { icon: 'recover', name: 'Rest and recovery' },
+} as const;
+
+/** Seven switches, one a day. The key underneath says what each picture means. */
+export default function TrainingWeek({ week, onToggle }: { week: DayKind[]; onToggle: (day: number) => void }) {
   return (
-    <ol aria-label="The week that would be planned" className={`grid grid-cols-7 gap-1 text-center ${faded ? 'opacity-70' : ''}`}>
-      {week.map((label, i) => (
-        <li key={DAYS[i]} className={`flex flex-col items-center gap-1 rounded-xl py-2 ${label === 'Rest' ? 'bg-raised text-muted' : 'bg-train/15 text-train'}`}>
-          <span className="text-xs font-bold text-ink">{DAYS[i]}</span>
-          <Icon name={label === 'Rest' ? 'sleep' : label === 'Weights' ? 'training' : 'steps'} className="h-5 w-5" />
-          <span className="text-[0.625rem] font-semibold">{label}</span>
-        </li>
-      ))}
-    </ol>
+    <>
+      <div role="group" aria-label="Your training days" className="grid grid-cols-7 gap-1.5">
+        {week.map((kind, i) => (
+          <button key={DAYS[i]} type="button" aria-pressed={kind !== 'rest'} aria-label={`${DAYS[i]}: ${LOOK[kind].name}`} onClick={() => onToggle(i)}
+            className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border ${kind === 'rest' ? 'border-line bg-raised text-muted' : 'border-train bg-train/15 text-train'}`}>
+            <span aria-hidden className="text-xs font-bold text-ink">{DAYS[i].slice(0, 3)}</span>
+            <Icon name={LOOK[kind].icon} className="h-6 w-6" />
+          </button>
+        ))}
+      </div>
+      <ul aria-label="Key" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {Object.values(LOOK).map((l) => <li key={l.name} className="flex items-center gap-1.5"><Icon name={l.icon} className="h-4 w-4" />{l.name}</li>)}
+      </ul>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import type { AppState, DayMode, Daily, Exercise, Intensity, Nutrition, Protocol, Session, SessionKey, Slot } from '../types';
+import type { AppState, DayMode, Daily, Exercise, Genetics, Intensity, Nutrition, Protocol, Session, SessionKey, Slot } from '../types';
 import { dietPhase, mesoInfo, type DietPhase, type Meso } from './calendar';
 import { addDays, diffDays, localDate } from './dates';
 import type { Level } from './readiness';
@@ -6,6 +6,7 @@ import { guard, recoveryReminders } from './targets';
 import { STARTER_EFFORT, STARTER_NOTES, starterReason, starterSession } from './starter';
 import { adapt, soreOf } from './joints';
 import { activeInjuries, injuryJoints, injurySide, muscleRest } from './journal';
+import { dnaPlan, type Effect } from './dnaPlan';
 
 export interface PlannedExercise extends Exercise { swappedFor?: string; caution?: string; plannedSets: number }
 export interface DayPlan {
@@ -22,6 +23,8 @@ export interface DayPlan {
   trainingDay: boolean;
   protein: number[] | null;
   notes: string[];
+  /** What the DNA report adds to this day, each with the finding it came from. */
+  dna: Effect[];
 }
 
 export const slotFor = (protocol: Protocol, day: number): Slot =>
@@ -57,9 +60,9 @@ export function deloadSets(exercises: Exercise[], pct: number): number[] {
   return out;
 }
 
-export interface PlanInput { state: AppState; protocol: Protocol; daily?: Daily[]; today?: string; level?: Level }
+export interface PlanInput { state: AppState; protocol: Protocol; daily?: Daily[]; today?: string; level?: Level; genetics?: Genetics }
 
-export function dayPlan(date: string, { state, protocol, today = date, level }: PlanInput): DayPlan {
+export function dayPlan(date: string, { state, protocol, today = date, level, genetics }: PlanInput): DayPlan {
   const meso = mesoInfo(date, state, protocol);
   const diet = dietPhase(date, state, protocol);
   const slot = slotFor(protocol, meso.fortnightDay);
@@ -90,6 +93,15 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
     notes.push('36 to 40 h fast: training swapped for rest or an easy Zone 2 walk.');
   }
   if ((nutrition === 'fast' || nutrition === 'refeed') && intensity === 'H') intensity = 'L';
+
+  const report = genetics ? dnaPlan(genetics) : {};
+  const dna: Effect[] = [];
+  const add = (from: string | undefined, text: string) => { if (from) dna.push({ text, from }); };
+  // Forty-eight hours between hard days, whatever an edited calendar says.
+  if (report.spacing && intensity === 'H' && slotFor(protocol, mesoInfo(addDays(date, -1), state, protocol).fortnightDay).intensity === 'H') {
+    intensity = 'M';
+    add(report.spacing, 'Eased today, because yesterday was planned as a hard day.');
+  }
 
   const starter = starterReason(state.profile);
   const reminders = recoveryReminders(protocol.rehab.reminders, state.profile);
@@ -140,9 +152,19 @@ export function dayPlan(date: string, { state, protocol, today = date, level }: 
 
   const mode: DayMode = nutrition === 'fast' ? 'fast' : nutrition === 'refeed' ? 'refeed' : meso.isDeload ? 'deload' : nutrition === 'omad' ? 'omad' : 'fed';
   const trainingDay = session.kind !== 'rest' && level !== 'red';
+  if (trainingDay) {
+    if (intensity === 'H') add(report.spacing, 'A hard day, so keep tomorrow easier.');
+    add(report.tendons, session.kind === 'lift' && !starter
+      ? exercises.some((e) => e.prehab) ? 'Keep the joint-care moves in, even on a short day.' : 'Build up with light warm-up sets to look after your tendons.'
+      : 'Warm up calves, knees and shoulders first to look after your tendons.');
+    add(report.pain, 'Stop at the first niggle rather than push through it.');
+    if (intensity === 'H') add(report.late, 'Slept badly? Train later in the day, not first thing.');
+    if (session.kind === 'aerobic') add(report.aerobic, 'You respond well to aerobic work, so this one counts.');
+  }
+
   const protein = nutrition === 'fast' ? null : trainingDay && nutrition !== 'omad' && nutrition !== 'refeed' ? protocol.protein.training : protocol.protein.rest;
 
-  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises, trainingDay, protein, notes };
+  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises, trainingDay, protein, notes, dna };
 }
 
 export const planRange = (from: string, days: number, input: PlanInput) =>

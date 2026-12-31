@@ -273,6 +273,11 @@ const entries = {
     what: 'Foods sorted by how well they suit you: red to leave out, amber to limit, watchlist to keep an eye on, green as your staples.',
     how: ['Search before eating something unfamiliar.', 'A food that is not listed has not been tested. It is not automatically safe.', 'This is not an allergy test.'],
   }),
+  neat: () => ({
+    title: 'NEAT',
+    what: 'Non-exercise activity thermogenesis: the energy you use moving about when you are not training. Walking, standing, housework, fidgeting.',
+    why: 'It differs a lot between a desk job and a day on your feet, so it can matter as much as a workout.',
+  }),
   notes: () => ({
     title: 'Reference notes',
     what: 'The background findings and the rule each one led to. Search by name or keyword.',

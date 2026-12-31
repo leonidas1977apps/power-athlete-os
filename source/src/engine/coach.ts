@@ -26,9 +26,11 @@ export interface AdviceInput {
   starter: StarterReason | null;
   /** A medical condition or diabetes: no all-out efforts. */
   caution: boolean;
+  /** Findings from a DNA report that are worth saying out loud. */
+  dna?: { spacing?: string; aerobic?: string };
 }
 
-export function trainingAdvice({ goal, age, charge, level, deload, yesterdayHigh, starter, caution }: AdviceInput): { focus: Focus; why: string[] } {
+export function trainingAdvice({ goal, age, charge, level, deload, yesterdayHigh, starter, caution, dna }: AdviceInput): { focus: Focus; why: string[] } {
   const why: string[] = [];
   if (charge != null) why.push(`Readiness score ${charge} out of 100.`);
   const say = (focus: Focus, reason: string) => ({ focus, why: [...why, reason] });
@@ -41,8 +43,9 @@ export function trainingAdvice({ goal, age, charge, level, deload, yesterdayHigh
   if (charge == null && level === 'pending') why.push('Add your readiness score or sleep for a sharper call.');
   const byGoal: Record<Goal, Focus> = { strength: 'heavy', muscle: 'volume', endurance: 'intervals', lose: 'intervals', fitness: 'intervals', health: 'cardio' };
   const steady: Record<Goal, Focus> = { strength: 'volume', muscle: 'volume', endurance: 'cardio', lose: 'volume', fitness: 'cardio', health: 'volume' };
-  if (yesterdayHigh) return say(steady[goal], 'Yesterday was hard, so not another all-out day.');
-  if (!fresh) return say(steady[goal], 'A solid, moderate day for your goal.');
+  const aerobic = (focus: Focus) => (focus === 'cardio' && dna?.aerobic ? ' Your DNA report shows you respond well to it.' : '');
+  if (yesterdayHigh) return say(steady[goal], `${dna?.spacing ? 'Yesterday was hard, and your DNA report asks for 48 hours before another.' : 'Yesterday was hard, so not another all-out day.'}${aerobic(steady[goal])}`);
+  if (!fresh) return say(steady[goal], `A solid, moderate day for your goal.${aerobic(steady[goal])}`);
   const focus = byGoal[goal];
   if ((focus === 'intervals' && caution) || (focus === 'heavy' && age < 18)) return say(steady[goal], 'Kept moderate for your health or age.');
   return say(focus, 'You are fresh: a good day to push towards your goal.');

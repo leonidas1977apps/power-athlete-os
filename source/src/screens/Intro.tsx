@@ -62,7 +62,7 @@ export default function Intro({ onDone }: { onDone: () => void }) {
           )}
         </div>
 
-        <div aria-live="polite" className="min-h-28 text-center">
+        <div aria-live="polite" className="mb-8 min-h-28 text-center">
           <h1 className="text-3xl font-black tracking-tight">{scene.title}</h1>
           <p className="mt-2 text-white/85">{scene.text}</p>
         </div>

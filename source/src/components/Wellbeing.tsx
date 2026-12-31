@@ -40,8 +40,9 @@ export default function Wellbeing({ date }: { date: string }) {
       {struggling && <p className="mt-2 rounded-xl border border-s1 bg-s1/10 p-3 text-sm">If things have felt heavy for a while, please talk to your GP or someone you trust. In the UK and Ireland, Samaritans are free on 116 123, day or night. In an emergency, call 999.</p>}
       <div className="mt-3">
         <Field label="Journal (private, only on this device)">
-          <textarea rows={3} maxLength={4000} value={journal} placeholder="What is on your mind?" onChange={(e) => { setJournal(e.target.value); setSaved(false); }} />
+          <textarea rows={6} maxLength={255} value={journal} placeholder="What is on your mind?" aria-describedby="journal-count" onChange={(e) => { setJournal(e.target.value); setSaved(false); }} />
         </Field>
+        <p id="journal-count" className={`mt-1 text-right text-xs tabular-nums ${journal.length >= 255 ? 'font-semibold text-warn' : 'text-muted'}`}>{journal.length} / 255</p>
         <Button className="mt-2 w-full" variant="primary" disabled={journal.trim() === (log?.journal ?? '')} onClick={() => void saveDaily(date, { journal: journal.trim() || undefined }).then(() => setSaved(true))}>Save entry</Button>
         {saved && <p role="status" className="mt-2 text-sm font-semibold text-volt">✓ Saved.</p>}
       </div>

@@ -84,6 +84,8 @@ input, select, textarea {
 }
 input[type='checkbox'] { width: 22px; height: 22px; padding: 0; flex: none; accent-color: var(--color-volt); }
 input[type='range'] { padding: 0; border: 0; background: transparent; }
+/* A fixed box: dragging on a phone must not squash it. */
+textarea { resize: none; }
 /* Room for the header when the checklist brings something into view. */
 [data-find] { scroll-margin-top: calc(var(--header-h) + 6rem); }
 /* The clock icon crowded the time out of narrow fields. Tapping the field still opens the picker. */

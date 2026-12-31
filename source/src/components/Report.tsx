@@ -7,7 +7,7 @@ import { dnaAdvice } from '../engine/dna';
 import { MEDALS, scoreDay } from '../engine/streaks';
 import { MedalMark, useStreakData } from './Streak';
 import { addDays, fmtDate, mondayOf } from '../engine/dates';
-import { getKey, getModel, provider } from '../lib/aiSettings';
+import { PROVIDERS, getKey, getModel, getProvider, provider, setProvider, type Provider } from '../lib/aiSettings';
 import { prefs } from '../lib/prefs';
 import { Sheet } from './Info';
 import Brand from './Brand';
@@ -178,6 +178,19 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
   const job = useJob(key);
   const [consent, setConsent] = useState(false);
   const [auto, setAuto] = useState(prefs.autoReport);
+  // Other services that already have a key, offered when the chosen one fails.
+  const others = (Object.keys(PROVIDERS) as Provider[]).filter((p) => p !== getProvider() && getKey(p));
+  const [other, setOther] = useState<Provider>();
+  const next = other && others.includes(other) ? other : others[0];
+  /** Set while asking to send to a different service. Nothing changes unless it is agreed. */
+  const [via, setVia] = useState<Provider>();
+  const company = via ? PROVIDERS[via].company : provider().company;
+  const close = () => { setConsent(false); setVia(undefined); };
+  const send = () => {
+    if (via) setProvider(via);
+    close();
+    void write(`${period}:${m.from}:${provider().company}`, period, m, context, today);
+  };
   const saved = stored(key);
   const { daily, genetics } = useApp();
   const advice = dnaAdvice(genetics, m.limits);
@@ -210,6 +223,17 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
           {getKey() && !saved && !job?.busy && <Button variant="primary" className="w-full" disabled={!m.loggedDays} onClick={() => setConsent(true)}>{job?.error ? 'Try again' : 'Get AI analysis'}</Button>}
           {job?.busy && <Writing job={job} />}
           {job?.error && <p role="alert" className="font-semibold text-warn">▲ {job.error}</p>}
+          {job?.error && next && (
+            <div className="space-y-2 rounded-xl bg-raised p-3">
+              <label className="block font-semibold">Or try another AI service
+                <select className="mt-1" value={next} onChange={(e) => setOther(e.target.value as Provider)}>
+                  {others.map((p) => <option key={p} value={p}>{PROVIDERS[p].name}</option>)}
+                </select>
+              </label>
+              <Button variant="primary" className="w-full" onClick={() => { setVia(next); setConsent(true); }}>Try with {PROVIDERS[next].company}</Button>
+              <p className="text-xs text-muted">It becomes your chosen service until you change it under Plan.</p>
+            </div>
+          )}
           {saved && (
             <>
               <p className="text-base font-black">{saved.analysis.headline}</p>
@@ -224,8 +248,8 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
         </div>
       </Card>
       {consent && (
-        <Modal title="Send these figures for analysis?" actions={<><Button onClick={() => setConsent(false)}>Not now</Button><Button variant="primary" onClick={() => { setConsent(false); void write(key, period, m, context, today); }}>Send</Button></>}>
-          <p>These go to {provider().company} using your API key: totals and daily figures for this period and the one before (food, water, training, steps, energy burned, sleep, HRV, weight and supplement days), and your targets.</p>
+        <Modal title="Send these figures for analysis?" actions={<><Button onClick={close}>Not now</Button><Button variant="primary" onClick={send}>Send</Button></>}>
+          <p>These go to {company} using your API key: totals and daily figures for this period and the one before (food, water, training, steps, energy burned, sleep, HRV, weight and supplement days), and your targets.</p>
           <p>Also your setup answers that shape the advice: goal and target weight, age range, sex, experience, planned sessions, everyday activity, eating pattern, sore areas and any health limits.</p>
           <p className="text-muted">Your name, journal, mood, notes, allergies and photos are not sent.</p>
         </Modal>

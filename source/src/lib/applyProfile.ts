@@ -4,7 +4,7 @@ import { buildSchedule, caffeineCutoff, guard, targets } from '../engine/targets
 import { sorePatch, type Joint } from '../engine/joints';
 import type { Athlete, Profile, Protocol } from '../types';
 
-export async function applyProfile(p: Profile, { sore, schedule }: { sore: Joint[]; schedule: boolean }) {
+export async function applyProfile(p: Profile, { sore, schedule, days }: { sore: Joint[]; schedule: boolean; days?: number[] }) {
   await db.transaction('rw', db.config, async () => {
     const athlete = (await db.config.get('athlete'))!.value as Athlete;
     const protocol = (await db.config.get('protocol'))!.value as Protocol;
@@ -26,7 +26,7 @@ export async function applyProfile(p: Profile, { sore, schedule }: { sore: Joint
         ...protocol,
         caffeineCutoff: caffeineCutoff(p.bedtime),
         dietBreak: { ...protocol.dietBreak, maintenanceKcal: g.hideNumbers ? null : targets(p, { maintenance: true }).kcal },
-        schedule: schedule ? buildSchedule(p, eating === 'programme' ? '18:6' : eating) : protocol.schedule,
+        schedule: schedule ? buildSchedule(p, eating === 'programme' ? '18:6' : eating, days) : protocol.schedule,
       },
     });
     await patchState({ profile: p, ...sorePatch(sore), ...(g.noFasting && { activeFast: null }) });

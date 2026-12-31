@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { Card } from './ui';
 import Rolled from './Rolled';
+import InfoButton from './Info';
 import { totals, type Macros } from '../engine/food';
 import { GOALS, guard, targets, type Targets } from '../engine/targets';
 import { workoutBurn, type Burn } from '../engine/energy';
 import { dayPlan } from '../engine/plan';
+import { dietShares } from '../engine/dnaPlan';
 import { healing, rebalance } from '../engine/journal';
 import { movingAverage } from '../engine/trends';
 import type { FoodEntry } from '../types';
 
 /** Today's targets, from the profile, the latest weigh-ins and what has been logged. */
-export function useGoal(date: string): { t: Targets; fasting: boolean; healing: boolean; trim: number; burnFrom: Burn['from'] | 'logged' | 'usual' } | null {
-  const { state, protocol, daily, scans, today } = useApp();
+export function useGoal(date: string): { t: Targets; fasting: boolean; healing: boolean; trim: number; burnFrom: Burn['from'] | 'logged' | 'usual'; fromDna: boolean } | null {
+  const { state, protocol, daily, scans, today, genetics } = useApp();
   const p = state.profile;
   if (!p || guard(p).hideNumbers) return null;
   const log = daily.find((d) => d.date === date);
@@ -20,10 +22,11 @@ export function useGoal(date: string): { t: Targets; fasting: boolean; healing: 
   const weights = scans.filter((s) => s.device === 'Hume' && s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
   const kg = movingAverage(weights, date) ?? p.weightKg;
   const burn = workoutBurn(log?.workout, p, kg, log?.intensity);
-  const context = { kg, workoutKcal: burn?.kcal, trained: log?.intensity, maintenance: plan.diet.inBreak, healing: healing(state.injuries, date) };
+  const context = { kg, workoutKcal: burn?.kcal, trained: log?.intensity, maintenance: plan.diet.inBreak, healing: healing(state.injuries, date), shares: dietShares(genetics, p) };
+  const fromDna = Object.values(context.shares).some(Boolean);
   const usual = targets(p, context);
   const t = targets(p, { ...context, trim: rebalance(date, state.events, daily, usual.kcal) });
-  return { t, fasting: plan.nutrition === 'fast', healing: context.healing, trim: usual.kcal - t.kcal, burnFrom: burn?.from ?? (log?.intensity ? 'logged' : 'usual') };
+  return { t, fasting: plan.nutrition === 'fast', healing: context.healing, trim: usual.kcal - t.kcal, burnFrom: burn?.from ?? (log?.intensity ? 'logged' : 'usual'), fromDna };
 }
 
 interface Row { key: string; label: string; value: number; extra: number; goal?: number; kind: 'limit' | 'aim' | 'info'; unit: string }
@@ -71,7 +74,7 @@ function Energy({ date, eaten }: { date: string; eaten: number }) {
   const gap = Math.abs(t.kcal - t.burn) < 10 ? 0 : t.kcal - t.burn;
   const past = date < today;
   const net = eaten - t.burn;
-  const line = (label: string, value: string, note?: string, total?: boolean) => (
+  const line = (label: ReactNode, value: string, note?: string, total?: boolean) => (
     <div className={`flex items-baseline justify-between gap-3 ${total ? 'border-t border-line pt-1 font-bold' : ''}`}>
       <dt>{label}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</dt><dd className="tabular-nums">{value}</dd>
     </div>
@@ -81,7 +84,7 @@ function Energy({ date, eaten }: { date: string; eaten: number }) {
     <section aria-label="Energy balance" className="rounded-xl bg-raised p-3 text-sm">
       <dl className="space-y-1">
         {line('At rest', n(t.resting))}
-        {line('Daily life', `+ ${n(t.daily)}`)}
+        {line(<span className="flex items-center gap-1.5">Daily life (NEAT)<InfoButton topic="neat" /></span>, `+ ${n(t.daily)}`)}
         {line('Exercise', `+ ${n(t.exercise)}`, FROM[burnFrom])}
         {line(past ? 'You burned about' : 'You burn about', n(t.burn), undefined, true)}
         {line(`Goal: ${GOALS[p.goal].label.toLowerCase()}`, gap === 0 ? '0' : `${gap < 0 ? '−' : '+'} ${n(Math.abs(gap))}`, p.kcalTarget ? 'you set your own target, so exercise does not change it' : undefined)}
@@ -129,6 +132,7 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
       <Bar r={row('protein', 'Protein', t.protein, 'aim')} />
       <Bar r={row('carbs', 'Carbs', t.carbs, 'limit')} />
       <Bar r={row('fat', 'Fat', t.fat, 'limit')} />
+      {goal.fromDna && <p className="text-xs text-muted">Some of these limits come from your DNA report. Biology, then DNA, shows which.</p>}
       {open && (
         <div className="space-y-2 rounded-xl border border-line p-3">
           <p className="text-xs font-bold text-muted uppercase">Within carbs</p>

@@ -2,6 +2,7 @@
 // The wording and any times come from the report itself.
 import type { Genetics, Trait } from '../types';
 import type { Metrics } from './report';
+import { isCut } from './docImport';
 
 const about = (t: Trait) => `${t.title} ${t.genes.join(' ')}`.toLowerCase();
 
@@ -46,7 +47,7 @@ export function dnaAdvice(genetics: Genetics, limits: Metrics['limits'], max = 3
     limits.hideNumbers && /calorie|kcal|macro|carb|%/i,
   ].filter((x): x is RegExp => !!x);
   return genetics.traits
-    .filter((t) => t.rule && RELEVANT.test(about(t)) && !barred.some((b) => b.test(t.rule)))
+    .filter((t) => t.rule && !isCut(t) && RELEVANT.test(about(t)) && !barred.some((b) => b.test(t.rule)))
     .sort((a, b) => Number(CONCERN.test(b.result)) - Number(CONCERN.test(a.result)))
     .slice(0, max)
     .map((t) => ({ title: t.title, advice: t.rule }));

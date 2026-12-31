@@ -44,7 +44,7 @@ function Review({ found, onClose, onSaved }: { found: Found; onClose: () => void
       await saveConfig('foods', addFoods(override && newFoods && hasFoods ? { ...foods, foods: [] } : foods, eaten, date));
       await saveConfig('genetics', addGenes(override && newGenes && hasGenes ? { ...genetics, traits: [] } : genetics, genes, date));
       if (state.profile) await patchState({ profile: { ...state.profile, allergens: override ? all.filter((k) => !dropped.includes(k)) : watchList(state.profile, eaten) } });
-      onSaved('Saved. You will find it under Labs, Foods or DNA.');
+      onSaved(genes.length ? 'Saved. Under DNA you can see what these notes change in your plan.' : 'Saved. You will find it under Labs or Foods.');
     } catch (e) {
       onSaved(`Not saved: ${(e as Error).message}`);
     }

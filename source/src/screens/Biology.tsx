@@ -1,5 +1,7 @@
 import { allergenLabel, resolveKey } from '../engine/allergens';
 import { dnaCautions, dnaCutoff } from '../engine/dna';
+import { dnaEffects, unusedNotes } from '../engine/dnaPlan';
+import { isCut } from '../engine/docImport';
 import { useState } from 'react';
 import { useApp } from '../data';
 import { db } from '../db';
@@ -26,9 +28,7 @@ export default function Biology() {
 }
 
 function Dna() {
-  const { genetics, state, protocol } = useApp();
-  const cautions = dnaCautions(genetics, (state.profile?.allergens ?? []).map(resolveKey));
-  const cut = dnaCutoff(protocol.caffeineCutoff, genetics);
+  const { genetics } = useApp();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const cats = [...new Set(genetics.traits.map((t) => t.category))];
@@ -40,25 +40,58 @@ function Dna() {
         <p className="text-xs text-muted">{genetics.source} sample {genetics.sample}</p>
         <InfoButton topic="notes" />
       </div>
-      <Card title="What this changes in the app">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          {cautions.map((c) => <li key={c.key}>Foods mentioning {allergenLabel(c.key).toLowerCase()} are flagged ({c.from}).</li>)}
-          {cut.from && <li>Your caffeine cut-off is brought forward to {cut.time} ({cut.from}).</li>}
-          <li>Reports quote the advice that matters most.</li>
-        </ul>
-        <p className="mt-2 text-xs text-muted">It only adds caution. Anything you have declared yourself always stays.</p>
-      </Card>
+      {genetics.traits.some(isCut) && (
+        <Card title="Some notes were cut short">
+          <p className="text-sm">A fault in APEX, now fixed, kept only the first part of long notes when your document was read. The app does not keep your file, so choose it again under "Add from a document" above and the whole notes will replace these.</p>
+          <p className="mt-2 text-xs text-muted">Cut notes are marked below. Until they are replaced, reports do not quote them.</p>
+        </Card>
+      )}
+      <Effects />
       <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
       {found.map((t) => (
         <Card key={genetics.traits.indexOf(t)} title={t.title}>
           <p className="mb-1 font-bold text-volt">{t.result}</p>
           <p className="text-sm">{t.rule}</p>
+          {isCut(t) && <p className="mt-1 text-xs font-semibold text-warn">▲ Cut short when it was read. Add the document again.</p>}
           {t.genes.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{t.genes.map((g, i) => <Badge key={i}>{g}</Badge>)}</div>}
         </Card>
       ))}
       {!found.length && <p className="text-sm text-muted">No genotype or rule matches “{q}”.</p>}
     </>
+  );
+}
+
+/** What the report actually changes, and what is only there to read. */
+function Effects() {
+  const { genetics, state, protocol } = useApp();
+  const declared = (state.profile?.allergens ?? []).map(resolveKey);
+  const { training, food } = dnaEffects(genetics, state.profile);
+  const cut = dnaCutoff(protocol.caffeineCutoff, genetics);
+  const eating = [
+    ...food,
+    ...(cut.from ? [{ text: `Caffeine cut-off is brought forward to ${cut.time}.`, from: cut.from }] : []),
+    ...dnaCautions(genetics, declared).map((c) => ({ text: `Foods mentioning ${allergenLabel(c.key).toLowerCase()} are flagged.`, from: c.from })),
+  ];
+  const unused = unusedNotes(genetics, [...training, ...eating].map((e) => e.from));
+  return (
+    <Card title="How your DNA report shapes your plan">
+      {([['Training', training], ['Food and drink', eating]] as const).map(([title, list]) => (
+        <section key={title} className="mb-3">
+          <h3 className="text-xs font-bold text-volt">{title}</h3>
+          {list.length ? (
+            <ul className="mt-1 space-y-2 text-sm">{list.map((e) => <li key={e.text}>{e.text}<span className="block text-xs text-muted">{e.from}</span></li>)}</ul>
+          ) : <p className="mt-1 text-sm text-muted">Nothing in your notes changes this.</p>}
+        </section>
+      ))}
+      {unused.length > 0 && (
+        <details>
+          <summary className="min-h-11 content-center text-sm font-semibold">{unused.length} {unused.length === 1 ? 'note is' : 'notes are'} for reading only</summary>
+          <p className="text-sm text-muted">{unused.join(', ')}. These do not change your plan. Reports may quote their advice. Supplement doses are never turned into targets.</p>
+        </details>
+      )}
+      <p className="mt-2 text-xs text-muted">The report only ever adds caution, and anything you have declared yourself stays. Blood results are charted under Labs and do not change the plan.</p>
+    </Card>
   );
 }
 
