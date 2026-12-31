@@ -7,6 +7,7 @@ import InfoButton from '../components/Info';
 import PhaseTracks from '../components/PhaseTracks';
 import { activeInjuries, areaLabel } from '../engine/journal';
 import DailyCard from '../components/DailyCard';
+import { WaterCard, WeightCard } from '../components/Glance';
 import Checklist from '../components/Checklist';
 import MealCard from '../components/MealCard';
 import { BurnCard, StepsCard } from '../components/Activity';
@@ -48,6 +49,10 @@ export default function Today() {
 
       <div data-tour="streak"><Streak /></div>
       <DailyCard />
+      <WaterCard />
+      <div data-tour="food"><GoalCard date={today} /></div>
+      <div data-tour="training"><TrainingCard plan={plan} /></div>
+      <WeightCard />
       <Checklist />
       {/* Up top, so what to do about eating right now is the first thing seen. */}
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
@@ -55,11 +60,9 @@ export default function Today() {
       <Ahead />
       <PhaseTracks plan={plan} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
-      <div data-tour="food"><GoalCard date={today} /></div>
       <BurnCard />
       {state.extras !== false && <MealCard plan={plan} />}
       <div data-find="steps"><StepsCard /></div>
-      <div data-tour="training"><TrainingCard plan={plan} /></div>
       <ReadinessCard ready={ready} />
 
       {distortion && (
@@ -187,21 +190,25 @@ function CaffeineClock() {
 }
 
 function TrainingCard({ plan }: { plan: DayPlan }) {
-  const { daily, today } = useApp();
+  const { daily, today, state } = useApp();
   const [short, setShort] = useState(false);
+  const [open, setOpen] = useState(false);
   // Joint-care work is kept; the rest is trimmed to the first few lifts.
   const exercises = short ? [...plan.exercises.filter((e) => e.prehab).slice(0, 2), ...plan.exercises.filter((e) => !e.prehab).slice(0, 2)] : plan.exercises;
   const yesterdayHigh = daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H';
   return (
-    <Card title="What to train today" info="training">
-      <TrainingAdvice />
-      <div className="mt-4 mb-2 flex items-center justify-between gap-3 border-t border-line pt-4">
-        <h3 className="text-sm font-bold text-train">Today's recommendation</h3>
-        <Badge tone={plan.intensity === 'H' ? 'warn' : 'plain'}>{LOAD[plan.intensity]} effort</Badge>
-      </div>
-      <p className="font-bold">{plan.session.title}</p>
-      <p className="text-sm text-muted">{plan.session.summary}</p>
+    <Card title="Training" info="training" right={<button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 -my-3 text-xs font-semibold text-muted">{open ? 'Hide ▴' : 'Details ›'}</button>}>
+      <button type="button" onClick={() => setOpen(!open)} className="block w-full text-left">
+        <span className="block text-2xl font-bold tracking-tight">{plan.session.title}</span>
+        <span className="block text-sm text-muted">
+          {[plan.session.kind !== 'rest' && `${short ? 20 : state.profile?.minutes ?? 45} min`, exercises.length > 0 && `${exercises.length} exercise${exercises.length === 1 ? '' : 's'}`, `${LOAD[plan.intensity].toLowerCase()} effort`].filter(Boolean).join(' · ')}
+        </span>
+        {!open && plan.dna.length > 0 && <span className="mt-1 block text-xs font-semibold text-volt">{plan.dna.length === 1 ? '1 note' : `${plan.dna.length} notes`} from your DNA report</span>}
+      </button>
       {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}
+      {open && <div className="mt-3 border-t border-line pt-3">
+      <p className="mb-3 text-sm text-muted">{plan.session.summary}</p>
+      <TrainingAdvice />
       {plan.slot.session !== 'rest' && <div className="mt-2"><Chip on={short} onClick={() => setShort(!short)}>Only 20 minutes?</Chip></div>}
       {short && <p className="mt-2 text-sm">{plan.exercises.length ? 'Short version: warm up for three minutes, do these, stop at 20.' : 'Do the first 20 minutes at an easy, steady effort. That counts.'}</p>}
       {exercises.length > 0 && (
@@ -230,6 +237,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
       )}
       <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Track this workout</a>
       <p className="mt-3 text-sm"><a href="#log" className="font-semibold underline">Something sore? Tell the app under Log</a></p>
+      </div>}
     </Card>
   );
 }

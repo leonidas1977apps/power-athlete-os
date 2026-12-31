@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { Card } from './ui';
 import Rolled from './Rolled';
+import Spark from './Spark';
+import { addDays } from '../engine/dates';
 import InfoButton from './Info';
 import { totals, type Macros } from '../engine/food';
 import { GOALS, guard, targets, type Targets } from '../engine/targets';
@@ -101,7 +103,7 @@ function Energy({ date, eaten }: { date: string; eaten: number }) {
 }
 
 /** The day against its targets. `extra` previews food that has not been saved yet. */
-export function Meter({ date, entries, extra = [] }: { date: string; entries: FoodEntry[]; extra?: (Macros & { name?: string })[] }) {
+export function Meter({ date, entries, extra = [], headless }: { date: string; entries: FoodEntry[]; extra?: (Macros & { name?: string })[]; /** The card around it already shows the calories left. */ headless?: boolean }) {
   const goal = useGoal(date);
   const [open, setOpen] = useState(false);
   if (!goal) return null;
@@ -114,14 +116,18 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
   return (
     <div className="space-y-3">
       {fasting && <p className="text-sm font-semibold text-warn">Today is a planned fast day. These are your usual targets.</p>}
-      <div aria-live="polite" className="flex items-end justify-between gap-3">
-        <p><span className={`text-5xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}><Rolled id={`kcal ${date}`} value={Math.abs(left)} format={n} /></span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'remaining'}{extra.length > 0 ? ' after this' : ''}</span></p>
-        <p className="flex-none text-right text-sm whitespace-nowrap text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} consumed<br />{t.kcal.toLocaleString('en-GB')} target</p>
-      </div>
-      <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-raised">
-        <div className={`transition-[width] duration-700 motion-reduce:transition-none ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
-        {add.kcal > 0 && <div className={`opacity-45 ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.max(0, Math.min(100 - (now.kcal / t.kcal) * 100, (add.kcal / t.kcal) * 100))}%` }} />}
-      </div>
+      {!headless && (
+        <>
+          <div aria-live="polite" className="flex items-end justify-between gap-3">
+            <p><span className={`text-5xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}><Rolled id={`kcal ${date}`} value={Math.abs(left)} format={n} /></span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'remaining'}{extra.length > 0 ? ' after this' : ''}</span></p>
+            <p className="flex-none text-right text-sm whitespace-nowrap text-muted tabular-nums">{Math.round(now.kcal + add.kcal).toLocaleString('en-GB')} consumed<br />{t.kcal.toLocaleString('en-GB')} target</p>
+          </div>
+          <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-raised">
+            <div className={`transition-[width] duration-700 motion-reduce:transition-none ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
+            {add.kcal > 0 && <div className={`opacity-45 ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.max(0, Math.min(100 - (now.kcal / t.kcal) * 100, (add.kcal / t.kcal) * 100))}%` }} />}
+          </div>
+        </>
+      )}
       {!extra.length && <Energy date={date} eaten={now.kcal} />}
       {extra.length > 0 && (
         <p className="text-sm font-semibold">
@@ -152,6 +158,7 @@ export function Meter({ date, entries, extra = [] }: { date: string; entries: Fo
 
 export function GoalCard({ date }: { date: string }) {
   const { daily, state } = useApp();
+  const [open, setOpen] = useState(false);
   const goal = useGoal(date);
   const entries = daily.find((d) => d.date === date)?.foods ?? [];
   if (!state.profile) {
@@ -163,12 +170,30 @@ export function GoalCard({ date }: { date: string }) {
     );
   }
   if (!goal) return null;
+  const { t } = goal;
+  const now = totals(entries);
+  const left = t.kcal - now.kcal;
+  // The last seven days with any food, for the line against the target.
+  const eaten = daily.filter((d) => d.date <= date && d.date > addDays(date, -7)).sort((a, b) => a.date.localeCompare(b.date)).flatMap((d) => (d.foods?.length ? [totals(d.foods).kcal] : []));
   return (
-    <Card title="Today's food" info="dailyGoal">
-      <Meter date={date} entries={entries} />
-      <p className="mt-1 text-xs text-muted">Within about 100 kcal is on target.</p>
+    <Card title="Energy" info="dailyGoal" right={<span className="text-xs font-semibold text-muted">Target {n(t.kcal)} kcal</span>}>
+      <div className="flex items-end justify-between gap-3">
+        <p><span className={`text-4xl font-bold tracking-tight tabular-nums ${left < 0 ? 'text-critical' : ''}`}><Rolled id={`glance kcal ${date}`} value={Math.abs(left)} format={n} /></span> <span className="text-sm text-muted">kcal {left < 0 ? 'over' : 'left'}</span></p>
+        <Spark className="text-food" points={eaten} target={t.kcal} label={`Calories on the last ${eaten.length} days with food: ${eaten.map(n).join(', ')}. Target ${n(t.kcal)}.`} />
+      </div>
+      <div role="progressbar" aria-label="Calories today" aria-valuemin={0} aria-valuemax={t.kcal} aria-valuenow={Math.round(Math.min(now.kcal, t.kcal))} className="mt-3 h-3 overflow-hidden rounded-full bg-raised">
+        <div className={`h-full rounded-full ${left < 0 ? 'bg-critical' : 'bg-food'}`} style={{ width: `${Math.min(100, (now.kcal / t.kcal) * 100)}%` }} />
+      </div>
+      <p className="mt-2 text-sm text-muted tabular-nums">Protein {Math.round(now.protein)} of {t.protein} g</p>
       {goal.trim > 0 && <p className="mt-2 text-sm">Today is {goal.trim} kcal gentler than usual, to even out a recent event.</p>}
       {goal.healing && <p className="mt-2 text-sm">You are healing, so any calorie cut is halved. Keep your protein up.</p>}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 min-h-11 text-sm font-semibold underline">{open ? 'Hide energy and macros' : 'Energy and macros'}</button>
+      {open && (
+        <div className="space-y-3 pt-2">
+          <Meter date={date} entries={entries} headless />
+          <p className="text-xs text-muted">Within about 100 kcal is on target.</p>
+        </div>
+      )}
     </Card>
   );
 }
