@@ -1,21 +1,67 @@
 // The one way anything is sent to an AI service. Loaded only when a feature is used.
-import { getKey, getModel, getProvider, provider } from './aiSettings';
+import { PROVIDERS, getKey, getModel, getProvider, provider } from './aiSettings';
 
 export type Part = { type: 'text'; text: string } | { type: 'image' | 'pdf'; data: string };
 export type Schema = Record<string, unknown>;
 
+export interface Options {
+  /** Told what is happening while a busy service is being tried again. */
+  onStatus?: (text: string) => void;
+  /** Told which model actually answered, which is not always the one chosen. */
+  onModel?: (id: string) => void;
+}
+
+/** The service is up but cannot take the request just now, so asking again is worth it. */
+export class Busy extends Error {}
+
+/** How long to wait before each further go at the chosen model. */
+export const WAITS = [2000, 6000];
+const PATIENCE_MS = 120_000;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Tries the first model again after a pause, then each of the others once.
+ * Anything other than a busy service is passed straight on.
+ */
+export async function persist(models: string[], run: (model: string) => Promise<string>, { onStatus, onModel }: Options = {}, wait = pause): Promise<string> {
+  const goes = [models[0], ...WAITS.map(() => models[0]), ...models.slice(1)];
+  for (let i = 0; i < goes.length; i++) {
+    try {
+      const reply = await run(goes[i]);
+      onModel?.(goes[i]);
+      return reply;
+    } catch (e) {
+      if (!(e instanceof Busy)) throw e;
+      if (i === goes.length - 1) break;
+      const other = goes[i + 1] !== goes[i];
+      onStatus?.(other ? 'Still busy. Trying a second model…' : `The service is busy. Trying again (${i + 2})…`);
+      await wait(other ? 1000 : WAITS[i] + Math.random() * 500);
+    }
+  }
+  throw new Busy(`${provider().company} is very busy right now. Your key and figures are fine. Try again in a few minutes.`);
+}
+
 /** One request to whichever service is chosen, returning the reply's text. */
-export async function askAI(parts: Part[], schema?: Schema): Promise<string> {
+export async function askAI(parts: Part[], schema?: Schema, options: Options = {}): Promise<string> {
   const which = getProvider();
-  if (which === 'anthropic') return (await import('./claude')).askClaude(parts, schema);
-  return which === 'gemini' ? askGemini(parts, schema) : askOpenAI(parts, schema);
+  // Claude's own library already retries a busy service.
+  if (which === 'anthropic') {
+    const reply = await (await import('./claude')).askClaude(parts, schema);
+    options.onModel?.(getModel());
+    return reply;
+  }
+  const chosen = getModel();
+  // Google's models fill up separately, so another of them is often free when one is not.
+  const models = which === 'gemini' ? [chosen, ...PROVIDERS.gemini.models.map((m) => m.id).filter((id) => id !== chosen)] : [chosen];
+  return persist(models, (model) => (which === 'gemini' ? askGemini(model, parts, schema) : askOpenAI(model, parts, schema)), options);
 }
 
 async function post(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
   let response: Response;
   try {
-    response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
-  } catch {
+    response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE_MS) });
+  } catch (e) {
+    if ((e as Error).name === 'TimeoutError') throw new Error('The service took too long to reply. Try again.');
     throw new Error('Could not reach the service. Check your connection.');
   }
   const reply = await response.json().catch(() => null);
@@ -25,6 +71,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   if (response.status === 403) throw new Error('Your API account is not allowed to do this. Check the key and billing, or pick another model under Plan.');
   if (response.status === 404) throw new Error(`${provider().company} does not offer that model to your account. Pick another under Plan.`);
   if (response.status === 429) throw new Error('The service is rate limiting you, or your spend limit is reached.');
+  if ([500, 502, 503, 504, 529].includes(response.status)) throw new Busy(`The service is busy (${response.status}).`);
   throw new Error(`The service returned an error (${response.status}). ${detail}`.slice(0, 200));
 }
 
@@ -48,10 +95,10 @@ export function geminiText(reply: any): string {
   return (first.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
 }
 
-async function askGemini(parts: Part[], schema?: Schema) {
+async function askGemini(model: string, parts: Part[], schema?: Schema) {
   const content = parts.map((p) => (p.type === 'text' ? { text: p.text } : { inline_data: { mime_type: p.type === 'pdf' ? 'application/pdf' : 'image/jpeg', data: p.data } }));
   // The key goes in a header, never in the address.
-  return geminiText(await post(`https://generativelanguage.googleapis.com/v1beta/models/${getModel()}:generateContent`, { 'x-goog-api-key': getKey() }, {
+  return geminiText(await post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { 'x-goog-api-key': getKey() }, {
     contents: [{ role: 'user', parts: content }],
     ...(schema && { generationConfig: { responseMimeType: 'application/json', responseJsonSchema: geminiSchema(schema) } }),
   }));
@@ -64,14 +111,14 @@ export function openAIText(reply: any): string {
   return content.map((c) => (c.type === 'output_text' ? c.text : '')).join('');
 }
 
-async function askOpenAI(parts: Part[], schema?: Schema) {
+async function askOpenAI(model: string, parts: Part[], schema?: Schema) {
   const content = parts.map((p) => {
     if (p.type === 'text') return { type: 'input_text', text: p.text };
     if (p.type === 'image') return { type: 'input_image', image_url: `data:image/jpeg;base64,${p.data}` };
     return { type: 'input_file', filename: 'document.pdf', file_data: `data:application/pdf;base64,${p.data}` };
   });
   return openAIText(await post('https://api.openai.com/v1/responses', { authorization: `Bearer ${getKey()}` }, {
-    model: getModel(),
+    model,
     // Ask OpenAI not to keep the reply for later retrieval.
     store: false,
     input: [{ role: 'user', content }],

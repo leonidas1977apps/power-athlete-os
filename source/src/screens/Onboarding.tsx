@@ -10,6 +10,8 @@ import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { useSlide } from '../lib/motion';
 import StepSlider from '../components/StepSlider';
+import TrainingWeek from '../components/TrainingWeek';
+import Group from '../components/Group';
 import { STEPS as STEP_GOALS } from '../engine/activity';
 import { prefs, type GuideName } from '../lib/prefs';
 import { applyProfile } from '../lib/applyProfile';
@@ -28,10 +30,10 @@ const HEALTH = [
 ] as const;
 
 const PRINCIPLES = [
-  ['Evidence over ego', 'Consistency, recovery and clean data, not punishment or arbitrary numbers.'],
-  ['Biology as the baseline', 'Your body, allergies and injury history come first, not a template.'],
-  ['Private by design', 'Your records stay on your device. No account, no subscription.'],
-  ['Adaptive realism', 'Travel, poor sleep and niggles happen. The plan adjusts.'],
+  ['Evidence over ego', 'Consistency, recovery and clean data, not punishment or arbitrary numbers.', 'weight', 'text-body'],
+  ['Biology as the baseline', 'Your body, allergies and injury history come first, not a template.', 'food', 'text-food'],
+  ['Private by design', 'Your records stay on your device. No account, no subscription.', 'lock', 'text-volt'],
+  ['Adaptive realism', 'Travel, poor sleep and niggles happen. The plan adjusts.', 'sync', 'text-water'],
 ] as const;
 
 const DAILY = [
@@ -41,7 +43,7 @@ const DAILY = [
 ] as const;
 
 const Choice = ({ on, title, hint, onClick }: { on: boolean; title: string; hint: string; onClick: () => void }) => (
-  <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`block w-full rounded-2xl border p-3 text-left ${on ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
+  <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`block w-full rounded-3xl border p-4 text-left transition-colors ${on ? 'border-volt bg-volt/10' : 'border-line bg-surface'}`}>
     <span className="flex items-center justify-between gap-2 font-bold">{title}<span aria-hidden className={on ? 'text-volt' : 'invisible'}>✓</span></span>
     <span className="block text-sm text-muted">{hint}</span>
   </button>
@@ -145,7 +147,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
   const heading = (title: string, why: ReactNode) => (
     <header>
-      <h1 className="text-2xl font-black">{title}</h1>
+      <h1 className="text-3xl font-black tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{why}</p>
     </header>
   );
@@ -168,7 +170,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       {step > 0 && (
         <div className="mb-4 flex items-center gap-3">
           <button type="button" aria-label="Back" onClick={() => { setError(''); setStep(step - 1); }} className="-ml-2 h-11 w-11 text-2xl text-muted">‹</button>
-          <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length - 1} aria-valuenow={step} className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><div className="h-full bg-volt transition-all" style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} /></div>
+          <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length - 1} aria-valuenow={step} className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><div className="fab h-full rounded-full transition-all duration-500 motion-reduce:transition-none" style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} /></div>
           <span className="text-xs text-muted tabular-nums">{step} of {STEPS.length - 1}</span>
         </div>
       )}
@@ -181,7 +183,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             {heading(old ? 'Update your plan' : 'Your biology. Your plan.', old ? 'Change any answer. Your targets update to match.' : 'Turn your own body, habits and data into calm daily decisions, in a tool you completely own.')}
             {!old && (
               <ul className="grid grid-cols-2 gap-2">
-                {PRINCIPLES.map(([title, text]) => <li key={title} className="rounded-2xl border border-line bg-surface p-3"><p className="text-sm font-black text-volt">{title}</p><p className="mt-1 text-xs text-muted">{text}</p></li>)}
+                {PRINCIPLES.map(([title, text, icon, tone]) => <li key={title} className="card rounded-3xl border border-line bg-surface p-3"><Icon name={icon} className={`h-5 w-5 ${tone}`} /><p className={`mt-2 text-sm font-black ${tone}`}>{title}</p><p className="mt-1 text-xs text-muted">{text}</p></li>)}
               </ul>
             )}
             <div>
@@ -220,6 +222,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         {id === 'about' && (
           <>
             {heading('About you', 'These four figures estimate the energy your body uses at rest.')}
+            <Group icon="weight" tone="text-body" title="Your body">
             <div>
               <p className="mb-1 text-xs font-semibold text-muted">Sex (used only in the energy formula)</p>
               <Segmented label="Sex" options={[{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }, { value: 'unsaid', label: 'Rather not say' }]} value={d.sex} onChange={(sex) => set({ sex })} />
@@ -228,13 +231,14 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <Segmented label="Units" options={[{ value: 1, label: 'kg and cm' }, { value: 0, label: 'st, lb and ft' }]} value={metric ? 1 : 0} onChange={(v) => setMetric(v === 1)} />
             <Measure key={`h${metric}`} label="Height" metric={metric} value={d.heightCm} onChange={(heightCm) => set({ heightCm })} />
             <Measure key={`w${metric}`} label="Weight" metric={metric} value={d.weightKg} onChange={(weightKg) => set({ weightKg })} />
+            </Group>
           </>
         )}
 
         {id === 'health' && (
           <>
             {heading('A quick health check', 'Some eating advice is not safe for everyone. Tick anything that applies, so we leave it out.')}
-            {HEALTH.map(([key, label]) => <Toggle key={key} label={label} checked={d.health!.includes(key)} onChange={() => toggle('health', key)} />)}
+            <div className="card space-y-2 rounded-3xl border border-line bg-surface p-4">{HEALTH.map(([key, label]) => <Toggle key={key} label={label} checked={d.health!.includes(key)} onChange={() => toggle('health', key)} />)}</div>
             <p className="text-sm text-muted">None of these? Just continue.</p>
             {g?.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
           </>
@@ -262,18 +266,24 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         {id === 'activity' && (
           <>
             {heading('How you move', 'This estimates what you burn on top of resting.')}
+            <Group icon="steps" tone="text-accent2" title="Everyday movement">
             <p className="text-xs font-semibold text-muted">A normal day, outside exercise</p>
             <Segmented label="Day job activity" options={Object.entries(DAY_JOB).map(([value, v]) => ({ value: value as Profile['dayJob'], label: v.label.replace('Mostly s', 'S').replace('On my feet a lot', 'On my feet').replace('Physical work', 'Physical') }))} value={d.dayJob} onChange={(dayJob) => set({ dayJob })} />
-            <p className="text-xs font-semibold text-muted">Exercise sessions a week</p>
+            <p className="text-xs font-semibold text-muted">Daily step goal</p>
+            <StepSlider value={stepGoal} onChange={setStepGoal} />
+            </Group>
+            <Group icon="training" tone="text-train" title="Exercise">
+            <p className="text-xs font-semibold text-muted">Sessions a week</p>
             <Segmented label="Sessions a week" options={[0, 1, 2, 3, 4, 5, 6, 7]} value={d.sessions} onChange={(sessions) => set({ sessions })} />
             <p className="text-xs font-semibold text-muted">Typical session</p>
             <Segmented label="Minutes per session" options={[20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} value={d.minutes} onChange={(minutes) => set({ minutes })} />
             <p className="text-xs font-semibold text-muted">Training experience</p>
             <Segmented label="Experience" options={[{ value: 'new', label: 'New' }, { value: 'regular', label: 'Regular' }, { value: 'experienced', label: 'Years' }]} value={d.experience} onChange={(experience) => set({ experience })} />
-            <p className="text-xs font-semibold text-muted">Daily step goal</p>
-            <div className="rounded-2xl border border-line bg-raised p-3"><StepSlider value={stepGoal} onChange={setStepGoal} /></div>
-            <p className="text-xs font-semibold text-muted">Anything sore? Tap all that apply and we will suggest kinder exercises.</p>
-            <JointPicker value={sore} onToggle={(j) => setSore((all) => (all.includes(j) ? all.filter((x) => x !== j) : [...all, j]))} />
+            </Group>
+            <Group icon="weight" tone="text-body" title="Anything sore?">
+              <p className="text-xs text-muted">Tap all that apply and we will suggest kinder exercises.</p>
+              <JointPicker value={sore} onToggle={(j) => setSore((all) => (all.includes(j) ? all.filter((x) => x !== j) : [...all, j]))} />
+            </Group>
           </>
         )}
 
@@ -298,9 +308,20 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
         {id === 'routine' && (
           <>
-            {heading('Your routine', 'Caffeine late in the day disturbs sleep, so we set your cut-off eight hours before bed.')}
-            <Field label="When do you usually go to sleep? Night shifts are fine."><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
-            <Toggle label={`Build a training fortnight for ${d.sessions} session${d.sessions === 1 ? '' : 's'} a week`} hint="Replaces the current 14-day schedule. You can edit it under Plan." checked={schedule} onChange={setSchedule} />
+            {heading('Your routine', 'Two things to set: when your day ends, and which days you train.')}
+            <Group icon="sleep" tone="text-body" title="Sleep">
+              <Field label="When do you usually go to sleep? Night shifts are fine."><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
+              <p className="text-xs text-muted">Used to time your evening reminders and to know when your day is over.</p>
+            </Group>
+            {profile && (
+              <Group icon="training" tone="text-train" title="Your training week">
+                <p className="text-sm text-muted">{d.sessions
+                  ? `${d.sessions} session${d.sessions === 1 ? '' : 's'} and ${7 - d.sessions!} rest day${7 - d.sessions! === 1 ? '' : 's'}, from your last answers. Today will show each day's session.`
+                  : 'You chose no sessions, so every day is a rest day until you change it.'}</p>
+                <TrainingWeek profile={profile} faded={!schedule} />
+                <Toggle label={old ? 'Change my training days to these' : 'Plan my week like this'} hint={old ? 'Replaces the sessions shown on Today. Nothing you have logged changes. Edit it any time under Plan.' : 'Change any day later under Plan.'} checked={schedule} onChange={setSchedule} />
+              </Group>
+            )}
           </>
         )}
 
@@ -309,9 +330,14 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             {heading(`${profile.name ? `${profile.name}, here` : 'Here'} is your starting plan`, 'An estimate to begin with. Watch your weight trend for two to three weeks and adjust if it is not moving as expected.')}
             {g!.hideNumbers ? <Banner tone="info" title="Calorie and macro targets are hidden"><p>You can still keep a food diary. Please plan meals with your clinician.</p></Banner> : (
               <>
-                <div className="rounded-2xl border border-volt bg-volt/10 p-4 text-center">
-                  <p className="text-5xl font-black tabular-nums">{t.kcal.toLocaleString('en-GB')}</p>
-                  <p className="text-sm text-muted">kcal on an average day. Within about 100 either way is on target.</p>
+                <div className="text-center">
+                  <div className="fab enter-fade mx-auto h-48 w-48 rounded-full p-3">
+                    <p className="flex h-full w-full flex-col items-center justify-center rounded-full bg-bg">
+                      <span className="text-4xl font-black tabular-nums">{t.kcal.toLocaleString('en-GB')}</span>
+                      <span className="text-sm text-muted">kcal a day</span>
+                    </p>
+                  </div>
+                  <p className="mt-2 text-sm text-muted">On an average day. Within about 100 either way is on target.</p>
                 </div>
                 <dl className="grid grid-cols-3 gap-2 text-center">
                   {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-surface p-3"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-black">{v}g</dd></div>)}
@@ -329,7 +355,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <div className="rounded-2xl bg-surface p-4 text-sm">
               <p className="font-bold">How it works day to day</p>
               <ol className="mt-2 space-y-2">
-                {DAILY.map(([title, text], i) => <li key={title} className="flex gap-3"><span aria-hidden className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-volt text-xs font-black text-on-volt">{i + 1}</span><span><span className="font-bold">{title}.</span> <span className="text-muted">{text}</span></span></li>)}
+                {DAILY.map(([title, text], i) => <li key={title} className="flex gap-3"><span aria-hidden className="fab flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-black text-on-volt">{i + 1}</span><span><span className="font-bold">{title}.</span> <span className="text-muted">{text}</span></span></li>)}
               </ol>
             </div>
             {g!.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
@@ -340,8 +366,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
       <div className="sticky bottom-0 mt-4 space-y-2 bg-bg py-2">
         {error && <p role="alert" className="text-sm font-semibold text-warn">▲ {error}</p>}
-        <Button variant="primary" className="w-full" onClick={id === 'plan' ? finish : next}>{id === 'plan' ? 'Start' : id === 'welcome' ? 'Get started' : 'Continue'}</Button>
-        {id === 'welcome' && <Button className="w-full" onClick={skip}>{old ? 'Cancel' : 'Skip for now'}</Button>}
+        <Button variant="primary" className="fab min-h-13 w-full !rounded-full text-base" onClick={id === 'plan' ? finish : next}>{id === 'plan' ? 'Start' : id === 'welcome' ? 'Get started' : 'Continue'}</Button>
+        {id === 'welcome' && <Button className="w-full !rounded-full" onClick={skip}>{old ? 'Cancel' : 'Skip for now'}</Button>}
       </div>
     </main>
   );

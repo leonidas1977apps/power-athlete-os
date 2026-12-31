@@ -97,8 +97,8 @@ export default function Photos({ date }: { date: string }) {
   return (
     <Card title="Progress photos" info="photos">
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="primary" className="flex items-center justify-center gap-2" onClick={() => camera.current!.click()}><Icon name="camera" className="h-5 w-5" />Take a photo</Button>
-        <Button onClick={() => picker.current!.click()}>Upload a photo</Button>
+        <Button className="flex items-center justify-center gap-2 whitespace-nowrap" onClick={() => camera.current!.click()}><Icon name="camera" className="h-5 w-5" />Photo</Button>
+        <Button className="flex items-center justify-center gap-2 whitespace-nowrap" onClick={() => picker.current!.click()}><Icon name="upload" className="h-5 w-5" />Upload</Button>
       </div>
       {[camera, picker].map((ref) => (
         <input key={ref === camera ? 'camera' : 'library'} ref={ref} type="file" accept="image/*" capture={ref === camera ? 'environment' : undefined} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void add(f); }} />

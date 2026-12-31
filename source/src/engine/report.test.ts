@@ -27,6 +27,15 @@ describe('reports', () => {
     expect(prompt('week', m)).toContain('weekly progress report');
   });
 
+  it('gives the model the goal, targets and the period before, but never the name', () => {
+    const profile = { name: 'Zed', sex: 'male', age: 34, heightCm: 180, weightKg: 80, goal: 'muscle', pace: 0.5, dayJob: 'seated', sessions: 4, minutes: 45, experience: 'regular', eating: 'open', allergens: ['nuts'], health: [], bedtime: '23:00' } as const;
+    const data = { daily: [...daily, { date: '2026-12-22', water: 1500, steps: 6000 }], scans: [], waterGoal: 2500, profile: { ...profile, allergens: [...profile.allergens], health: [] } };
+    const m = metrics(data, '2026-12-28', '2026-12-30');
+    const out = payload('week', m, { profile: data.profile, waterGoal: 2500, stepGoal: 7000, previous: metrics(data, '2026-12-21', '2026-12-27'), stillRunning: true });
+    expect(out).toMatchObject({ person: { goal: expect.any(String), ageBand: '30 to 39', plannedSessionsPerWeek: 4 }, targets: { steps: 7000, waterMl: 2500 }, previous: { loggedDays: 1, summary: { activity: { averageSteps: 6000 } } }, stillRunning: true });
+    expect(JSON.stringify(out)).not.toMatch(/Zed|nuts|secret|journal|"mood"/);
+  });
+
   it('holds a reply to the agreed shape', () => {
     const reply = { headline: 'Good week', next_focus: 'Water', recommendations: [{ metric: 'food', action: 'Eat', reason: 'x' }], observations: Array.from({ length: 8 }, () => ({ metric: 'water', tone: 'great', finding: 'f', evidence: 'e' })) };
     const a = parseAnalysis(JSON.stringify(reply), ['water']);

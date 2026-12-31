@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useApp } from '../data';
+import Pager, { span } from './Pager';
 import { workoutTotals } from '../engine/workout';
 import { weekSummary } from '../engine/week';
-import { fmtDate } from '../engine/dates';
+import { addDays, fmtDate } from '../engine/dates';
 import { Card } from './ui';
 import { useGoal } from './GoalMeter';
 
@@ -9,7 +11,10 @@ const kcal = (n: number) => n.toLocaleString('en-GB');
 
 export default function WeekView() {
   const { daily, scans, today } = useApp();
-  const w = weekSummary(daily, scans, today);
+  const [back, setBack] = useState(0);
+  const w = weekSummary(daily, scans, addDays(today, -7 * back));
+  const range = span(w.days[0].date, w.days[6].date);
+  const earlier = daily.some((d) => d.date < w.days[0].date) || scans.some((s) => s.date < w.days[0].date);
   const target = useGoal(today)?.t.kcal;
   const top = Math.max(target ?? 0, ...w.days.map((d) => d.kcal), 1);
   const rows = [['Protein', 'protein'], ['Carbs', 'carbs'], ['of which sugars', 'sugar'], ['Fat', 'fat'], ['of which saturated', 'satFat'], ['Fibre', 'fibre'], ['Salt', 'salt']] as const;
@@ -19,9 +24,10 @@ export default function WeekView() {
 
   return (
     <>
-      <Card title="This week's food" info="week">
+      <Pager label={back ? range : 'Last 7 days'} earlier={earlier} later={back > 0} onEarlier={() => setBack(back + 1)} onLater={() => setBack(back - 1)} />
+      <Card title={back ? `Food, ${range}` : "This week's food"} info="week">
         <p><span className="text-5xl font-black tracking-tight tabular-nums">{kcal(w.total.kcal)}</span> <span className="text-sm text-muted">kcal over 7 days</span></p>
-        <p className="text-sm text-muted">{w.foodDays ? `About ${kcal(w.average.kcal)} a day, across the ${w.foodDays} day${w.foodDays === 1 ? '' : 's'} you logged food.` : 'No food logged in the last seven days.'}{target ? ` Daily target ${kcal(target)}.` : ''}</p>
+        <p className="text-sm text-muted">{w.foodDays ? `About ${kcal(w.average.kcal)} a day, across the ${w.foodDays} day${w.foodDays === 1 ? '' : 's'} you logged food.` : 'No food logged in these seven days.'}{target ? ` Daily target ${kcal(target)}.` : ''}</p>
         <ul className="mt-3 space-y-1.5">
           {w.days.map((d) => (
             <li key={d.date} className="flex items-center gap-2 text-xs">
@@ -42,7 +48,7 @@ export default function WeekView() {
       </Card>
 
       <Card title="Training, sleep and weight">
-        <p className="mb-2 text-xs text-muted">Last 7 days. Trends shows longer.</p>
+        <p className="mb-2 text-xs text-muted">{back ? range : 'Last 7 days'}. Trends shows longer.</p>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between gap-2"><dt>Training sessions</dt><dd className="text-right font-bold">{sessions}{sessions > 0 && <span className="font-normal text-muted"> on {trainingDays} day{trainingDays === 1 ? '' : 's'}</span>}</dd></div>
           {rated && <div className="flex justify-between gap-2"><dt>Days rated</dt><dd className="text-right font-bold">{rated}</dd></div>}

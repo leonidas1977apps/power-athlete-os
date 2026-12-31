@@ -202,8 +202,8 @@ const entries = {
   }),
   report: () => ({
     title: 'Reports',
-    what: 'The pictures and totals are worked out on this device. The observations and recommendations come from the AI service you chose.',
-    how: ['Every service gets the same instructions and figures, and replies in the same shape. The wording will differ.', 'To compare, write a report, change service under Plan, and write it again. Each service\'s latest is kept.', 'Your name, journal, mood, notes and photos are not sent.'],
+    what: 'The pictures, totals and first observations are worked out on this device. The AI analysis comes from the service you chose, and appears under its button.',
+    how: ['It is told your goal, targets and the period before, so it can say what the figures mean for you.', 'If the service is busy it is tried again by itself, and with Gemini a second model is tried too.', 'To compare services, write a report, change service under Plan, and write it again. Each service\'s latest is kept.', 'Your name, journal, mood, notes, allergies and photos are not sent.'],
   }),
   lock: () => ({
     title: 'App lock',

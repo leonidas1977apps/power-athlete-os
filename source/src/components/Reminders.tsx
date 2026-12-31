@@ -100,9 +100,9 @@ export function ReminderConsent({ onDone }: { onDone: () => void }) {
         </>
       ) : (
         <>
-          <div>{kinds.map(([kind, label, hint]) => <Toggle key={kind} label={label} hint={hint} checked={want[kind]} onChange={(on) => setWant({ ...want, [kind]: on })} />)}</div>
-          <Button variant="primary" disabled={!kinds.some(([kind]) => want[kind])} onClick={() => void allow()}>Allow reminders</Button>
-          <Button onClick={() => { save(false); onDone(); }}>No thanks</Button>
+          <div className="card space-y-2 rounded-3xl border border-line bg-surface p-4">{kinds.map(([kind, label, hint]) => <Toggle key={kind} label={label} hint={hint} checked={want[kind]} onChange={(on) => setWant({ ...want, [kind]: on })} />)}</div>
+          <Button variant="primary" className="fab min-h-13 !rounded-full text-base" disabled={!kinds.some(([kind]) => want[kind])} onClick={() => void allow()}>Allow reminders</Button>
+          <Button className="!rounded-full" onClick={() => { save(false); onDone(); }}>No thanks</Button>
           <p className="text-center text-xs text-muted">Set your own times, or change your answer, under Plan.</p>
         </>
       )}

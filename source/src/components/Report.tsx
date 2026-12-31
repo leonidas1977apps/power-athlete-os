@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../data';
 import { PERIODS, localNextSteps, localNotes, metrics, range, type DayRow, type Metrics, type Period } from '../engine/report';
-import { PROMPT_VERSION, SCHEMA, available, parseAnalysis, prompt, type Analysis } from '../engine/reportPrompt';
+import { PROMPT_VERSION, SCHEMA, available, parseAnalysis, prompt, type Analysis, type Context } from '../engine/reportPrompt';
 import { waterGoal } from '../lib/waterGoal';
 import { dnaAdvice } from '../engine/dna';
 import { MEDALS, scoreDay } from '../engine/streaks';
@@ -12,6 +12,7 @@ import { prefs } from '../lib/prefs';
 import { Sheet } from './Info';
 import Brand from './Brand';
 import { Button, Card, Modal, Segmented, Toggle } from './ui';
+import Pager, { span } from './Pager';
 
 interface Saved { analysis: Analysis; by: string; model: string; version: string; on: string }
 
@@ -19,7 +20,14 @@ function useMetrics(period: Period, back: number) {
   const { daily, scans, state, today } = useApp();
   const first = [state.programmeStart, ...daily.map((d) => d.date), ...scans.map((s) => s.date)].sort()[0];
   const { from, to } = range(period, today, first, back);
-  return { m: metrics({ daily, scans, profile: state.profile, injuries: state.injuries, waterGoal: waterGoal(state.profile) }, from, to), first, today };
+  const data = { daily, scans, profile: state.profile, injuries: state.injuries, waterGoal: waterGoal(state.profile) };
+  const before = period === 'all' ? null : range(period, today, first, back + 1);
+  const context: Context = {
+    profile: state.profile, injuries: state.injuries, stepGoal: state.stepGoal, waterGoal: data.waterGoal,
+    previous: before ? metrics(data, before.from, before.to) : undefined,
+    stillRunning: period !== 'all' && back === 0,
+  };
+  return { m: metrics(data, from, to), context, first, today };
 }
 
 const stored = (key: string): Saved | null => {
@@ -30,10 +38,52 @@ const stored = (key: string): Saved | null => {
   }
 };
 
-async function write(period: Period, m: Metrics, today: string): Promise<Saved> {
-  const { askAI } = await import('../lib/ai');
-  const reply = await askAI([{ type: 'text', text: prompt(period, m) }], SCHEMA);
-  return { analysis: parseAnalysis(reply, available(m)), by: provider().name, model: getModel(), version: PROMPT_VERSION, on: today };
+/** A report being written. Kept outside the screen, so looking elsewhere does not lose it. */
+interface Job { busy: boolean; status: string; since: number; error: string; done?: Promise<void> }
+const jobs = new Map<string, Job>();
+const listeners = new Set<() => void>();
+const watch = (changed: () => void) => { listeners.add(changed); return () => { listeners.delete(changed); }; };
+const put = (key: string, job: Job) => { jobs.set(key, job); listeners.forEach((l) => l()); };
+const useJob = (key: string) => useSyncExternalStore(watch, () => jobs.get(key));
+
+function write(key: string, period: Period, m: Metrics, context: Context, today: string): Promise<void> {
+  const running = jobs.get(key);
+  if (running?.busy) return running.done!;
+  const since = Date.now();
+  const job: Job = { busy: true, status: 'Writing your report…', since, error: '' };
+  put(key, job);
+  job.done = (async () => {
+    try {
+      const { askAI } = await import('../lib/ai');
+      let model = getModel();
+      const by = provider().name;
+      const reply = await askAI([{ type: 'text', text: prompt(period, m, context) }], SCHEMA, {
+        onStatus: (status) => put(key, { ...jobs.get(key)!, status }),
+        onModel: (id) => { model = id; },
+      });
+      const saved: Saved = { analysis: parseAnalysis(reply, available(m)), by, model, version: PROMPT_VERSION, on: today };
+      prefs.setReport(key, JSON.stringify(saved));
+      put(key, { busy: false, status: '', since, error: '' });
+    } catch (e) {
+      put(key, { busy: false, status: '', since, error: (e as Error).message });
+    }
+  })();
+  return job.done;
+}
+
+/** Says it is still working, and for how long. */
+function Writing({ job }: { job: Job }) {
+  const [seconds, setSeconds] = useState(() => Math.round((Date.now() - job.since) / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setSeconds(Math.round((Date.now() - job.since) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [job.since]);
+  return (
+    <div className="rounded-xl bg-raised p-3">
+      <p className="flex items-center gap-2 font-bold"><span aria-hidden className="h-4 w-4 flex-none animate-spin rounded-full border-2 border-volt border-t-transparent motion-reduce:animate-none" /><span role="status">{job.status}</span><span className="ml-auto text-xs font-normal text-muted tabular-nums">{seconds} s</span></p>
+      <p className="mt-1 text-xs text-muted">It can take a minute or so. You can use other tabs meanwhile, and it will be here when you come back.</p>
+    </div>
+  );
 }
 
 function Ring({ label, value, share }: { label: string; value: string; share?: number }) {
@@ -76,6 +126,8 @@ function Infographic({ m, period }: { m: Metrics; period: Period }) {
   const medals = m.days.map((d) => scoreDay(d.date, data).medal);
   const moods = m.days.map((d) => d.mood).filter((x): x is number => x != null);
   const facts = [
+    m.activity?.averageSteps != null && ['Steps a day', m.activity.averageSteps.toLocaleString('en-GB')],
+    m.activity?.averageBurnKcal != null && ['Energy burned a day', `${m.activity.averageBurnKcal.toLocaleString('en-GB')} kcal`],
     m.food && ['Calories a day', m.food.averageKcal.toLocaleString('en-GB')],
     m.protein && ['Protein a day', `${m.protein.averageG}g`],
     m.training && ['Sets', `${m.training.sets}`],
@@ -121,11 +173,9 @@ const TONE = { win: ['✓', 'text-good'], watch: ['▲', 'text-warn'], neutral: 
 export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Period; initialBack?: number }) {
   const [period, setPeriod] = useState<Period>(initial);
   const [back, setBack] = useState(initialBack);
-  const { m, first, today } = useMetrics(period, back);
+  const { m, context, first, today } = useMetrics(period, back);
   const key = `${period}:${m.from}:${provider().company}`;
-  const [, refresh] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const job = useJob(key);
   const [consent, setConsent] = useState(false);
   const [auto, setAuto] = useState(prefs.autoReport);
   const saved = stored(key);
@@ -133,44 +183,18 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
   const advice = dnaAdvice(genetics, m.limits);
   const invented = daily.some((d) => d.sample && d.date >= m.from && d.date <= m.to);
   const steps = localNextSteps(m);
-  const run = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      prefs.setReport(key, JSON.stringify(await write(period, m, today)));
-      refresh((n) => n + 1);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div className="space-y-4">
-      <Segmented label="Report period" options={PERIODS} value={period} onChange={(p: Period) => { setPeriod(p); setBack(0); setError(''); }} />
-      {period !== 'all' && (
-        <div className="flex justify-between gap-2">
-          <Button disabled={m.from <= first} onClick={() => setBack(back + 1)}>‹ Earlier</Button>
-          <Button disabled={!back} onClick={() => setBack(back - 1)}>Later ›</Button>
-        </div>
-      )}
+      <Segmented label="Report period" options={PERIODS} value={period} onChange={(p: Period) => { setPeriod(p); setBack(0); }} />
+      {period !== 'all' && <Pager label={span(m.from, m.to)} earlier={m.from > first} later={back > 0} onEarlier={() => setBack(back + 1)} onLater={() => setBack(back - 1)} />}
       {invented && <p className="text-sm font-semibold text-warn">▲ Includes sample data. Remove it in Dev tools.</p>}
       <Card><Infographic m={m} period={period} /></Card>
-      <Card title="Observations and recommendations" info="report">
-        {saved ? (
-          <div className="space-y-3 text-sm">
-            <p className="text-base font-black">{saved.analysis.headline}</p>
-            <ul className="space-y-2">{saved.analysis.observations.map((o, i) => <li key={i} className="flex gap-2"><span aria-label={o.tone} className={`font-black ${TONE[o.tone][1]}`}>{TONE[o.tone][0]}</span><span>{o.finding}<span className="block text-xs text-muted">{o.evidence}</span></span></li>)}</ul>
-            {saved.analysis.recommendations.length > 0 && <div><p className="font-bold text-volt">Try next</p><ol className="mt-1 list-decimal space-y-2 pl-5">{saved.analysis.recommendations.map((r, i) => <li key={i}>{r.action}<span className="block text-xs text-muted">{r.reason}</span></li>)}</ol></div>}
-            {saved.analysis.next_focus && <p className="rounded-xl bg-raised p-3"><strong>Focus:</strong> {saved.analysis.next_focus}</p>}
-            <p className="text-xs text-muted">Written by {saved.by} ({saved.model}) on {fmtDate(saved.on)}, prompt {saved.version}. AI can be wrong; this is not medical advice.</p>
-          </div>
-        ) : (
-          <div className="space-y-3 text-sm">
-            <ul className="list-disc space-y-1 pl-5">{localNotes(m).map((n) => <li key={n}>{n}</li>)}</ul>
-            {steps.length > 0 && <div><p className="font-bold text-volt">Try next</p><ol className="mt-1 list-decimal space-y-1 pl-5">{steps.map((s) => <li key={s}>{s}</li>)}</ol><p className="mt-1 text-xs text-muted">Worked out on this device from fixed rules, not by AI.</p></div>}
-          </div>
-        )}
+      <Card title="Observations and recommendations">
+        <div className="space-y-3 text-sm">
+          <ul className="list-disc space-y-1 pl-5">{localNotes(m).map((n) => <li key={n}>{n}</li>)}</ul>
+          {steps.length > 0 && <div><p className="font-bold text-volt">Try next</p><ol className="mt-1 list-decimal space-y-1 pl-5">{steps.map((s) => <li key={s}>{s}</li>)}</ol></div>}
+          <p className="text-xs text-muted">Worked out on this device from fixed rules, not by AI.</p>
+        </div>
         {advice.length > 0 && (
           <div className="mt-3 border-t border-line pt-3 text-sm">
             <p className="font-bold text-volt">From your DNA report</p>
@@ -178,16 +202,32 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
             <p className="mt-1 text-xs text-muted">Quoted from the report you imported, and kept on this device. Not medical advice.</p>
           </div>
         )}
-        {getKey() ? (
-          <Button variant="primary" className="mt-3 w-full" disabled={busy || !m.loggedDays} onClick={() => setConsent(true)}>{busy ? 'Writing your report…' : saved ? 'Write it again' : 'Get AI analysis'}</Button>
-        ) : <p className="mt-3 text-sm text-muted">Add an AI key under Plan, in "AI features", for a fuller, written analysis.</p>}
-        {error && <p role="alert" className="mt-2 text-sm font-semibold text-warn">▲ {error}</p>}
-        {getKey() && <Toggle label="Write my weekly report automatically" hint={`Sends last week's figures to ${provider().company} when you first open the app in a new week.`} checked={auto} onChange={(v) => { prefs.setAutoReport(v); setAuto(v); }} />}
+      </Card>
+      <Card title="AI analysis" info="report">
+        <div className="space-y-3 text-sm">
+          {!getKey() && !saved && <p className="text-muted">Add an AI key under Plan, in "AI features", for a fuller, written analysis. It will appear here.</p>}
+          {getKey() && !saved && !job?.busy && <p>{provider().company} reads these figures against your goal and writes back here. It is kept on this device.</p>}
+          {getKey() && !saved && !job?.busy && <Button variant="primary" className="w-full" disabled={!m.loggedDays} onClick={() => setConsent(true)}>{job?.error ? 'Try again' : 'Get AI analysis'}</Button>}
+          {job?.busy && <Writing job={job} />}
+          {job?.error && <p role="alert" className="font-semibold text-warn">▲ {job.error}</p>}
+          {saved && (
+            <>
+              <p className="text-base font-black">{saved.analysis.headline}</p>
+              <ul className="space-y-2">{saved.analysis.observations.map((o, i) => <li key={i} className="flex gap-2"><span aria-label={o.tone} className={`font-black ${TONE[o.tone][1]}`}>{TONE[o.tone][0]}</span><span>{o.finding}<span className="block text-xs text-muted">{o.evidence}</span></span></li>)}</ul>
+              {saved.analysis.recommendations.length > 0 && <div><p className="font-bold text-volt">Try next</p><ol className="mt-1 list-decimal space-y-2 pl-5">{saved.analysis.recommendations.map((r, i) => <li key={i}>{r.action}<span className="block text-xs text-muted">{r.reason}</span></li>)}</ol></div>}
+              {saved.analysis.next_focus && <p className="rounded-xl bg-raised p-3"><strong>Focus:</strong> {saved.analysis.next_focus}</p>}
+              <p className="text-xs text-muted">Written by {saved.by} ({saved.model}) on {fmtDate(saved.on)}, prompt {saved.version}. AI can be wrong; this is not medical advice.</p>
+              {getKey() && !job?.busy && <Button className="w-full" onClick={() => setConsent(true)}>{job?.error ? 'Try again' : 'Write it again'}</Button>}
+            </>
+          )}
+          {getKey() && <Toggle label="Write my weekly report automatically" hint={`Sends last week's figures and setup answers to ${provider().company} when you first open the app in a new week.`} checked={auto} onChange={(v) => { prefs.setAutoReport(v); setAuto(v); }} />}
+        </div>
       </Card>
       {consent && (
-        <Modal title="Send these figures for analysis?" actions={<><Button onClick={() => setConsent(false)}>Not now</Button><Button variant="primary" onClick={() => { setConsent(false); void run(); }}>Send</Button></>}>
-          <p>Totals and daily figures for this period go to {provider().company} using your API key: food, water, training, sleep, HRV, weight and supplement days, your goal and any health limits.</p>
-          <p className="text-muted">Your name, journal, mood, notes and photos are not sent.</p>
+        <Modal title="Send these figures for analysis?" actions={<><Button onClick={() => setConsent(false)}>Not now</Button><Button variant="primary" onClick={() => { setConsent(false); void write(key, period, m, context, today); }}>Send</Button></>}>
+          <p>These go to {provider().company} using your API key: totals and daily figures for this period and the one before (food, water, training, steps, energy burned, sleep, HRV, weight and supplement days), and your targets.</p>
+          <p>Also your setup answers that shape the advice: goal and target weight, age range, sex, experience, planned sessions, everyday activity, eating pattern, sore areas and any health limits.</p>
+          <p className="text-muted">Your name, journal, mood, notes, allergies and photos are not sent.</p>
         </Modal>
       )}
     </div>
@@ -197,19 +237,19 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
 /** Offers last week's report once, early in a new week. */
 export function WeekReady() {
   const { today } = useApp();
-  const { m } = useMetrics('week', 1);
+  const { m, context } = useMetrics('week', 1);
   const week = addDays(mondayOf(today), -7);
   const [seen, setSeen] = useState(() => prefs.reportSeen() === week);
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState('');
   const started = useRef(false);
   const key = `week:${m.from}:${provider().company}`;
+  const job = useJob(key);
+  const note = job?.busy ? 'Writing your analysis…' : job?.error ? `Analysis not written: ${job.error}` : stored(key) ? 'Analysis included.' : '';
   useEffect(() => {
     if (started.current || !m.loggedDays || !prefs.autoReport() || !getKey() || stored(key)) return;
     started.current = true;
-    setNote('Writing your analysis…');
-    write('week', m, today).then((r) => { prefs.setReport(key, JSON.stringify(r)); setNote('Analysis included.'); }, (e: Error) => setNote(`Analysis not written: ${e.message}`));
-  }, [key, m, today]);
+    void write(key, 'week', m, context, today);
+  }, [key, m, context, today]);
   const done = () => { prefs.setReportSeen(week); setSeen(true); setOpen(false); };
   if (!m.loggedDays || (seen && !open)) return null;
   return (

@@ -6,6 +6,7 @@ import { eatingStatus, eatingWindow, toClock, toMin } from '../engine/eating';
 import { dayPlan } from '../engine/plan';
 import { dayStartHour } from '../engine/targets';
 import { Sheet } from './Info';
+import FastStages from './FastStages';
 import { Badge, Button, Card, Chip, Field } from './ui';
 import type { AppState, EatingTimes, Protocol } from '../types';
 
@@ -104,6 +105,8 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
   const ask = (what: 'ate' | 'done' | 'last') => { setAsking(what); setTime(what === 'last' && w ? toClock(w.close) : toClock(wall)); };
   const moved = w && !log.first && w.open > w.usualOpen;
   const day = (m: number) => (m >= 1440 ? `${toClock(m)} (after midnight)` : toClock(m));
+  // Minutes since the last meal, when fasting now. While the window is open there is no telling.
+  const since = !w || status === 'eating' ? undefined : Math.max(0, clock - (status === 'before' ? (w.lastMeal ?? w.open - w.fastHours * 60) : log.done ? toMin(log.done) : w.close));
 
   let headline = 'No fasting today';
   let detail = next ? `Tomorrow your window is ${toClock(next.open)} to ${toClock(next.close)}.` : '';
@@ -135,6 +138,7 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
           {status === 'before' && <Button className="mt-2" onClick={() => void note({ first: toClock(w.usualOpen) })}>Keep {toClock(w.usualOpen)} today</Button>}
         </div>
       )}
+      {w && <FastStages hours={since == null ? undefined : since / 60} />}
       {asking ? (
         <div className="mt-3 rounded-xl border border-volt p-3">
           <Field label={asking === 'ate' ? 'When did you first eat?' : asking === 'done' ? 'When did you finish your last meal?' : 'Latest you will eat tonight'}><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>

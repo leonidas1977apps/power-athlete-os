@@ -59,7 +59,6 @@ export default function Today() {
       <BurnCard />
       {state.extras !== false && <MealCard plan={plan} />}
       <div data-find="steps"><StepsCard /></div>
-      <AdviceCard />
       <div data-tour="training"><TrainingCard plan={plan} /></div>
       <ReadinessCard ready={ready} />
 
@@ -139,7 +138,7 @@ const LIGHTS = {
   green: { label: 'GREEN', text: 'Proceed as planned.', ring: 'bg-good' },
   amber: { label: 'AMBER', text: 'Auto-regulate: RIR 2 to 3, no HIIT, Zone 2 instead.', ring: 'bg-warn' },
   red: { label: 'RED', text: 'CNS protection: Active Recovery / Zone 2 walk and Sleep Rescue.', ring: 'bg-critical' },
-  pending: { label: 'CHECK IN', text: 'Optional: log last night\'s sleep to see whether to push or take it easy.', ring: 'bg-line' },
+  pending: { label: 'CHECK IN', text: 'Optional: log last night\'s sleep to see whether to push or take it easy.', ring: 'border-2 border-dashed border-muted/50 bg-raised' },
 };
 
 function ReadinessCard({ ready }: { ready: Readiness }) {
@@ -147,7 +146,9 @@ function ReadinessCard({ ready }: { ready: Readiness }) {
   return (
     <Card title="Readiness" info="readiness">
       <div className="flex items-center gap-4">
-        <div aria-hidden className={`h-14 w-14 flex-none rounded-full ${l.ring}`} />
+        <div aria-hidden className={`flex h-14 w-14 flex-none items-center justify-center rounded-full ${l.ring}`}>
+          {ready.level === 'pending' && <span className="text-2xl font-black text-muted">?</span>}
+        </div>
         <div>
           <p className="text-lg font-black">{l.label}</p>
           <p className="text-sm">{l.text}</p>
@@ -177,18 +178,10 @@ function CaffeineClock() {
     ? 'Under 18, keep caffeine low and skip energy drinks.'
     : `Daily limit ${state.profile?.health.includes('pregnant') ? '200 mg' : '300 to 400 mg'}.`;
   return (
-    <Card title="Caffeine cut-off" info="caffeine" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? '✓ Open' : '■ Closed'}</Badge>}>
+    <Card title="Caffeine cut-off" info="caffeine" right={<Badge tone={left > 0 ? 'good' : 'critical'}>{left > 0 ? 'Open' : 'No more'}</Badge>}>
       <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${cut.time}` : `No more caffeine today (after ${cut.time}).`}</p>
       <p className="text-xs text-muted">Later caffeine can cost you sleep. {limit}</p>
       {cut.from && <p className="mt-1 text-xs font-semibold text-volt">Earlier because of your DNA report ({cut.from}).</p>}
-    </Card>
-  );
-}
-
-function AdviceCard() {
-  return (
-    <Card title="What to train today" info="training">
-      <TrainingAdvice />
     </Card>
   );
 }
@@ -200,7 +193,12 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
   const exercises = short ? [...plan.exercises.filter((e) => e.prehab).slice(0, 2), ...plan.exercises.filter((e) => !e.prehab).slice(0, 2)] : plan.exercises;
   const yesterdayHigh = daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H';
   return (
-    <Card title="Today's training" info="training" right={<Badge tone={plan.intensity === 'H' ? 'warn' : 'plain'}>{LOAD[plan.intensity]}</Badge>}>
+    <Card title="What to train today" info="training">
+      <TrainingAdvice />
+      <div className="mt-4 mb-2 flex items-center justify-between gap-3 border-t border-line pt-4">
+        <h3 className="text-sm font-bold text-train">Today's recommendation</h3>
+        <Badge tone={plan.intensity === 'H' ? 'warn' : 'plain'}>{LOAD[plan.intensity]} effort</Badge>
+      </div>
       <p className="font-bold">{plan.session.title}</p>
       <p className="text-sm text-muted">{plan.session.summary}</p>
       {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}

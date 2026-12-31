@@ -32,6 +32,7 @@ export async function askClaude(parts: Part[], schema?: Schema): Promise<string>
     if (e instanceof Anthropic.PermissionDeniedError) throw new Error('Your API account is not allowed to use this model. Pick another under Plan.');
     if (e instanceof Anthropic.RateLimitError) throw new Error('The service is rate limiting you, or your spend limit is reached.');
     if (e instanceof Anthropic.APIConnectionError) throw new Error('Could not reach the service. Check your connection.');
+    if (e instanceof Anthropic.APIError && (e.status ?? 0) >= 500) throw new Error('Anthropic is very busy right now. Your key and figures are fine. Try again in a few minutes.');
     if (e instanceof Anthropic.APIError) throw new Error(`The service returned an error (${e.status}). ${e.message}`.slice(0, 200));
     throw e;
   }

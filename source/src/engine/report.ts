@@ -7,7 +7,7 @@ import { bmi, guard, targets } from './targets';
 
 export type Period = 'day' | 'week' | 'month' | 'all';
 export const PERIODS: { value: Period; label: string }[] = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'all', label: 'All time' }];
-export const METRICS = ['food', 'protein', 'water', 'training', 'sleep', 'recovery', 'weight', 'supplements', 'consistency'] as const;
+export const METRICS = ['food', 'protein', 'water', 'training', 'activity', 'sleep', 'recovery', 'weight', 'supplements', 'consistency'] as const;
 export type Metric = (typeof METRICS)[number];
 
 /** `back` counts whole periods before the current one. */
@@ -27,7 +27,7 @@ export function range(period: Period, today: string, first: string, back = 0): {
   return { from: first < today ? first : today, to: today };
 }
 
-export interface DayRow { date: string; kcal?: number; protein?: number; water?: number; trainingMin?: number; trained?: string; sleepMin?: number; weightKg?: number; mood?: number }
+export interface DayRow { date: string; kcal?: number; protein?: number; water?: number; trainingMin?: number; trained?: string; sleepMin?: number; weightKg?: number; mood?: number; steps?: number; burnKcal?: number }
 
 export interface ReportData { daily: Daily[]; scans: Scan[]; profile?: Profile | null; injuries?: Injury[]; waterGoal: number }
 
@@ -52,6 +52,8 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
       trainingMin: minutes || undefined,
       trained: d?.intensity && d.intensity !== 'none' ? d.intensity : d?.workout?.length ? 'tracked' : undefined,
       sleepMin: d?.sleepMin,
+      steps: d?.steps,
+      burnKcal: g?.hideNumbers ? undefined : d?.burnKcal,
       weightKg: weights.get(date),
       mood: d?.mood,
     };
@@ -66,6 +68,9 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
   const water = days.map((r) => r.water).filter(have);
   const sleep = days.map((r) => r.sleepMin).filter(have);
   const weighed = days.map((r) => r.weightKg).filter(have);
+  const steps = days.map((r) => r.steps).filter(have);
+  const burned = days.map((r) => r.burnKcal).filter(have);
+  const stage = (pick: (d: Daily) => number | undefined) => mean(days.map((r) => { const d = logs.get(r.date); return d && pick(d); }).filter(have));
   return {
     from, to, days, dayCount: days.length, loggedDays: logged.length,
     bestStreak: days.reduce((a, r) => { const run = logged.includes(r) ? a.run + 1 : 0; return { run, best: Math.max(a.best, run) }; }, { run: 0, best: 0 }).best,
@@ -80,7 +85,9 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
       minutes: days.reduce((n, r) => n + (r.trainingMin ?? 0), 0),
       distanceKm: Math.round(sets.reduce((n, w) => n + (w.distanceKm ?? 0), 0) * 10) / 10,
     } : undefined,
-    sleep: sleep.length ? { nights: sleep.length, averageMin: mean(sleep)! } : undefined,
+    sleep: sleep.length ? { nights: sleep.length, averageMin: mean(sleep)!, averageDeepMin: stage((d) => d.deepSleepMin), averageRemMin: stage((d) => d.remSleepMin) } : undefined,
+    // Counted by a watch, so only there when one has been synced.
+    activity: steps.length || burned.length ? { stepDays: steps.length, averageSteps: mean(steps), averageBurnKcal: mean(burned) } : undefined,
     recovery: { averageHrvMs: mean(days.map((r) => logs.get(r.date)?.hrv).filter(have)), activeInjuries: (injuries ?? []).filter((i) => i.start <= to && (!i.end || i.end >= from)).length },
     weight: weighed.length > 1 ? { firstKg: weighed[0], lastKg: weighed.at(-1)!, changeKg: Math.round((weighed.at(-1)! - weighed[0]) * 10) / 10 } : undefined,
     supplements: days.some((r) => logs.get(r.date)?.taken?.length) ? { daysTicked: days.filter((r) => logs.get(r.date)?.taken?.length).length } : undefined,

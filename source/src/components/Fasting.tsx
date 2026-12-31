@@ -4,6 +4,7 @@ import { patchState } from '../db';
 import { atTime, fmtDate, fmtDuration, localDate } from '../engine/dates';
 import { fastStartWarnings, type DayPlan } from '../engine/plan';
 import EatingCard from './Eating';
+import FastStages from './FastStages';
 import { Badge, Banner, Button, Card, Field, Modal } from './ui';
 
 const hhmm = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -43,6 +44,7 @@ export default function FastingCard({ plan, controls }: { plan: DayPlan; control
           ? <Banner tone="good" title="Priming now"><p>{protocol.refeed.priming}</p></Banner>
           : <p className="text-sm text-muted">Priming at {hhmm(new Date(priming))} (T-30 min).</p>}
         {hours >= protocol.fasting.electrolyteAfterHours && <p className="mt-2 text-sm text-warn">Over {protocol.fasting.electrolyteAfterHours} h: 1/4 tsp salt / electrolytes every 4 to 6 h. No training beyond an easy walk.</p>}
+        <FastStages hours={hours} />
         {!controls && <a href="#log" className="mt-3 inline-block text-sm font-semibold underline">End or edit this fast under Log</a>}
         {controls && <><div className="mt-3">
           <Field label="Fast started (edit if you forgot to tap Start)">
@@ -95,6 +97,7 @@ export default function FastingCard({ plan, controls }: { plan: DayPlan; control
   return (
     <Card title={title} info="eatingWindow">
       {line && <p className="text-lg font-bold">{line}</p>}
+      {plan.nutrition !== 'refeed' && <FastStages />}
       {plan.nutrition === 'refeed' && (
         <div className="space-y-2 text-sm">
           <p><strong>1. Priming.</strong> {protocol.refeed.priming}</p>
