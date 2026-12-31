@@ -190,8 +190,10 @@ export default function CoachButton() {
   }, []);
   return (
     <>
-      <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label="Ask Leonidas, your virtual coach" onClick={() => setQuestion('')} className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-volt">
-        <Icon name="coach" />
+      <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label="Ask an expert: Leonidas, your virtual coach" onClick={() => setQuestion('')} className="flex h-11 min-w-11 flex-none items-center justify-center gap-1 rounded-full border border-line px-2 text-[0.6875rem] font-bold whitespace-nowrap text-volt @max-[20.25rem]:px-0">
+        <Icon name="coach" className="h-5 w-5" />
+        {/* Narrow phones and larger text leave no room beside the name, so the picture stands alone. */}
+        <span className="text-ink @max-[20.25rem]:hidden">Ask an expert</span>
       </button>
       {question != null && <CoachSheet question={question} onClose={() => setQuestion(null)} />}
     </>
