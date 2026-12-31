@@ -10,7 +10,7 @@ const STEPS: [target: string, title: string, text: string][] = [
   ['account', 'Your account', 'Your login, goal, allergies, reminders, settings and backups.'],
   ['streak', 'Today', 'The circle shows how much of today is in. Enter anything and the day counts towards your streak. The more of the day you fill in, the better the medal, from bronze to diamond. Rest days count too.'],
   ['eating', 'How to eat today', 'Today\'s eating pattern and protein, worked out from your answers. The ⓘ explains any of it.'],
-  ['food', 'What is left in your day', 'Calories and protein fill up as you log. "Energy and macros" opens the detail.'],
+  ['food', 'What is left in your day', 'Calories and protein fill up as you log. The arrow at the foot opens the detail.'],
   ['training', 'Your session', 'What to do today. Tap Details for the moves, or if you are short of time.'],
   ['tab-today', 'Today', 'Your plan for the day. This bar stays at the bottom so you can always get back.'],
   ['tab-log', 'Log', 'Where everything is recorded: food, water, training, weight, supplements, mood and photos.'],

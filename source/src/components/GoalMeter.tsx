@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useApp } from '../data';
-import { Card } from './ui';
+import { Card, Expander } from './ui';
 import Rolled from './Rolled';
 import Spark from './Spark';
 import { Hero, Tiles, useSimple } from './Simple';
@@ -198,13 +198,13 @@ export function GoalCard({ date }: { date: string }) {
       )}
       {goal.trim > 0 && <p className="mt-2 text-sm">Today is {goal.trim} kcal gentler than usual, to even out a recent event.</p>}
       {goal.healing && <p className="mt-2 text-sm">You are healing, so any calorie cut is halved. Keep your protein up.</p>}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 min-h-11 text-sm font-semibold underline">{open ? 'Hide energy and macros' : 'Energy and macros'}</button>
       {open && (
-        <div className="space-y-3 pt-2">
+        <div id="energy-detail" className="space-y-3 py-3">
           <Meter date={date} entries={entries} headless />
           <p className="text-xs text-muted">Within about 100 kcal is on target.</p>
         </div>
       )}
+      <div className="mt-2 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="energy-detail" label="energy and macros" /></div>
     </Card>
   );
 }
