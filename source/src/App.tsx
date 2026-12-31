@@ -21,6 +21,7 @@ import CoachButton from './components/Coach';
 import AutoSync from './components/AutoSync';
 import { demoPattern, exitDemo } from './lib/demo';
 import PullToRefresh from './components/PullToRefresh';
+import TopButton from './components/TopButton';
 import UpdateBanner from './components/UpdateBanner';
 import Today from './screens/Today';
 import Log from './screens/Log';
@@ -166,6 +167,7 @@ export default function App() {
           <Recovery key={tab}>
             <Screen />
           </Recovery>
+          <TopButton />
         </main>
           <Nav tab={tab} />
           <QuickLog />

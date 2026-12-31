@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 45, date: '2026-12-31', title: 'Back to the top', items: ['A Top button at the end of each long page takes you back up'] },
   { build: 44, date: '2026-12-31', title: 'Top buttons', items: ['The coach button is now a pill labelled Ask an expert', 'Your buddy’s face sits smaller inside the circle, which has its green outline again'] },
   { build: 43, date: '2026-12-31', title: 'Eating cards together', items: ['Meal sequence and Caffeine cut-off now sit under Eating today'] },
   { build: 42, date: '2026-12-31', title: 'Badges tab, sleep habits and a better-informed coach', items: ['Leonidas now sees your exercises, today\'s plan, the last week of training, last night and your body scan, so you will be asked to agree again', 'Plan has moved into your account, opened from your buddy at the top, with your login first', 'New Badges tab holds your journey, streak and badges, with a number when something new is earned', 'Three sleep questions in setup and under Sleep habits, with screens-off and last-drink reminders', 'The outline around your buddy has gone'] },
