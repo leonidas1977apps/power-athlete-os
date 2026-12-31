@@ -54,7 +54,7 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
       sleepMin: d?.sleepMin,
       steps: d?.steps,
       burnKcal: g?.hideNumbers ? undefined : d?.burnKcal,
-      weightKg: weights.get(date),
+      weightKg: g?.hideNumbers ? undefined : weights.get(date),
       mood: d?.mood,
     };
   });
@@ -102,7 +102,7 @@ export type Metrics = ReturnType<typeof metrics>;
 export function localNotes(m: Metrics): string[] {
   return [
     `You logged something on ${m.loggedDays} of ${m.dayCount} day${m.dayCount === 1 ? '' : 's'}.`,
-    m.bestStreak > 1 && `Longest streak: ${m.bestStreak} days in a row.`,
+    !m.limits.hideNumbers && m.bestStreak > 1 && `Longest streak: ${m.bestStreak} days in a row.`,
     m.water && `Water goal met on ${m.water.goalDays} of ${m.water.loggedDays} logged day${m.water.loggedDays === 1 ? '' : 's'}.`,
     m.food?.daysNearTarget != null && `Calories within 100 of target on ${m.food.daysNearTarget} of ${m.food.loggedDays} day${m.food.loggedDays === 1 ? '' : 's'}.`,
     m.training && `Trained on ${m.training.trainingDays} day${m.training.trainingDays === 1 ? '' : 's'}.`,

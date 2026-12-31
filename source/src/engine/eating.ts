@@ -3,8 +3,10 @@
 import { addDays, weekdayIndex } from './dates';
 import type { EatingTimes, Nutrition } from '../types';
 
-/** A late night never leaves less than this to eat in. */
+/** No window is ever shorter than this. */
 const SHORTEST = 180;
+/** A late night leaves at least this to eat in. It stays an hour under the usual window, or the times could never come back. */
+const AFTER_LATE = 360;
 /** How far the opening moves back towards usual each day, and the furthest it is carried either side. */
 const STEP = 60;
 const FURTHEST = 240;
@@ -59,7 +61,8 @@ export function eatingWindow(date: string, nutritionOf: (d: string) => Nutrition
     const planned = last ? after(last, usualOpen) : usualOpen + (24 - hours) * 60;
     // Starting early ends early too. A time they gave for tonight stands as given.
     const shift = log.last ? 0 : Math.min(0, log.first ? open - usualOpen : drift);
-    const close = Math.max(planned + shift, open + SHORTEST);
+    const least = open > usualOpen ? Math.max(SHORTEST, Math.min(AFTER_LATE, planned - usualOpen - 60)) : SHORTEST;
+    const close = Math.max(planned + shift, open + least);
     result = { open, close, fastHours: hours, usualOpen, lastMeal };
     previous = log.done ? after(log.done, Math.min(open, usualOpen)) : close;
     // Finishing early lets the next day open early. Otherwise any head start, or any delay a change by hand

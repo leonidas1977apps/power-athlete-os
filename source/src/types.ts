@@ -92,6 +92,7 @@ export interface Profile {
   experience: 'new' | 'regular' | 'experienced';
   eating: 'open' | '16:8' | '18:6' | 'programme';
   allergens: string[];
+  diet?: 'vegetarian' | 'vegan';
   health: string[];
   bedtime: string;
   sleep?: SleepHabits;

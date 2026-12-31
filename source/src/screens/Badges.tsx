@@ -9,10 +9,14 @@ import { useGoals } from '../components/goals/useGoals';
 import { useStreakData } from '../components/Streak';
 import { Button } from '../components/ui';
 import { currentStreak, scoreDay, weekOf } from '../engine/streaks';
+import { hidesNumbers } from '../engine/targets';
 import { attendance } from '../engine/week';
 
 export default function BadgesScreen() {
-  const { daily, today } = useApp();
+  const { daily, today, state } = useApp();
+  // There are no streaks or badges after an eating disorder history, so an old link goes to Today.
+  const off = hidesNumbers(state.profile);
+  useEffect(() => { if (off) location.hash = '#today'; }, [off]);
   const data = useStreakData();
   const { earned, fresh } = useNews();
   const { shown } = useGoals();
@@ -31,6 +35,7 @@ export default function BadgesScreen() {
     ['Badges earned', earned.length],
   ] as const;
   const names = news.flatMap((k) => { const [key, goal] = k.split(':'); const t = shown.find((c) => c.key === key)?.tiers.find((x) => x.goal === Number(goal)); return t ? [t.label] : []; });
+  if (off) return null;
   return (
     <>
       <header>

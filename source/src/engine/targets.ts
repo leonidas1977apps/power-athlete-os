@@ -49,6 +49,9 @@ export function guard(p: Profile): Guard {
   };
 }
 
+/** After an eating disorder history, figures, streaks and weigh-in prompts stay out of sight. */
+export const hidesNumbers = (p?: Profile | null) => !!p && guard(p).hideNumbers;
+
 /** Saunas and recovery devices are never suggested under 18, in pregnancy or with a medical condition. */
 export const heatOk = (p?: Profile | null) => !p || (p.age >= 18 && !p.health.some((h) => ['pregnant', 'condition', 'diabetes'].includes(h)));
 /** Only what the person has added themselves. */

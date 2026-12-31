@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import DietPicker from '../components/DietPicker';
 import SleepTarget from '../components/SleepTarget';
-import { SLEEP_GOAL } from '../lib/sleepGoal';
+import { sleepGoalFor } from '../lib/sleepGoal';
 import { useApp } from '../data';
 import { patchState } from '../db';
 import { parseBackup, restoreBackup } from '../backup';
@@ -96,7 +97,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [picked, setPicked] = useState<number[] | null>(null);
   const [error, setError] = useState('');
   const [stepGoal, setStepGoal] = useState(state.stepGoal ?? STEP_GOALS.suggested);
-  const [sleepGoal, setSleepGoal] = useState(state.sleepGoal ?? SLEEP_GOAL);
+  const [sleepGoal, setSleepGoal] = useState(state.sleepGoal);
   // New people see silhouettes until they pick; anyone already set up sees their buddy as it is.
   const [who, setWho] = useState<GuideName | undefined>(() => (old ? prefs.guide() : undefined));
   const [skin, setSkin] = useState(() => prefs.skin() || (old ? GUIDES[prefs.guide()].skin : ''));
@@ -147,7 +148,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       if (!old) prefs.setTourDue(true);
       await applyProfile(profile, { sore, schedule: changed, days });
-      await patchState({ stepGoal, sleepGoal });
+      await patchState({ stepGoal, sleepGoal: sleepGoalFor(sleepGoal, profile.age) });
       if (profile.eating !== 'open' && !guard(profile).noFasting) await patchState({ eating: times });
       fanfare();
       onDone();
@@ -322,6 +323,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             </div>
             {d.eating !== 'open' && !g?.noFasting && <div className="rounded-2xl border border-line bg-raised p-3"><EatingFields value={times} onChange={setTimes} /></div>}
             <p className="text-xs font-semibold text-muted">Any allergies or intolerances? We will warn you when a scanned product lists them.</p>
+            <DietPicker value={d.diet} onChange={(diet) => set({ diet })} />
             <ReportUpload onUse={(keys) => setD((x) => ({ ...x, allergens: [...new Set([...(x.allergens ?? []), ...keys])] }))} />
             <AllergyPicker value={d.allergens!} onChange={(allergens) => set({ allergens })} />
           </>
@@ -333,7 +335,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <Group icon="sleep" tone="text-body" title="Sleep">
               <Field label="When do you usually go to sleep? Night shifts are fine."><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
               <p className="text-xs text-muted">Used to time your evening reminders and to know when your day is over.</p>
-              <SleepTarget value={sleepGoal} onChange={setSleepGoal} />
+              <SleepTarget value={sleepGoalFor(sleepGoal, num(age))} age={num(age)} onChange={setSleepGoal} />
               <SleepQuestions value={d.sleep} onChange={(sleep) => set({ sleep })} />
               <p className="text-xs text-muted">Optional. You can turn on screens-off and last-drink reminders after setup.</p>
               {sleepAdvice(d.sleep).length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{sleepAdvice(d.sleep).map((t) => <li key={t}>{t}</li>)}</ul>}

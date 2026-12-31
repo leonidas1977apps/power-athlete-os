@@ -4,6 +4,7 @@ import { addDays, mondayOf } from './dates';
 import { performed } from './workout';
 import { entered } from './entered';
 import { dayPlan } from './plan';
+import { guard } from './targets';
 import { supplementCards } from './supplements';
 
 export type Medal = 'bronze' | 'silver' | 'gold' | 'diamond';
@@ -36,7 +37,8 @@ export function dayGoals(date: string, { daily, scans, state, protocol, suppleme
       // Rest is a goal of its own. Light movement still counts; a hard session does not.
       : { key: 'rest', label: 'Rest day', done: log?.intensity !== 'H' && (!!log?.rested || log?.intensity === 'none' || moved), hint: log?.intensity === 'H' ? 'A hard session is not rest' : 'Light activity counts' },
   ];
-  if (state.extras !== false) {
+  // The supplement card is withheld after a health answer, so it cannot be a goal either.
+  if (state.extras !== false && !(state.profile && guard(state.profile).reasons.length)) {
     const due = supplementCards(supplements, plan.mode, plan.trainingDay, !!log?.highSweat).flatMap((b) => b.items.map((i) => i.id));
     const taken = due.filter((id) => log?.taken?.includes(id)).length;
     if (due.length) goals.push({ key: 'supplements', label: 'Supplements', done: taken === due.length, hint: `${taken} of ${due.length}` });

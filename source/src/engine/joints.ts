@@ -47,9 +47,13 @@ const PATTERNS: Pattern[] = [
   { match: /pallof|plank|crunch|carry|twist/i, joints: ['lowerBack'], swaps: { lowerBack: 'Dead bug, slow and supported' } },
   { match: /external rotation|pull[- ]?apart|face pull/i, joints: ['shoulder', 'neck'], swaps: { neck: 'Skip today' } },
   { match: /pulldown|pull[- ]?up|chin[- ]?up/i, joints: ['shoulder', 'elbow', 'wrist', 'neck'], swaps: { shoulder: 'Neutral-grip cable row', elbow: 'Straight-arm cable pulldown, light', wrist: 'Machine pulldown with straps', neck: 'Chest-supported row' } },
-  { match: /shoulder press|overhead|lateral raise|delt/i, joints: ['shoulder', 'neck', 'elbow', 'wrist', 'upperBack'], swaps: { neck: 'Skip today: nothing overhead', upperBack: 'Machine chest press, light', wrist: 'Machine press with straight wrists' } },
+  // Raises and flys keep their own movement on a machine, so a pull never turns into a push.
+  { match: /(rear|reverse).*(fly|delt)/i, joints: ['shoulder', 'neck', 'elbow', 'wrist', 'upperBack'], swaps: { neck: 'Skip today: nothing overhead', upperBack: 'Light band pull, chest supported', wrist: 'Reverse pec deck, forearms on the pads' } },
+  { match: /lateral raise/i, joints: ['shoulder', 'neck', 'elbow', 'wrist', 'upperBack'], swaps: { neck: 'Skip today: nothing overhead', wrist: 'Machine lateral raise, pads on the forearms' } },
+  { match: /\bfly/i, joints: ['shoulder', 'elbow', 'wrist'], swaps: { wrist: 'Pec deck, forearms on the pads' } },
+  { match: /shoulder press|overhead|delt/i, joints: ['shoulder', 'neck', 'elbow', 'wrist', 'upperBack'], swaps: { neck: 'Skip today: nothing overhead', upperBack: 'Machine chest press, light', wrist: 'Machine press with straight wrists' } },
   { match: /\brow/i, joints: ['elbow', 'shoulder', 'upperBack', 'wrist'], swaps: { upperBack: 'Light band pull, chest supported', wrist: 'Machine row with straps' } },
-  { match: /press|push[- ]?up|\bdip|\bfly/i, joints: ['shoulder', 'elbow', 'wrist'], swaps: { wrist: 'Machine press with straight wrists' } },
+  { match: /press|push[- ]?up|\bdip/i, joints: ['shoulder', 'elbow', 'wrist'], swaps: { wrist: 'Machine press with straight wrists' } },
   { match: /curl|extension|pushdown|tricep|bicep/i, joints: ['elbow', 'wrist'], swaps: { elbow: 'Skip today, or very light', wrist: 'Cable work with a soft strap, light' } },
 ];
 

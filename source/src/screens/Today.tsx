@@ -12,11 +12,12 @@ import DailyCard from '../components/DailyCard';
 import { WaterCard, WeightCard } from '../components/Glance';
 import Checklist from '../components/Checklist';
 import GoalsGlance from '../components/goals/GoalsGlance';
+import More from '../components/More';
 import MealCard from '../components/MealCard';
 import { BurnCard, StepsCard } from '../components/Activity';
 import FastingCard from '../components/Fasting';
 import { GoalCard, useGoal } from '../components/GoalMeter';
-import { caffeineLeft } from '../engine/targets';
+import { caffeineLeft, hidesNumbers } from '../engine/targets';
 import { waterGoal } from '../lib/waterGoal';
 import TrainingAdvice from '../components/TrainingAdvice';
 import { dayPlan, type DayPlan } from '../engine/plan';
@@ -50,7 +51,7 @@ export default function Today() {
         <h1 className="text-[clamp(1.125rem,5.2vw,1.875rem)] font-black tracking-tight break-words">{greeting(now.getHours(), state.profile?.name)}</h1>
       </header>
 
-      <div data-tour="streak"><Streak /></div>
+      {!hidesNumbers(state.profile) && <div data-tour="streak"><Streak /></div>}
       <SyncNudge />
       <Warnings date={today} />
       <DailyCard />
@@ -58,7 +59,7 @@ export default function Today() {
       <div data-tour="food"><GoalCard date={today} /></div>
       <div data-tour="training"><TrainingCard plan={plan} /></div>
       <WeightCard />
-      <GoalsGlance />
+      {!hidesNumbers(state.profile) && <GoalsGlance />}
       <Checklist />
       {/* Up top, so what to do about eating right now is the first thing seen. */}
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
@@ -67,10 +68,12 @@ export default function Today() {
       <PhaseTracks plan={plan} />
       <ReadinessCard ready={ready} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
-      {state.extras !== false && <MealCard plan={plan} />}
-      <CaffeineClock />
-      <BurnCard />
-      <div data-find="steps"><StepsCard /></div>
+      <More>
+        {state.extras !== false && <MealCard plan={plan} />}
+        <CaffeineClock />
+        <BurnCard />
+        <div data-find="steps"><StepsCard /></div>
+      </More>
 
       {distortion && (
         <Banner tone="info" title="Intracellular Dehydration Distortion">

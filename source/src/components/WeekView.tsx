@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../data';
+import { hidesNumbers } from '../engine/targets';
 import { span } from './Pager';
 import Pips, { weeksBack } from './Pips';
 import { useSwipe } from '../lib/swipe';
@@ -13,7 +14,8 @@ import { useGoal } from './GoalMeter';
 const kcal = (n: number) => n.toLocaleString('en-GB');
 
 export default function WeekView() {
-  const { daily, scans, today } = useApp();
+  const { daily, scans, today, state } = useApp();
+  const figures = !hidesNumbers(state.profile);
   const [back, setBack] = useState(0);
   const w = weekSummary(daily, scans, addDays(today, -7 * back));
   const range = span(w.days[0].date, w.days[6].date);
@@ -37,7 +39,7 @@ export default function WeekView() {
         </div>
       )}
       <div ref={slide} className="space-y-4">
-      <Card title={back ? `Food, ${range}` : "This week's food"} info="week">
+      {figures && <Card title={back ? `Food, ${range}` : "This week's food"} info="week">
         <p><span className="text-5xl font-black tracking-tight tabular-nums">{kcal(w.total.kcal)}</span> <span className="text-sm text-muted">kcal over 7 days</span></p>
         <p className="text-sm text-muted">{w.foodDays ? `About ${kcal(w.average.kcal)} a day, across the ${w.foodDays} day${w.foodDays === 1 ? '' : 's'} you logged food.` : 'No food logged in these seven days.'}{target ? ` Daily target ${kcal(target)}.` : ''}</p>
         <ul className="mt-3 space-y-1.5">
@@ -57,9 +59,9 @@ export default function WeekView() {
           <thead><tr className="text-xs text-muted"><th className="pt-2 text-left font-semibold">Grams</th><th className="pt-2 text-right font-semibold">Week</th><th className="pt-2 text-right font-semibold">Daily average</th></tr></thead>
           <tbody>{rows.map(([label, k]) => <tr key={k}><th scope="row" className="py-0.5 text-left font-normal">{label}</th><td className="text-right">{w.total[k]}</td><td className="text-right">{w.average[k]}</td></tr>)}</tbody>
         </table>
-      </Card>
+      </Card>}
 
-      <Card title="Training, sleep and weight">
+      <Card title={figures ? 'Training, sleep and weight' : 'Training and sleep'}>
         <p className="mb-2 text-xs text-muted">{back ? range : 'Last 7 days'}. Trends shows longer.</p>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between gap-2"><dt>Training sessions</dt><dd className="text-right font-bold">{sessions}{sessions > 0 && <span className="font-normal text-muted"> on {trainingDays} day{trainingDays === 1 ? '' : 's'}</span>}</dd></div>
@@ -67,7 +69,7 @@ export default function WeekView() {
           {(lifted.sets > 0 || lifted.minutes > 0) && <div className="flex justify-between gap-2"><dt>Tracked</dt><dd className="text-right font-bold">{[lifted.sets && `${lifted.sets} sets`, lifted.volumeKg && `${lifted.volumeKg.toLocaleString('en-GB')} kg lifted`, lifted.minutes && `${lifted.minutes} min`, lifted.distanceKm && `${lifted.distanceKm} km`, target && lifted.kcal && `${kcal(lifted.kcal)} kcal burned`].filter(Boolean).join(' · ')}</dd></div>}
           <div className="flex justify-between gap-2"><dt>Average sleep</dt><dd className="font-bold">{w.sleepMin == null ? 'Not logged' : `${Math.floor(w.sleepMin / 60)} h ${w.sleepMin % 60} min`}</dd></div>
           <div className="flex justify-between gap-2"><dt>Average mood</dt><dd className="font-bold">{w.mood == null ? 'Not logged' : `${w.mood} out of 5`}</dd></div>
-          <div className="flex justify-between gap-2"><dt>Weight change</dt><dd className="font-bold">{w.weight ? `${w.weight.change > 0 ? '+' : ''}${w.weight.change} kg` : 'Needs two weigh-ins'}</dd></div>
+          {figures && <div className="flex justify-between gap-2"><dt>Weight change</dt><dd className="font-bold">{w.weight ? `${w.weight.change > 0 ? '+' : ''}${w.weight.change} kg` : 'Needs two weigh-ins'}</dd></div>}
         </dl>
       </Card>
 
@@ -75,8 +77,8 @@ export default function WeekView() {
         {w.days.every((d) => !d.items) && <p className="text-sm text-muted">Nothing yet.</p>}
         {[...w.days].reverse().filter((d) => d.items).map((d) => (
           <details key={d.date} className="border-b border-line text-sm last:border-0">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold"><span>{fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'short' })}</span><span className="text-muted tabular-nums">{kcal(d.kcal)} kcal</span></summary>
-            <ul className="pb-2">{d.log!.foods!.map((f) => <li key={f.id} className="flex justify-between gap-2 py-0.5"><span>{f.name}</span><span className="text-muted tabular-nums">{f.kcal == null ? '' : Math.round(f.kcal)}</span></li>)}</ul>
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold"><span>{fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'short' })}</span><span className="text-muted tabular-nums">{figures ? `${kcal(d.kcal)} kcal` : ''}</span></summary>
+            <ul className="pb-2">{d.log!.foods!.map((f) => <li key={f.id} className="flex justify-between gap-2 py-0.5"><span>{f.name}</span><span className="text-muted tabular-nums">{!figures || f.kcal == null ? '' : Math.round(f.kcal)}</span></li>)}</ul>
           </details>
         ))}
       </Card>

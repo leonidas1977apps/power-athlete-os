@@ -77,7 +77,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
         const on = opt.value === value;
         return (
           <button key={String(opt.value)} type="button" role="radio" aria-checked={on} onClick={() => onChange(opt.value)}
-            className={`min-h-9 flex-1 rounded-lg px-2 text-sm font-semibold ${on ? 'bg-volt text-on-volt' : 'text-muted'}`}>
+            className={`min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold ${on ? 'bg-volt text-on-volt' : 'text-muted'}`}>
             {opt.label}
           </button>
         );
@@ -89,7 +89,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${on ? 'border-volt bg-volt text-on-volt' : 'border-line bg-raised'}`}>
+      className={`min-h-11 rounded-full border px-3 text-sm font-semibold ${on ? 'border-volt bg-volt text-on-volt' : 'border-line bg-raised'}`}>
       {children}
     </button>
   );

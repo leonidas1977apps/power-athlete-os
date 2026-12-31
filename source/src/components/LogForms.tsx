@@ -1,4 +1,4 @@
-import { guard, recoveryReminders } from '../engine/targets';
+import { hidesNumbers, recoveryReminders } from '../engine/targets';
 import { useEffect, useState } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
@@ -78,8 +78,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   // With no total typed, the stages add up to one.
   const stages = (num(v.rem) ?? 0) + (num(v.deep) ?? 0) + (num(v.restful) ?? 0);
   const sleepMin = v.sleepH || v.sleepM ? (num(v.sleepH) ?? 0) * 60 + (num(v.sleepM) ?? 0) : stages || undefined;
-  // Body composition is not asked for after an eating disorder history.
-  const composition = !state.profile || !guard(state.profile).hideNumbers;
+  // Weight and body composition are not asked for after an eating disorder history.
+  const composition = !hidesNumbers(state.profile);
   const field = (k: keyof typeof v, label: string) => <NumberInput label={label} value={v[k]} onChange={set(k)} />;
   const bodyField = (k: 'bf' | 'fat' | 'muscle' | 'ecw' | 'icw', label: string) => <NumberInput label={label} value={body[k]} onChange={(x) => setBody({ [k]: x })} />;
   const sleepStages = (
@@ -104,7 +104,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
     if (num(v.hrv) !== d?.hrv) patch.hrvFrom = undefined;
     const puts: Scan[] = [];
     const deletes: Device[] = [];
-    for (const dev of DEVICES) {
+    // With body figures out of sight, stored readings are left exactly as they are.
+    for (const dev of composition ? DEVICES : []) {
       const b = bodies[dev];
       const values = { weightKg: num(b.weight), bodyFatPct: num(b.bf), leanMassKg: num(b.lean), bodyWaterPct: num(b.water), visceralFat: num(b.visceral), fatMassKg: num(b.fat), muscleKg: num(b.muscle), ecwL: num(b.ecw), icwL: num(b.icw) };
       if (Object.values(values).every((x) => x == null)) {
@@ -123,11 +124,11 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   };
 
   return (
-    <Card title={fromSync ? (extras ? 'Morning check-in' : 'Weight and sleep') : extras ? 'Manual morning check-in' : 'Manual weight and sleep'} info="checkin">
+    <Card title={fromSync ? (extras ? 'Morning check-in' : composition ? 'Weight and sleep' : 'Sleep') : extras ? 'Manual morning check-in' : composition ? 'Manual weight and sleep' : 'Manual sleep'} info="checkin">
       {fromSync && <p className="mb-3 text-sm text-muted">Sleep and heart readings came from Google Health. Change anything that is wrong and save.</p>}
       {!extras && (
         <>
-          <NumberInput label="Weight this morning (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} />
+          {composition && <NumberInput label="Weight this morning (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} />}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <NumberInput label="Sleep (hours)" value={v.sleepH} onChange={set('sleepH')} />
             <NumberInput label="(minutes)" value={v.sleepM} onChange={set('sleepM')} />
@@ -178,6 +179,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
         ))}
       </div>
 
+      {composition && (
+        <>
       <div className="mt-5 mb-2 flex items-center gap-1.5 border-t border-line pt-4">
         <h3 className="text-sm font-bold uppercase">Clean Scan</h3>
         <InfoButton topic="cleanScan" />
@@ -193,10 +196,12 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
         <NumberInput label="Lean mass (kg)" value={body.lean} onChange={(lean) => setBody({ lean })} />
         <NumberInput label="Body water (%)" value={body.water} onChange={(water) => setBody({ water })} />
         <NumberInput label="Visceral fat" value={body.visceral} onChange={(visceral) => setBody({ visceral })} />
-        {composition && moreBody}
+        {moreBody}
       </div>
+        </>
+      )}
       {distortion && <div className="mt-3"><Banner tone="info" title="Intracellular Dehydration Distortion"><p>Do not panic; rehydrate and re-check after refeed.</p></Banner></div>}
-      <Button variant="primary" className="mt-4 w-full" onClick={submit}>Save check-in and scan</Button>
+      <Button variant="primary" className="mt-4 w-full" onClick={submit}>{composition ? 'Save check-in and scan' : 'Save check-in'}</Button>
       {save.ui}
         </>
       )}
@@ -210,6 +215,7 @@ export function SessionForm({ date }: { date: string }) {
   const d = daily.find((x) => x.date === date);
   const save = useGuardedSave();
   const plan = dayPlan(date, { state, protocol, today });
+  const figures = !hidesNumbers(state.profile);
   // Recovery fields appear only for routines you have added, or where the day already has one logged.
   const recovery = recoveryReminders(protocol.rehab.reminders, state.profile).join(' ');
   const [intensity, setIntensity] = useState<Intensity | 'none' | undefined>(d?.intensity);
@@ -255,14 +261,14 @@ export function SessionForm({ date }: { date: string }) {
           <>
         <NumberInput label="Max HR (bpm)" value={maxHr} onChange={setMaxHr} />
         {(/sauna/i.test(recovery) || !!d?.saunaMin) && <NumberInput label="Sauna (min)" value={sauna} onChange={setSauna} />}
-        <NumberInput label="Total calories (kcal)" value={calories} onChange={setCalories} />
-        <NumberInput label="Protein (g)" value={protein} onChange={setProtein} />
+        {figures && <NumberInput label="Total calories (kcal)" value={calories} onChange={setCalories} />}
+        {figures && <NumberInput label="Protein (g)" value={protein} onChange={setProtein} />}
           </>
         )}
       </div>
       {extras && (
         <>
-      {!!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
+      {figures && !!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
       <div className="mt-2">
         {(/pulsio/i.test(recovery) || !!d?.pulsio) && <Toggle label="Pulsio compression flush" checked={pulsio} onChange={setPulsio} />}
         <Toggle label="High-sweat session" checked={highSweat ?? !!d?.highSweat} onChange={setHighSweat} />

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Area, ComposedChart, ReferenceDot, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { useApp } from '../data';
-import { guard } from '../engine/targets';
+import { hidesNumbers } from '../engine/targets';
 import { addDays, fmtDate } from '../engine/dates';
 import { story } from '../engine/story';
 import { exploreRows, GROUPS, MOST, showValue, type Group, type Metric, type Row } from '../engine/explore';
@@ -17,8 +17,10 @@ const EDGE = 14;
 /** A full-screen view for reading trends and laying up to three related ones against each other. */
 export default function Explorer({ start, onClose }: { start: Group['key']; onClose: () => void }) {
   const { daily, scans, state, today } = useApp();
-  const [groupKey, setGroup] = useState(start);
-  const [picked, setPicked] = useState(FIRST[start]);
+  // The body group is not offered to anyone figures are hidden from.
+  const first0 = start === 'body' && hidesNumbers(state.profile) ? 'recovery' : start;
+  const [groupKey, setGroup] = useState<Group['key']>(first0);
+  const [picked, setPicked] = useState(FIRST[first0]);
   const [range, setRange] = useState<0 | 7 | 30 | 91 | 365>(30);
   const [mode, setMode] = useState<'apart' | 'together'>('apart');
   const [at, setAt] = useState<string | null>(null);
@@ -28,9 +30,11 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
 
   const group = GROUPS.find((g) => g.key === groupKey)!;
   // Energy figures stay out of sight for anyone calorie figures are hidden from.
-  const hidden = state.profile && guard(state.profile).hideNumbers ? ['activeKcal', 'burnKcal'] : [];
+  const calm = hidesNumbers(state.profile);
+  const hidden = calm ? ['activeKcal', 'burnKcal', 'kcal', 'protein', 'sugar', 'fibre'] : [];
+  const groups = GROUPS.filter((g) => !(calm && g.key === 'body'));
   // Colour follows the order they were picked in, and stays with a measure while others are switched.
-  const shown = picked.map((k) => group.metrics.find((m) => m.key === k)).filter((m): m is Metric => !!m);
+  const shown = picked.filter((k) => !hidden.includes(k)).map((k) => group.metrics.find((m) => m.key === k)).filter((m): m is Metric => !!m);
   const first = [state.programmeStart, ...scans.map((s) => s.date), ...daily.map((d) => d.date)].sort()[0];
   const rows = exploreRows(shown, daily, scans, range ? addDays(today, -(range - 1)) : first, today);
   const chosen = rows.find((r) => r.date === at) ?? [...rows].reverse().find((r) => shown.some((m) => r[m.key] != null)) ?? rows[rows.length - 1];
@@ -84,7 +88,7 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
         <div className="max-h-[42%] flex-none space-y-2 overflow-y-auto p-3 landscape:max-h-none landscape:w-64 landscape:border-r landscape:border-line">
           <Field label="Category">
             <select value={groupKey} onChange={(e) => { const next = e.target.value as Group['key']; setGroup(next); setPicked(FIRST[next]); }}>
-              {GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+              {groups.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
             </select>
           </Field>
           <p className="text-xs text-muted">Choose up to {MOST}. {full && 'Switch one off to pick another.'}</p>

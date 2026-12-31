@@ -32,9 +32,9 @@ export default function Water({ date }: { date: string }) {
       </ol>
       <p role="status" className="mt-2 text-sm font-semibold">{p.reached === 4 ? 'Goal reached. No need to force any more.' : `${p.label ? `${p.label}. ` : ''}${p.toNext} ml to ${MILESTONES[p.reached][0] * 100}%.`}</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <Button className="!min-h-10 !px-1 !py-1 whitespace-nowrap" onClick={() => add(250)}>+250 ml</Button>
-        <Button className="!min-h-10 !px-1 !py-1 whitespace-nowrap" onClick={() => add(500)}>+500 ml</Button>
-        <Button className="!min-h-10 !px-1 !py-1 whitespace-nowrap" disabled={!ml} onClick={() => add(-250)}>−250 ml</Button>
+        <Button className="!min-h-11 !px-1 !py-1 whitespace-nowrap" onClick={() => add(250)}>+250 ml</Button>
+        <Button className="!min-h-11 !px-1 !py-1 whitespace-nowrap" onClick={() => add(500)}>+500 ml</Button>
+        <Button className="!min-h-11 !px-1 !py-1 whitespace-nowrap" disabled={!ml} onClick={() => add(-250)}>−250 ml</Button>
       </div>
       {run > 0 && <p className="mt-2 text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row at your goal.</p>}
       {state.profile?.health.includes('condition') && <p className="mt-2 text-sm text-warn">▲ With a heart or kidney condition, agree your daily fluid amount with your doctor first.</p>}

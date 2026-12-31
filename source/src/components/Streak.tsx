@@ -104,7 +104,7 @@ export default function Streak() {
         <span className="ml-auto text-xs whitespace-nowrap text-muted">{run} {run === 1 ? 'day' : 'days'} streak</span>
       </header>
       <Dial done={shown.done} total={shown.goals.length} day={past ? weekday : undefined} />
-      <ol className="grid grid-cols-7 gap-1 text-center">
+      <ol className="-mx-2.5 grid grid-cols-7 gap-0.5 text-center">
         {weekOf(today).map((date) => {
           const later = date > today;
           const { medal } = later ? { medal: null } : scoreDay(date, data);

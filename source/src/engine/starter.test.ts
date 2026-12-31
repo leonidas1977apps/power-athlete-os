@@ -15,6 +15,7 @@ describe('starter plan', () => {
     expect(starterReason({ ...base, age: 16 })).toBe('under18');
     expect(starterReason({ ...base, age: 65, experience: 'new' })).toBe('older');
     expect(starterReason({ ...base, age: 65 })).toBeNull();
+    expect(starterReason({ ...base, experience: 'new' })).toBe('new');
     expect(starterReason(base)).toBeNull();
   });
   it('never hands them a main-programme exercise, a heavy day or a sauna', () => {

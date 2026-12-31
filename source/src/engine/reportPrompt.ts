@@ -43,7 +43,7 @@ function about({ profile: p, injuries, stepGoal, waterGoal }: Context, m: Metric
   return {
     person: {
       goal: GOALS[p.goal].label, whatThatMeans: GOALS[p.goal].blurb, targetWeightKg: p.targetKg,
-      ageBand: p.age < 18 ? 'under 18' : `${decade} to ${decade + 9}`, sex: p.sex === 'unsaid' ? undefined : p.sex,
+      diet: p.diet, ageBand: p.age < 18 ? 'under 18' : `${decade} to ${decade + 9}`, sex: p.sex === 'unsaid' ? undefined : p.sex,
       trainingExperience: p.experience, plannedSessionsPerWeek: p.sessions, usualSessionMinutes: p.minutes,
       normalDayOutsideExercise: DAY_JOB[p.dayJob].label, eatingPattern: m.limits.noFasting ? 'regular meals' : p.eating,
       soreOrHealing: activeInjuries(injuries, m.to).map((i) => areaLabel(i.area)),
@@ -82,7 +82,7 @@ Rules, in order:
 2. Each observation and recommendation uses a metric listed in DATA.available. "evidence" quotes the figure it rests on, in plain words.
 3. Give 3 to 5 observations, including at least one "win", and 2 or 3 recommendations. With fewer than 3 logged days, give 1 to 3 observations, say the picture is thin, and recommend logging.
 4. Recommendations are small, specific and doable within the next period, and respect the sore or healing areas.
-5. Do not diagnose, name conditions, or advise on medicines or supplement doses. For pain, injury or anything worrying, suggest a qualified professional. Do not name particular foods, as allergies are not included.
+5. Do not diagnose, name conditions, or advise on medicines or supplement doses. For pain, injury or anything worrying, suggest a qualified professional. Do not name particular foods, as allergies are not included. If DATA has a diet, never suggest anything outside it.
 6. Obey DATA.limits: with noCalorieCut never suggest eating less or losing weight; with noFasting never suggest fasting; with hideNumbers never mention calories or macros; with under18 keep to sleep, water, enjoyment and consistency.
 7. Never suggest drinking more than 3 litres of water a day.
 8. headline: at most 12 words. finding, action and reason: one sentence each. next_focus: at most 15 words.

@@ -16,6 +16,8 @@ const FIRST = 3;
 function go(tab: string, find: string) {
   location.hash = `#${tab}`;
   if (!find) return;
+  // The card may be folded away on Today.
+  setTimeout(() => dispatchEvent(new Event('athlete-os:more')), 100);
   let tries = 0;
   // After the new screen has finished fading in, which would otherwise throw the position out.
   const look = () => {

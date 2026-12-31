@@ -10,6 +10,7 @@ import Icon, { type IconName } from './Icons';
 import { Banner, Button, Card, Modal, NumberInput, Field, num, str } from './ui';
 import { MACROS, flagFoods, scale, totals, type Draft } from '../engine/food';
 import { fmtDate } from '../engine/dates';
+import { hidesNumbers } from '../engine/targets';
 import { allergenHits, allergenLabel, resolveKey } from '../engine/allergens';
 import { dnaCautions } from '../engine/dna';
 import { lookupBarcode } from '../lib/openFoodFacts';
@@ -34,6 +35,7 @@ function Flags({ text }: { text: string }) {
 /** Nothing is saved until the figures have been looked over here. */
 function Review({ date, entries, source, drafts, onSave, onClose }: { date: string; entries: FoodEntry[]; source: FoodEntry['source']; drafts: Draft[]; onSave: (e: FoodEntry[]) => void; onClose: () => void }) {
   const { state, foods, genetics } = useApp();
+  const figures = !hidesNumbers(state.profile);
   const avoid = state.profile?.allergens ?? [];
   // Added on top of what was declared, never instead of it.
   const fromDna = dnaCautions(genetics, avoid.map(resolveKey)).map((c) => c.key);
@@ -58,7 +60,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
       {source === 'photo' && <Banner tone="warn" title="A rough estimate from a picture"><p>Portions, oil and sauces are easy to get wrong. Correct anything you know. Ingredients are a guess too, so check anything you must avoid.</p></Banner>}
       {!watching && rows.length > 0 && <Banner tone="info" title="Nothing to check this against yet"><p>Add allergies or intolerances in your account, or a food sensitivity report under Biology, and matching foods will be flagged here.</p></Banner>}
       {watching > 0 && rows.length > 0 && !rows.some((r) => toCheck(r).length) && <p className="text-xs text-muted">Checked against your {watching} watch item{watching === 1 ? '' : 's'}: nothing matched. That does not prove it is safe.</p>}
-      {rows.length > 0 && (
+      {figures && rows.length > 0 && (
         <div className="rounded-xl border border-line p-3">
           <p className="mb-2 text-xs font-bold text-muted uppercase">What this does to your day</p>
           <Meter date={date} entries={entries} extra={rows.map((r) => ({ name: r.name, ...numbersOf(r) }))} />
@@ -69,7 +71,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
       {rows.map((r, i) => (
         <div key={i} className="space-y-2 rounded-xl bg-raised p-3">
           <Field label="Food"><input value={r.name} onChange={(e) => update(i, { name: e.target.value })} /></Field>
-          {source === 'manual' && (
+          {figures && source === 'manual' && (
             <div>
               <p className="mb-1 text-xs text-muted">Only the name is needed. Don't know the numbers? Pick a rough meal size.</p>
               <div className="flex gap-2">
@@ -79,18 +81,18 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
           )}
           <div className="grid grid-cols-2 gap-2">
             <NumberInput label="Amount (g or ml)" value={r.grams} onChange={(g) => setGrams(i, g)} />
-            {MACROS.slice(0, 4).map((k) => <NumberInput key={k} label={LABELS[k]} value={r[k]} onChange={(v) => update(i, { [k]: v, per100: undefined })} />)}
+            {figures && MACROS.slice(0, 4).map((k) => <NumberInput key={k} label={LABELS[k]} value={r[k]} onChange={(v) => update(i, { [k]: v, per100: undefined })} />)}
           </div>
-          <details className="text-sm">
+          {figures && <details className="text-sm">
             <summary className="min-h-11 cursor-pointer content-center font-semibold">Sugar, fibre, saturated fat, salt</summary>
             <div className="grid grid-cols-2 gap-2">
               {MACROS.slice(4).map((k) => <NumberInput key={k} label={LABELS[k]} value={r[k]} onChange={(v) => update(i, { [k]: v, per100: undefined })} />)}
             </div>
-          </details>
+          </details>}
           {allergenHits(avoid, r).map((h) => <Banner key={h.label} tone={h.declared ? 'critical' : 'warn'} title={`${h.declared ? 'Lists' : source === 'photo' ? 'May contain' : 'Mentions'} ${h.label.toLowerCase()}, which you asked us to watch`} />)}
           {source === 'manual' && avoid.length > 0 && <p className="text-xs text-muted">Only the words in the name are checked against your allergies, so some dishes will be missed. Check the label or ask.</p>}
           {allergenHits(fromDna, r).map((h) => <Banner key={`dna-${h.label}`} tone="warn" title={`Mentions ${allergenLabel(h.label.toLowerCase()).toLowerCase()}, flagged from your DNA report`} />)}
-          {r.kcalLow != null && r.kcalHigh != null && <p className="text-xs text-muted">First guess: somewhere from {Math.round(r.kcalLow)} to {Math.round(r.kcalHigh)} kcal.</p>}
+          {figures && r.kcalLow != null && r.kcalHigh != null && <p className="text-xs text-muted">First guess: somewhere from {Math.round(r.kcalLow)} to {Math.round(r.kcalHigh)} kcal.</p>}
           {source === 'barcode' && (r.ingredients
             ? <p className="text-xs text-muted">Ingredients: {r.ingredients}</p>
             : <p className="text-xs text-muted">No ingredient list, so nothing could be checked against your food guide.</p>)}
@@ -201,7 +203,8 @@ export function FoodAdd({ date }: { date: string }) {
 
 /** Folded away by default, so a long day of eating never pushes the controls out of reach. */
 export function LoggedFood({ date }: { date: string }) {
-  const { daily, today } = useApp();
+  const { daily, today, state } = useApp();
+  const figures = !hidesNumbers(state.profile);
   const entries = daily.find((d) => d.date === date)?.foods ?? [];
   const sum = totals(entries);
   const [open, setOpen] = useState(false);
@@ -218,7 +221,7 @@ export function LoggedFood({ date }: { date: string }) {
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-3xl p-5 text-left">
         <span>
           <span className="block text-sm font-bold text-food">{date === today ? "Today's logged food" : 'Logged food'}</span>
-          <span className="block text-xs text-muted tabular-nums">{entries.length ? `${entries.length} item${entries.length === 1 ? '' : 's'} · ${sum.kcal.toLocaleString('en-GB')} kcal` : 'Nothing logged yet'}</span>
+          <span className="block text-xs text-muted tabular-nums">{entries.length ? `${entries.length} item${entries.length === 1 ? '' : 's'}${figures ? ` · ${sum.kcal.toLocaleString('en-GB')} kcal` : ''}` : 'Nothing logged yet'}</span>
         </span>
         <Icon name="chevron" className={`h-5 w-5 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -230,20 +233,20 @@ export function LoggedFood({ date }: { date: string }) {
               <li key={e.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                 <span className="min-w-0">
                   <span className="font-semibold">{e.name}</span>
-                  <span className="block text-xs text-muted">{[e.grams != null && `${e.grams}g`, e.kcal != null && `${Math.round(e.kcal)} kcal`, e.protein != null && `${Math.round(e.protein)}g protein`, e.source === 'photo' && 'estimated'].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-xs text-muted">{[e.grams != null && `${e.grams}g`, figures && e.kcal != null && `${Math.round(e.kcal)} kcal`, figures && e.protein != null && `${Math.round(e.protein)}g protein`, e.source === 'photo' && 'estimated'].filter(Boolean).join(' · ')}</span>
                   {e.check?.length ? <span className="block text-xs font-semibold text-warn">▲ Check: {e.check.join(', ')}</span> : null}
                 </span>
                 <button type="button" aria-label={`Remove ${e.name}`} className="flex h-11 w-11 flex-none items-center justify-center text-muted" onClick={() => { setError(''); setRemoving(e); }}><Icon name="trash" className="h-5 w-5" /></button>
               </li>
             ))}
           </ul>
-          {entries.length > 0 && <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{sum.kcal} kcal · protein {sum.protein}g · carbs {sum.carbs}g · fat {sum.fat}g</p>}
+          {figures && entries.length > 0 && <p className="mt-2 border-t border-line pt-2 text-sm font-bold">{sum.kcal} kcal · protein {sum.protein}g · carbs {sum.carbs}g · fat {sum.fat}g</p>}
           {error && <p role="alert" className="mt-2 text-sm text-critical">■ {error}</p>}
         </div>
       )}
       {removing && (
         <Modal title="Are you sure you want to remove this?" actions={<><Button variant="primary" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={remove}>Remove</Button></>}>
-          <p><strong>{removing.name}</strong>{removing.kcal != null && ` (${Math.round(removing.kcal)} kcal)`} will be taken off your record for {fmtDate(date)}.</p>
+          <p><strong>{removing.name}</strong>{figures && removing.kcal != null && ` (${Math.round(removing.kcal)} kcal)`} will be taken off your record for {fmtDate(date)}.</p>
           <p className="text-muted">You can always add it again later.</p>
         </Modal>
       )}

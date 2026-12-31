@@ -146,7 +146,7 @@ function Infographic({ m, period }: { m: Metrics; period: Period }) {
     m.sleep && ['Sleep', `${Math.floor(m.sleep.averageMin / 60)} h ${m.sleep.averageMin % 60} m`],
     m.recovery.averageHrvMs != null && ['HRV', `${m.recovery.averageHrvMs} ms`],
     m.weight && ['Weight change', `${m.weight.changeKg > 0 ? '+' : ''}${m.weight.changeKg} kg`],
-    m.bestStreak > 1 && ['Longest streak', `${m.bestStreak} days`],
+    !m.limits.hideNumbers && m.bestStreak > 1 && ['Longest streak', `${m.bestStreak} days`],
     m.supplements && ['Supplement days', `${m.supplements.daysTicked}`],
     m.recovery.activeInjuries > 0 && ['Injuries', `${m.recovery.activeInjuries}`],
     moods.length > 0 && ['Mood (stays here)', `${Math.round((moods.reduce((a, b) => a + b, 0) / moods.length) * 10) / 10} / 5`],
@@ -163,7 +163,7 @@ function Infographic({ m, period }: { m: Metrics; period: Period }) {
         <Ring label="Water goal days" value={m.water ? `${m.water.goalDays} of ${m.dayCount}` : 'Not logged'} share={m.water ? m.water.goalDays / m.dayCount : undefined} />
         <Ring label="Training days" value={m.training ? `${m.training.trainingDays} of ${m.dayCount}` : 'Not logged'} share={m.training ? m.training.trainingDays / m.dayCount : undefined} />
       </div>
-      {medals.some(Boolean) && (
+      {!m.limits.hideNumbers && medals.some(Boolean) && (
         <dl aria-label="Medals earned" className="grid grid-cols-4 gap-2 text-center">
           {MEDALS.map((x) => <div key={x.value} className="flex flex-col items-center rounded-xl border border-line p-2"><MedalMark medal={x.value} className="h-6 w-6" /><dd className="text-lg font-black tabular-nums">{medals.filter((v) => v === x.value).length}</dd><dt className="text-xs text-muted">{x.label}</dt></div>)}
         </dl>

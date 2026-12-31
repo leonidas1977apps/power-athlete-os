@@ -1,18 +1,20 @@
 // A gentle plan for people who should not start on the main programme. General activity ideas, not clinical advice.
 import type { Exercise, Profile, Session, SessionKey } from '../types';
 
-export type StarterReason = 'pregnant' | 'under18' | 'older';
+export type StarterReason = 'pregnant' | 'under18' | 'older' | 'new';
 
 export function starterReason(p?: Profile | null): StarterReason | null {
   if (!p) return null;
   if (p.health.includes('pregnant')) return 'pregnant';
   if (p.age < 18) return 'under18';
-  return p.age >= 65 && p.experience === 'new' ? 'older' : null;
+  if (p.experience !== 'new') return null;
+  return p.age >= 65 ? 'older' : 'new';
 }
 
 export const STARTER_NOTES: Record<StarterReason, string> = {
   pregnant: 'Gentle plan for pregnancy and breastfeeding. Check with your midwife or GP before you start. While pregnant, avoid lying flat on your back, overheating and anything you could fall from. Stop and get help for bleeding, pain, dizziness or breathlessness at rest.',
   under18: 'Starter plan for under-18s. Learn each movement with a coach or trusted adult before adding any weight.',
+  new: 'Starter plan while you learn the movements. When these feel easy, change your training experience under Run setup again in your account.',
   older: 'Starter plan. Check with your GP or a qualified coach before you begin, and hold something sturdy for balance.',
 };
 export const STARTER_EFFORT = 'Keep it comfortable: stop each set while you could still do three or more, and breathe steadily.';

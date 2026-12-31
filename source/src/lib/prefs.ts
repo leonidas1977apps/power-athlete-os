@@ -62,6 +62,8 @@ export const prefs = {
   setBadgesSeen: (json: string) => write(`badges-seen:${demoPattern() ? 'demo' : 'own'}`, json),
   chat: () => read(`chat:${demoPattern() ? 'demo' : 'own'}`),
   setChat: (json: string | null) => write(`chat:${demoPattern() ? 'demo' : 'own'}`, json),
+  moreOpen: () => read('more-open') === '1',
+  setMoreOpen: (open: boolean) => write('more-open', open ? '1' : null),
   streakOpen: () => read('streak-open') === '1',
   setStreakOpen: (open: boolean) => write('streak-open', open ? '1' : null),
   waterGoal: () => Number(read('water-goal')) || 0,

@@ -1,12 +1,13 @@
 import { AccountCard } from '../components/Account';
 import SleepTarget from '../components/SleepTarget';
-import { SLEEP_GOAL } from '../lib/sleepGoal';
+import { sleepGoalFor } from '../lib/sleepGoal';
 import SleepQuestions from '../components/SleepQuestions';
 import { sleepAdvice } from '../engine/sleepHabits';
 import ReminderSettingsCard from '../components/Reminders';
 import { DevTools } from '../components/Tools';
 import { eraseAll } from '../lib/eraseAll';
 import { forceUpdate } from '../lib/update';
+import DietPicker from '../components/DietPicker';
 import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { jointLabel, soreOf, sorePatch } from '../engine/joints';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -23,7 +24,7 @@ import { dietPhase, mesoInfo } from '../engine/calendar';
 import { scheduleIssues, slotFor } from '../engine/plan';
 import { VERSION_LABEL } from '../lib/version';
 import { getTextSize, getTheme, setTextSize, setTheme, TEXT_SIZES } from '../lib/theme';
-import { guard } from '../engine/targets';
+import { guard, hidesNumbers } from '../engine/targets';
 import { shapeError } from '../engine/shape';
 import { addDays, diffDays, fmtDate, mondayOf } from '../engine/dates';
 import type { DayMode, DietBreakEvent, Exercise, Nutrition, Protocol, Slot, SupplementItem } from '../types';
@@ -42,7 +43,7 @@ export default function Settings() {
       </header>
       <Card title="Your profile and goals" info="dailyGoal">
         <p className="mb-3 text-sm text-muted">Change your weight, goal, activity or eating pattern and your targets are worked out again.</p>
-        <a href="#setup" className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
+        <a href="#setup" className="inline-block min-h-11 content-center rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Run setup again</a>
         <OwnTarget />
         <Allergies />
       </Card>
@@ -80,8 +81,8 @@ function SleepHabitsCard() {
   return (
     <Collapsible info="sleepHabits" title="Sleep habits" summary={advice.length ? 'Some things to try' : profile.sleep ? 'No concerns noted' : 'Three quick questions'}>
       <Field label="Usual bedtime"><input type="time" value={profile.bedtime} onChange={(e) => e.target.value && void patchState({ profile: { ...profile, bedtime: e.target.value } })} /></Field>
-      <SleepTarget value={state.sleepGoal ?? SLEEP_GOAL} onChange={(sleepGoal) => void patchState({ sleepGoal })} />
-      <p className="text-xs text-muted">Nights that reach this count towards your Sleep badges. Adults are usually advised 7 to 9 hours.</p>
+      <SleepTarget value={sleepGoalFor(state.sleepGoal, profile.age)} age={profile.age} onChange={(sleepGoal) => void patchState({ sleepGoal })} />
+      <p className="text-xs text-muted">Nights that reach this count towards your Sleep badges. {profile.age < 18 ? 'Teenagers are usually advised 8 to 10 hours.' : 'Adults are usually advised 7 to 9 hours.'}</p>
       <SleepQuestions value={profile.sleep} onChange={(sleep) => void patchState({ profile: { ...profile, sleep } })} />
       {advice.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{advice.map((t) => <li key={t}>{t}</li>)}</ul>}
       <p className="text-xs text-muted">General public-health guidance, not a diagnosis. Screens-off and last-drink reminders are under Reminders below; check their times if you change your bedtime.</p>
@@ -95,7 +96,8 @@ function Allergies() {
   if (!profile) return null;
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <p className="mb-2 text-sm font-bold">Allergies and intolerances</p>
+      <DietPicker value={profile.diet} onChange={(diet) => void patchState({ profile: { ...profile, diet } })} />
+      <p className="mt-3 mb-2 text-sm font-bold">Allergies and intolerances</p>
       <AllergyPicker value={profile.allergens} onChange={(allergens) => void patchState({ profile: { ...profile, allergens } })} />
     </div>
   );
@@ -445,12 +447,14 @@ function Rehab() {
 }
 
 function Profile() {
-  const { athlete } = useApp();
+  const { athlete, state } = useApp();
   const edit = (change: (a: typeof athlete) => void) => {
     const next = structuredClone(athlete);
     change(next);
     void saveConfig('athlete', next);
   };
+  // These are all body figures, so none are shown after an eating disorder history.
+  if (hidesNumbers(state.profile)) return null;
   return (
     <Collapsible info="profile" title="Athlete profile and targets" summary={athlete.target.weightKg ? `Target ${athlete.target.weightKg} kg` : 'No targets set'}>
       <p className="text-sm text-muted">0 means not set.</p>

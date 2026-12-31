@@ -5,6 +5,7 @@ import { useApp } from '../data';
 import { momentBetween, weightMarks, type Moment, type Snapshot } from '../engine/moments';
 import { currentStreak, scoreDay } from '../engine/streaks';
 import { demoPattern } from '../lib/demoFlag';
+import { hidesNumbers } from '../engine/targets';
 import { feel } from '../lib/feel';
 import { prefs } from '../lib/prefs';
 import Celebration, { type Party } from './Celebration';
@@ -75,6 +76,8 @@ export default function Feedback() {
         return say(`${m.kg} kg reached. A real step.`);
       }
       if (!claim(m.kind === 'target' ? `target:${m.kg}` : `${m.kind}:${snapshot.date}`)) return plain();
+      // No streak or weight praise after an eating disorder history.
+      if (hidesNumbers(state.profile)) return plain();
       const next = partyFor(m, losing)!;
       if (!prefs.party()) { feel('goal'); return say(`${next.title}.`); }
       // Let the tick and the circle be seen first.

@@ -13,7 +13,7 @@ import { useSlide } from '../lib/motion';
 import SleepNight from '../components/SleepNight';
 import { periodFor, RANGE_OPTIONS, type Range } from '../engine/ranges';
 import { STEPS } from '../engine/activity';
-import { guard } from '../engine/targets';
+import { hidesNumbers } from '../engine/targets';
 import { totals } from '../engine/food';
 
 const BLUE = 'var(--color-s1)', ORANGE = 'var(--color-s2)', AQUA = 'var(--color-s3)', MUTED = 'var(--color-muted)', GRID = 'var(--color-line)', WARN = 'var(--color-warn)', INK = 'var(--color-ink)';
@@ -25,13 +25,15 @@ type Column = { key: keyof Row; label: string; format?: (n: number) => string };
 export default function Trends() {
   const { scans, daily, athlete, protocol, state, today } = useApp();
   const extras = state.extras !== false;
-  const hasBody = scans.some((s) => s.bodyFatPct != null || s.leanMassKg != null || s.bodyWaterPct != null);
+  const hasBody = !hidesNumbers(state.profile) && scans.some((s) => s.bodyFatPct != null || s.leanMassKg != null || s.bodyWaterPct != null);
   const hasRecovery = daily.some((d) => d.hrv != null || d.sleepMin != null || (d.intensity && d.intensity !== 'none'));
   const hasBoth = scans.some((s) => s.device === 'BioAge');
   const [range, setRange] = useState<Range>('M');
   // How many whole periods before the latest one is showing.
   const [back, setBack] = useState(0);
-  const showCalories = !(state.profile && guard(state.profile).hideNumbers);
+  // After an eating disorder history, weight, body and calorie figures are all left out.
+  const figures = !hidesNumbers(state.profile);
+  const showCalories = figures;
   const [view, setView] = useState<'charts' | 'reports'>('charts');
   const [expanded, setExpanded] = useState<Group['key'] | null>(null);
   const slide = useSlide(view === 'charts' ? 0 : 1);
@@ -89,7 +91,7 @@ export default function Trends() {
     <>
       <header>
         <h1 className="text-2xl font-black">Trends</h1>
-        <p className="text-sm text-muted">{extras ? 'Body composition from the Hume Pod; BioAge shown separately.' : 'Your weight over time, and anything else you log.'}</p>
+        <p className="text-sm text-muted">{!figures ? 'Sleep, recovery and training over time.' : extras ? 'Body composition from the Hume Pod; BioAge shown separately.' : 'Your weight over time, and anything else you log.'}</p>
       </header>
       <div className="sticky top-[var(--header-h)] z-30 -mx-4 space-y-2 bg-bg px-4 py-2">
         <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
@@ -112,7 +114,7 @@ export default function Trends() {
       {expanded && <Explorer start={expanded} onClose={() => setExpanded(null)} />}
 
       {range === 'D' ? <><DayCard date={to} calories={showCalories} /><SleepNight from={to} to={to} /></> : <>
-      <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart" right={expand('body', 'weight')}>
+      {figures && <Card title={band ? 'Weight and the Gravity Well' : 'Weight'} info="weightChart" right={expand('body', 'weight')}>
         <p className="mb-2 text-sm">
           {current == null
             ? 'Log your weight under Log to start the line.'
@@ -128,7 +130,7 @@ export default function Trends() {
           <Line dataKey="bio" name="BioAge" stroke="none" dot={{ r: 5, fill: ORANGE, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
         </Chart>
         <DataTable rows={rows} columns={[{ key: 'weight', label: 'Hume kg' }, { key: 'ma', label: '7-day' }, { key: 'bio', label: 'BioAge kg' }]} />
-      </Card>
+      </Card>}
 
       {hasBody && <Card title="Body composition and hydration" info="compositionChart" right={expand('body', 'body composition')}>
         <Panel title={athlete.target.bodyFatPct ? `Body fat % (goal ${athlete.target.bodyFatPct}%)` : 'Body fat %'}>
@@ -207,10 +209,10 @@ export default function Trends() {
         <DataTable rows={rows} columns={[{ key: 'hrv', label: 'HRV' }, { key: 'sleep', label: 'Sleep', format: (n) => fmtSleep(Math.round(n * 60)) }, { key: 'load', label: 'Load', format: (n) => LOADS[n] }]} />
       </Card>}
 
-      {extras && hasBoth && <CalibrationCard />}
+      {figures && extras && hasBoth && <CalibrationCard />}
       </>}
 
-      {athlete.insights.length + athlete.legacy.length + athlete.failureAudit.length > 0 && <Card title="Reference and history" info="reference">
+      {figures && athlete.insights.length + athlete.legacy.length + athlete.failureAudit.length > 0 && <Card title="Reference and history" info="reference">
         {athlete.insights.map((i) => <p key={i.title} className="mb-2 text-sm"><strong>{i.title}.</strong> {i.text}</p>)}
         {athlete.legacy.length > 0 && (
           <ul className="divide-y divide-line">
@@ -244,7 +246,7 @@ function DayCard({ date, calories }: { date: string; calories: boolean }) {
   const n = (x: number) => Math.round(x).toLocaleString('en-GB');
   const minutes = d?.workout?.reduce((m, e) => m + (e.minutes ?? 0), 0);
   const rows: [string, string | undefined][] = [
-    ['Weight', weight == null ? undefined : `${weight} kg`],
+    ['Weight', !calories || weight == null ? undefined : `${weight} kg`],
     ['Steps', d?.steps == null ? undefined : n(d.steps)],
     ['Energy burned', !calories || d?.burnKcal == null ? undefined : `${n(d.burnKcal)} kcal`],
     ['Active energy', !calories || d?.activeKcal == null ? undefined : `${n(d.activeKcal)} kcal`],
@@ -331,7 +333,7 @@ function DataTable({ rows, columns }: { rows: Row[]; columns: Column[] }) {
   const filled = rows.filter((r) => columns.some((c) => r[c.key] != null)).reverse();
   return (
     <div className="mt-2">
-      <button type="button" className="min-h-9 text-xs link" onClick={() => setOpen(!open)}>{open ? 'Hide table' : 'Show as table'}</button>
+      <button type="button" className="min-h-11 text-xs link" onClick={() => setOpen(!open)}>{open ? 'Hide table' : 'Show as table'}</button>
       {open && (
         <div className="max-h-64 overflow-auto">
           <table className="w-full text-xs tabular-nums">

@@ -123,7 +123,7 @@ function Foods() {
       <div className="flex gap-1.5">
         {TIERS.filter((t) => t.key !== 'low').map((t) => (
           <button key={t.key} type="button" aria-pressed={tier === t.key} onClick={() => setTier(tier === t.key ? null : t.key)}
-            className={`min-h-10 flex-auto rounded-full border-2 px-2 text-sm font-semibold ${PILL[t.key]} ${tier === t.key ? 'ring-2 ring-ink' : ''}`}>
+            className={`min-h-11 flex-auto rounded-full border-2 px-2 text-sm font-semibold ${PILL[t.key]} ${tier === t.key ? 'ring-2 ring-ink' : ''}`}>
             {t.label.split(':')[0]}
           </button>
         ))}

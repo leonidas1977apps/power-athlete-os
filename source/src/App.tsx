@@ -7,6 +7,7 @@ import AccountButton from './components/Account';
 import Brand from './components/Brand';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DataProvider, useApp } from './data';
+import { hidesNumbers } from './engine/targets';
 import Onboarding from './screens/Onboarding';
 import { saveConfig, seedConfig } from './db';
 import { exportJson } from './backup';
@@ -186,7 +187,7 @@ function DemoStrip() {
   return (
     <p className="flex items-center justify-center gap-2 bg-warn/20 px-4 py-1 text-xs font-semibold">
       {demo ? 'Demo: fictitious records' : `Testing: ${ahead} day${ahead === 1 ? '' : 's'} ahead`}
-      <button type="button" className="min-h-9 link" onClick={() => (demo ? void exitDemo() : prefs.setDayOffset(0))}>{demo ? 'Leave demo' : 'Back to today'}</button>
+      <button type="button" className="-my-1 min-h-11 px-1 link" onClick={() => (demo ? void exitDemo() : prefs.setDayOffset(0))}>{demo ? 'Leave demo' : 'Back to today'}</button>
     </p>
   );
 }
@@ -217,12 +218,14 @@ function TopBar({ tab }: { tab: string }) {
 
 function Nav({ tab }: { tab: string }) {
   const { earned, fresh, first } = useNews();
+  const { state } = useApp();
+  const tabs = TABS.filter((t) => t.id !== 'badges' || !hidesNumbers(state.profile));
   // Badges already held when this arrived are not news.
   useEffect(() => { if (first) markSeen(earned); }, [first]);
   return (
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <li key={t.id} className="flex-1">
               <a href={`#${t.id}`} data-tour={`tab-${t.id}`} aria-current={tab === t.id ? 'page' : undefined} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${tab === t.id ? 'text-volt' : 'text-muted'}`}>
                 <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>

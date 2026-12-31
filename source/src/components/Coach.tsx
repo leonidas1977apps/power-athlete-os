@@ -21,7 +21,7 @@ import type { Turn } from '../lib/chat';
 import { prefs } from '../lib/prefs';
 import { coachName } from '../lib/coachName';
 import { waterGoal } from '../lib/waterGoal';
-import { SLEEP_GOAL } from '../lib/sleepGoal';
+import { sleepGoalFor } from '../lib/sleepGoal';
 import Icon from './Icons';
 import { Sheet } from './Info';
 import { Button } from './ui';
@@ -80,8 +80,8 @@ function useSystem() {
       });
       return { ...FOCUS[focus], why };
     };
-    const next = badges({ daily, scans, today, waterGoal: data.waterGoal, stepGoal, sleepGoal: state.sleepGoal ?? SLEEP_GOAL, journey: road })
-      .flatMap((c) => { const t = c.key === 'weight' ? undefined : nextTier(c); return t ? [`${c.title}: ${t.label} (now ${c.current})`] : []; });
+    const next = hidden ? [] : badges({ daily, scans, today, waterGoal: data.waterGoal, stepGoal, sleepGoal: sleepGoalFor(state.sleepGoal, state.profile?.age), journey: road })
+      .flatMap((c) => { const t = c.key === 'weight' || (c.key === 'weighIns' && (p?.age ?? 99) < 18) ? undefined : nextTier(c); return t ? [`${c.title}: ${t.label} (now ${c.current})`] : []; });
     return coachSystem({
       name: coachName(),
       week: at('week'),

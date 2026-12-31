@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../data';
+import { mealLines } from '../engine/diet';
 import type { DayPlan } from '../engine/plan';
 import { prefs } from '../lib/prefs';
 import Icon from './Icons';
@@ -7,7 +8,7 @@ import { Button, Card } from './ui';
 
 /** The order to eat in. A thumbs up folds it away until tomorrow. */
 export default function MealCard({ plan }: { plan: DayPlan }) {
-  const { protocol, today } = useApp();
+  const { protocol, today, state } = useApp();
   const [seen, setSeen] = useState(prefs.mealSeen);
   if (plan.nutrition === 'fast') return null;
   if (seen === today) {
@@ -19,7 +20,7 @@ export default function MealCard({ plan }: { plan: DayPlan }) {
   }
   return (
     <Card title="Meal sequence" info="mealSequence">
-      <ol className="list-decimal pl-5 text-sm">{protocol.mealSequence.map((s) => <li key={s}>{s}</li>)}</ol>
+      <ol className="list-decimal pl-5 text-sm">{mealLines(protocol.mealSequence, state.profile?.diet, state.profile?.allergens).map((s) => <li key={s}>{s}</li>)}</ol>
       {plan.protein === protocol.protein.training && protocol.protein.leucineG && <p className="mt-2 text-sm">{protocol.protein.pulses} protein pulses, each with at least {protocol.protein.leucineG}g leucine.</p>}
       {protocol.dailyTargets.length > 0 && <details className="mt-2 text-sm">
         <summary className="cursor-pointer font-semibold">Daily targets</summary>

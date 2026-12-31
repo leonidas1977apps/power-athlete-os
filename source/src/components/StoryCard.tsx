@@ -39,7 +39,7 @@ function metrics(daily: Daily[], scans: Scan[], hidden: boolean): Metric[] {
     { key: 'lean', group: 'Body', name: 'Lean mass', unit: 'kg', colour: 'var(--color-carbs)', points: body((s) => s.leanMassKg), format: tenth },
     { key: 'wet', group: 'Body', name: 'Body water', unit: '%', colour: 'var(--color-water)', points: body((s) => s.bodyWaterPct), format: tenth },
   ];
-  return list.filter((m) => m.points.length).map((m) => ({ ...m, points: m.points.sort((a, b) => a.date.localeCompare(b.date)) }));
+  return list.filter((m) => m.points.length && !(hidden && m.group === 'Body')).map((m) => ({ ...m, points: m.points.sort((a, b) => a.date.localeCompare(b.date)) }));
 }
 
 // Room is left above and below the line, so the High and Low labels sit clear of their points.

@@ -106,7 +106,7 @@ export default function InfoButton({ topic }: { topic: HelpKey }) {
   const { protocol, athlete } = useApp();
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-label={`What is ${help(topic, { protocol, athlete }).title}?`} onClick={() => setOpen(true)} className="-m-2 flex h-8 w-8 flex-none items-center justify-center text-muted/70 hover:text-ink">
+      <button type="button" aria-haspopup="dialog" aria-label={`What is ${help(topic, { protocol, athlete }).title}?`} onClick={() => setOpen(true)} className="-m-3.5 flex h-11 w-11 flex-none items-center justify-center text-muted/70 hover:text-ink">
         <svg aria-hidden viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
           <circle cx="8" cy="8" r="6.5" />
           <path d="M8 7.4v3.4M8 5.1v.1" />

@@ -3,6 +3,15 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 56, date: '2026-12-31', title: 'Safer for more people', items: [
+    'After an eating disorder history, calorie, protein, weight and body figures are hidden, and streaks and badges are off.',
+    'Under-18s have a sleep target of at least 8 hours and no weigh-in badges.',
+    'With a sore wrist, raises and flys stay as raises and flys on a machine.',
+    'After a late night on 16:8 you keep at least 6 hours to eat in.',
+    'More dishes are caught by allergy warnings, and there is a vegetarian and vegan setting.',
+    'Anyone new to training starts on the starter plan.',
+    'Today is shorter, with meals, caffeine, energy and steps under More for today. Buttons are bigger.',
+  ] },
   { build: 55, date: '2026-12-31', title: 'Readiness moved up', items: ['Readiness now sits directly under your training plan on Today'] },
   { build: 54, date: '2026-12-31', title: 'Tidier fasting buttons and fairer session counts', items: ['Eating late tonight? sits beside Start fast now, with Undo centred underneath', 'Configure has an arrow, like Habit history', 'Training milestones count one attendance a day, however many activities your watch records'] },
   { build: 53, date: '2026-12-31', title: 'Check before you change your fast', items: ['Ending or starting a fast now asks first, and shows the days that get you back to your usual times', 'Undo sits beside the button you just used', 'Text links are no longer underlined'] },
