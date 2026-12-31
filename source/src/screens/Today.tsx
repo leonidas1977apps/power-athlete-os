@@ -65,12 +65,12 @@ export default function Today() {
       <WeekReady />
       <Ahead />
       <PhaseTracks plan={plan} />
+      <ReadinessCard ready={ready} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
       {state.extras !== false && <MealCard plan={plan} />}
       <CaffeineClock />
       <BurnCard />
       <div data-find="steps"><StepsCard /></div>
-      <ReadinessCard ready={ready} />
 
       {distortion && (
         <Banner tone="info" title="Intracellular Dehydration Distortion">

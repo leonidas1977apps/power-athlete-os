@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 55, date: '2026-12-31', title: 'Readiness moved up', items: ['Readiness now sits directly under your training plan on Today'] },
   { build: 54, date: '2026-12-31', title: 'Tidier fasting buttons and fairer session counts', items: ['Eating late tonight? sits beside Start fast now, with Undo centred underneath', 'Configure has an arrow, like Habit history', 'Training milestones count one attendance a day, however many activities your watch records'] },
   { build: 53, date: '2026-12-31', title: 'Check before you change your fast', items: ['Ending or starting a fast now asks first, and shows the days that get you back to your usual times', 'Undo sits beside the button you just used', 'Text links are no longer underlined'] },
   { build: 52, date: '2026-12-31', title: 'Matching chevron on Energy', items: ['Energy opens and closes with the same centred chevron as the other cards'] },
