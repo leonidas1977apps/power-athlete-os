@@ -186,7 +186,7 @@ function DemoStrip() {
   return (
     <p className="flex items-center justify-center gap-2 bg-warn/20 px-4 py-1 text-xs font-semibold">
       {demo ? 'Demo: fictitious records' : `Testing: ${ahead} day${ahead === 1 ? '' : 's'} ahead`}
-      <button type="button" className="min-h-9 underline" onClick={() => (demo ? void exitDemo() : prefs.setDayOffset(0))}>{demo ? 'Leave demo' : 'Back to today'}</button>
+      <button type="button" className="min-h-9 link" onClick={() => (demo ? void exitDemo() : prefs.setDayOffset(0))}>{demo ? 'Leave demo' : 'Back to today'}</button>
     </p>
   );
 }

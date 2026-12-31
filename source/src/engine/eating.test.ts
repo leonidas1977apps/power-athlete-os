@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eatingStatus, eatingWindow, toClock, windowPrompts } from './eating';
+import { catchUp, eatingStatus, eatingWindow, toClock, windowPrompts } from './eating';
 import type { EatingTimes, Nutrition } from '../types';
 
 const six = () => '18:6' as Nutrition;
@@ -35,6 +35,21 @@ describe('eating window', () => {
     const t = times({ log: { [friday]: { done: '16:00' } } });
     expect(show(eatingWindow(saturday, six, t))).toEqual(['10:00', '16:00']);
     expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['11:00', '17:00']);
+  });
+  it('eases back after a late finish rather than jumping', () => {
+    const t = times({ log: { [friday]: { done: '23:00' } } });
+    expect(show(eatingWindow(saturday, six, t))).toEqual(['17:00', '20:00']);
+    expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['16:00', '19:00']);
+    expect(show(eatingWindow('2027-01-04', six, t))).toEqual(['15:00', '18:00']);
+    expect(show(eatingWindow('2027-01-07', six, t))).toEqual(['12:00', '18:00']);
+  });
+  it('lays out the days until the usual times return', () => {
+    const plan = catchUp(friday, six, times(), { first: '09:00' });
+    expect(plan.days.map((d) => toClock(d.open))).toEqual(['10:00', '11:00']);
+    expect(plan.backOn).toBe('2027-01-04');
+  });
+  it('has nothing to catch up when nothing moves', () => {
+    expect(catchUp(friday, six, times(), { done: '18:00' })).toMatchObject({ days: [], backOn: saturday });
   });
   it('knows where the day stands', () => {
     const w = eatingWindow(friday, six, times())!;

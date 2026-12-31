@@ -118,7 +118,7 @@ function Foods() {
   return (
     <>
       {foods.date && <p className="text-xs text-muted">{foods.test}, {fmtDate(foods.date)}, ref {foods.ref}. {foods.disclaimer}</p>}
-      {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">Optional. If you have a food sensitivity report, add its foods in <a className="underline" href="#account">your account</a> and your diary will flag them.</p></Card>}
+      {!foods.foods.length && <Card title="Food guide" info="foods"><p className="text-sm">Optional. If you have a food sensitivity report, add its foods in <a className="link" href="#account">your account</a> and your diary will flag them.</p></Card>}
       <input type="search" aria-label="Search foods" placeholder="Search a food (e.g. egg, whey, oats)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex gap-1.5">
         {TIERS.filter((t) => t.key !== 'low').map((t) => (
@@ -207,7 +207,7 @@ function Labs() {
               </li>
             ))}
           </ul>
-          <button type="button" className="mt-2 min-h-9 text-xs text-muted underline" onClick={() => setRemove(p)}>Delete panel</button>
+          <button type="button" className="mt-2 min-h-9 text-xs link" onClick={() => setRemove(p)}>Delete panel</button>
         </Card>
       ))}
       {remove && (

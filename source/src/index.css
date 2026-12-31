@@ -151,3 +151,6 @@ main { overflow-x: clip; }
 /* "Look here", once: two soft swells with a ring that spreads and fades. */
 @keyframes nudge { 0%, 100% { transform: none; box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-volt) 70%, transparent); } 35% { transform: scale(1.025); border-color: var(--color-volt); } 80% { transform: none; box-shadow: 0 0 0 0.6rem transparent; } }
 @media (prefers-reduced-motion: no-preference) { .nudge { animation: nudge 1.1s ease-in-out 0.25s 2; } }
+
+/* Text links: bold in the accent colour, no underline. */
+@layer components { .link { font-weight: 700; color: var(--color-volt); } }

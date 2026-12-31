@@ -70,7 +70,7 @@ export default function FoodCamera({ onPhoto, onLibrary, onClose }: { onPhoto: (
       <video ref={video} muted playsInline autoPlay className="h-[45dvh] w-full rounded-xl bg-black object-cover" />
       <p role="status" className="text-muted">{note}</p>
       {lenses.length > 1 && <Button onClick={nextLens}>Blurry or zoomed in? Try another camera</Button>}
-      <button type="button" className="min-h-11 text-sm underline" onClick={onLibrary}>Use a photo you already have</button>
+      <button type="button" className="min-h-11 text-sm link" onClick={onLibrary}>Use a photo you already have</button>
     </Sheet>
   );
 }

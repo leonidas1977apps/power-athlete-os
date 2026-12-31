@@ -45,7 +45,7 @@ export default function FastingCard({ plan, controls }: { plan: DayPlan; control
           : <p className="text-sm text-muted">Priming at {hhmm(new Date(priming))} (T-30 min).</p>}
         {hours >= protocol.fasting.electrolyteAfterHours && <p className="mt-2 text-sm text-warn">Over {protocol.fasting.electrolyteAfterHours} h: 1/4 tsp salt / electrolytes every 4 to 6 h. No training beyond an easy walk.</p>}
         <FastStages hours={hours} />
-        {!controls && <a href="#log" className="mt-3 inline-block text-sm font-semibold underline">End or edit this fast under Log</a>}
+        {!controls && <a href="#log" className="mt-3 inline-block text-sm link">End or edit this fast under Log</a>}
         {controls && <><div className="mt-3">
           <Field label="Fast started (edit if you forgot to tap Start)">
             <input type="datetime-local" value={toLocalInput(fast.startedAt)} max={toLocalInput(now.toISOString())}
@@ -105,7 +105,7 @@ export default function FastingCard({ plan, controls }: { plan: DayPlan; control
           {avoid.length > 0 && <p className="text-warn"><strong>Avoid:</strong> {avoid.join(', ')}.</p>}
         </div>
       )}
-      {!controls && (!state.profile || state.profile.eating === 'programme') && <a href="#log" className="mt-3 inline-block text-sm font-semibold underline">Start an extended fast under Log</a>}
+      {!controls && (!state.profile || state.profile.eating === 'programme') && <a href="#log" className="mt-3 inline-block text-sm link">Start an extended fast under Log</a>}
       {controls && (!state.profile || state.profile.eating === 'programme') && <Button className="mt-3" variant={plan.nutrition === 'fast' ? 'primary' : 'ghost'} onClick={requestStart}>Start extended fast</Button>}
       {ask}
     </Card>

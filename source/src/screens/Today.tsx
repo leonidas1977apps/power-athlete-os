@@ -241,7 +241,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
         </div>
       )}
       <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Track this workout</a>
-      <p className="mt-3 text-sm"><a href="#log" className="font-semibold underline">Something sore? Tell the app under Log</a></p>
+      <p className="mt-3 text-sm"><a href="#log" className="link">Something sore? Tell the app under Log</a></p>
       </div>}
     </Card>
   );

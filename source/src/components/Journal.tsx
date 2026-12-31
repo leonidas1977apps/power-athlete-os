@@ -67,7 +67,7 @@ export function InjuryLog() {
             {past.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-2 py-1">
                 <span>{areaLabel(i.area)} <span className="text-muted">· {fmtDate(i.start)} · {injuryDays(i, today)} days</span></span>
-                <button type="button" className="min-h-11 text-xs text-muted underline" onClick={() => setRemoving(i)}>Remove</button>
+                <button type="button" className="min-h-11 text-xs link" onClick={() => setRemoving(i)}>Remove</button>
               </li>
             ))}
           </ul>
@@ -100,7 +100,7 @@ export function EventPlanner() {
         {sorted.slice(0, 6).map((e) => (
           <li key={e.id} className="flex items-center justify-between gap-2 py-1 text-sm">
             <span><span className="font-semibold">{e.name}</span><span className="block text-xs text-muted">{fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {EVENT_SIZES[e.size].label}</span></span>
-            <button type="button" className="min-h-11 text-xs text-muted underline" onClick={() => setRemoving(e)}>Remove</button>
+            <button type="button" className="min-h-11 text-xs link" onClick={() => setRemoving(e)}>Remove</button>
           </li>
         ))}
       </ul>

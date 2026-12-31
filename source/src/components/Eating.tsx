@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useApp, useNow } from '../data';
 import { db, patchState } from '../db';
-import { addDays, fmtDuration, localDate, weekdayIndex } from '../engine/dates';
-import { eatingStatus, eatingWindow, toClock, toMin } from '../engine/eating';
+import { addDays, fmtDate, fmtDuration, localDate, weekdayIndex } from '../engine/dates';
+import { catchUp, eatingStatus, eatingWindow, toClock, toMin } from '../engine/eating';
 import { dayPlan } from '../engine/plan';
 import { dayStartHour } from '../engine/targets';
 import { Sheet } from './Info';
 import FastStages from './FastStages';
-import { Badge, Button, Card, Chip, Field } from './ui';
+import { Badge, Button, Card, Chip, Field, Modal } from './ui';
 import type { AppState, EatingTimes, Protocol } from '../types';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -47,7 +47,7 @@ export function EatingFields({ value, onChange }: { value: EatingTimes; onChange
         <div className="flex flex-wrap gap-2">{DAYS.map((d, i) => <Chip key={d} on={!!value.days[i]?.off} onClick={() => setDay(i, { off: value.days[i]?.off ? undefined : true })}>{d}</Chip>)}</div>
       </div>
       <details>
-        <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold underline">Different first meal on some days</summary>
+        <summary className="min-h-11 cursor-pointer content-center text-sm link">Different first meal on some days</summary>
         <div className="grid grid-cols-2 gap-2 pt-1">{DAYS.map((d, i) => <Field key={d} label={d}><input type="time" value={value.days[i]?.first ?? value.usual} onChange={(e) => setDay(i, { first: e.target.value && e.target.value !== value.usual ? e.target.value : undefined })} /></Field>)}</div>
       </details>
       <p className="text-xs text-muted">The length of your window follows your fasting pattern. After a late night, the next opening moves back so you fast for just as long.</p>
@@ -72,6 +72,8 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<'ate' | 'done' | 'last' | null>(null);
   const [time, setTime] = useState('');
+  // Ending or starting a fast moves the days that follow, so it is shown and agreed first.
+  const [checking, setChecking] = useState<'end' | 'start' | null>(null);
   const times = state.eating;
 
   if (!times) {
@@ -108,6 +110,13 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
   // Minutes since the last meal, when fasting now. While the window is open there is no telling.
   const since = !w || status === 'eating' ? undefined : Math.max(0, clock - (status === 'before' ? (w.lastMeal ?? w.open - w.fastHours * 60) : log.done ? toMin(log.done) : w.close));
 
+  const change = (what: 'end' | 'start') =>
+    what === 'start' ? { done: toClock(wall) }
+      : status === 'before' ? { first: toClock(wall), ate: toClock(wall) }
+        : { last: toClock(wall + 60), done: undefined };
+  const plan = checking ? catchUp(today, of, times, change(checking)) : null;
+  const changed = !!(log.ate || log.done || log.first || log.last);
+
   let headline = 'No fasting today';
   let detail = next ? `Tomorrow your window is ${toClock(next.open)} to ${toClock(next.close)}.` : '';
   let progress: number | null = null;
@@ -134,7 +143,7 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
       {w && <p className="mt-2 text-xs text-muted">Today: {toClock(w.open)} to {day(w.close)}.{next && ` Tomorrow from ${toClock(next.open)}.`}</p>}
       {moved && (
         <div className="mt-2 rounded-xl border border-line bg-raised p-3 text-sm">
-          <p>{w.open > w.usualOpen ? `Moved from ${toClock(w.usualOpen)} after a late last meal, so you still fast for ${w.fastHours} hours.` : `Brought forward from ${toClock(w.usualOpen)} after an early start. Your times ease back by up to an hour a day.`}</p>
+          <p>{w.open > w.usualOpen ? `Later than your usual ${toClock(w.usualOpen)} after a late last meal. Your times ease back by up to an hour a day.` : `Brought forward from ${toClock(w.usualOpen)} after an early start. Your times ease back by up to an hour a day.`}</p>
           {status === 'before' && <Button className="mt-2" onClick={() => void note({ first: toClock(w.usualOpen) })}>Keep {toClock(w.usualOpen)} today</Button>}
         </div>
       )}
@@ -149,22 +158,38 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          {status === 'before' && <Button variant="danger" onClick={() => void note({ first: toClock(wall), ate: toClock(wall) })}>End fast now</Button>}
-          {status === 'closed' && <Button variant="danger" onClick={() => void note({ last: toClock(wall + 60), done: undefined })}>End fast now</Button>}
-          {status === 'eating' && <Button variant="primary" onClick={() => void note({ done: toClock(wall) })}>Start fast now</Button>}
+          {(status === 'before' || status === 'closed') && <Button variant="danger" onClick={() => setChecking('end')}>End fast now</Button>}
+          {status === 'eating' && <Button variant="primary" onClick={() => setChecking('start')}>Start fast now</Button>}
+          {changed && <button type="button" className="link min-h-11 px-2 text-xs" onClick={() => void note({ ate: undefined, done: undefined, first: undefined, last: undefined })}>Undo today’s changes</button>}
           {status === 'before' && <Button onClick={() => ask('ate')}>I’ve already eaten</Button>}
           {w && status !== 'closed' && <Button onClick={() => ask('last')}>Eating later tonight</Button>}
           {status === 'closed' && <Button onClick={() => ask('done')}>Change last meal time</Button>}
         </div>
       )}
-      <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-semibold underline">
+      <div className="mt-2 flex flex-wrap gap-x-4 text-sm link">
         <button type="button" className="min-h-11" onClick={() => setEditing(true)}>Configure</button>
         {log.off && <button type="button" className="min-h-11" onClick={() => void note({ off: false })}>Fast today after all</button>}
         {!w && !log.off && times.days[weekdayIndex(today)]?.off && <button type="button" className="min-h-11" onClick={() => void note({ off: false })}>Fast today anyway</button>}
-        {(log.ate || log.done || log.first || log.last) && <button type="button" className="min-h-11" onClick={() => void note({ ate: undefined, done: undefined, first: undefined, last: undefined })}>Undo today’s changes</button>}
       </div>
       {children}
       {editing && <EatingSheet onClose={() => setEditing(false)} />}
+      {checking && plan && (
+        <Modal title={checking === 'end' ? 'End your fast now?' : 'Start your fast now?'}
+          actions={<><Button onClick={() => setChecking(null)}>Cancel</Button><Button variant={checking === 'end' ? 'danger' : 'primary'} onClick={() => { const patch = change(checking); setChecking(null); void note(patch); }}>{checking === 'end' ? 'End fast' : 'Start fast'}</Button></>}>
+          {checking === 'end' && since != null && <p>You have fasted about {Math.floor(since / 60)} of your {w!.fastHours} hours.</p>}
+          <p>{checking === 'start' ? `Your ${w!.fastHours} hour fast starts at ${toClock(wall)}.` : status === 'before' ? `Your eating window today becomes ${toClock(plan.today!.open)} to ${day(plan.today!.close)}.` : `You have until ${toClock(wall + 60)} to eat.`}</p>
+          {plan.days.length ? (
+            <>
+              <p className="font-semibold">Getting you back on track</p>
+              <p className="text-muted">Your times move back towards usual a step at a time, not all at once.</p>
+              <ul className="divide-y divide-line">
+                {plan.days.slice(0, 5).map((d) => <li key={d.date} className="flex justify-between gap-3 py-1.5"><span>{fmtDate(d.date, { weekday: 'long' })}</span><span className="tabular-nums">{toClock(d.open)} to {toClock(d.close)}</span></li>)}
+              </ul>
+              {plan.backOn && <p className="font-semibold">Back to your usual times on {fmtDate(plan.backOn, { weekday: 'long', day: 'numeric', month: 'long' })}.</p>}
+            </>
+          ) : <p className="text-muted">Your usual times stay the same from tomorrow.</p>}
+        </Modal>
+      )}
     </Card>
   );
 }

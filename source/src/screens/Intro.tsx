@@ -70,7 +70,7 @@ export default function Intro({ onDone }: { onDone: () => void }) {
         {at < 0 ? (
           <div className="space-y-2">
             <button type="button" onClick={() => begin(true)} className={CTA}>Show me, with sound</button>
-            <button type="button" onClick={() => begin(false)} className="min-h-11 w-full text-sm font-bold underline">Without sound</button>
+            <button type="button" onClick={() => begin(false)} className="min-h-11 w-full text-sm link">Without sound</button>
           </div>
         ) : (
           <button type="button" onClick={() => (last ? done() : setAt(at + 1))} className={CTA}>{last ? 'Build my plan' : 'Next'}</button>

@@ -152,7 +152,7 @@ export function Meter({ date, entries, extra = [], headless }: { date: string; e
           {missing && <p className="text-xs text-muted">Some foods have no figure for these, so the true totals may be higher.</p>}
         </div>
       )}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 text-sm font-semibold underline">{open ? 'Hide the detail' : 'Sugar, fibre, fats and salt'}</button>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 text-sm link">{open ? 'Hide the detail' : 'Sugar, fibre, fats and salt'}</button>
     </div>
   );
 }

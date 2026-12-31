@@ -67,7 +67,7 @@ export default function Checklist() {
               </li>
             ))}
           </ul>
-          {left.length > FIRST && <button type="button" onClick={() => setAll(!all)} className="min-h-11 text-sm font-semibold underline">{all ? 'Show fewer' : `Show ${left.length - FIRST} more`}</button>}
+          {left.length > FIRST && <button type="button" onClick={() => setAll(!all)} className="min-h-11 text-sm link">{all ? 'Show fewer' : `Show ${left.length - FIRST} more`}</button>}
           <Button className="mt-2 w-full" onClick={() => { prefs.dismissChecklist(prefs.opens()); setDismissed(prefs.opens()); }}>Dismiss</Button>
         </>
       )}

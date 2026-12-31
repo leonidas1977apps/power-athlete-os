@@ -286,7 +286,7 @@ function Calendar() {
                 {meso.isDeload && <Badge tone="warn">Deload</Badge>}
                 {breakDays > 0 && <Badge tone="good">Break {breakDays} d</Badge>}
                 {!scheduled && (
-                  <button type="button" className="min-h-9 text-xs text-muted underline" onClick={() => patchState({ extraDeloadWeeks: meso.manual ? state.extraDeloadWeeks.filter((x) => x !== w) : [...state.extraDeloadWeeks, w] })}>
+                  <button type="button" className="min-h-9 text-xs link" onClick={() => patchState({ extraDeloadWeeks: meso.manual ? state.extraDeloadWeeks.filter((x) => x !== w) : [...state.extraDeloadWeeks, w] })}>
                     {meso.manual ? 'Remove deload' : 'Add deload'}
                   </button>
                 )}

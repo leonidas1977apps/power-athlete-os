@@ -331,7 +331,7 @@ function DataTable({ rows, columns }: { rows: Row[]; columns: Column[] }) {
   const filled = rows.filter((r) => columns.some((c) => r[c.key] != null)).reverse();
   return (
     <div className="mt-2">
-      <button type="button" className="min-h-9 text-xs font-semibold text-muted underline" onClick={() => setOpen(!open)}>{open ? 'Hide table' : 'Show as table'}</button>
+      <button type="button" className="min-h-9 text-xs link" onClick={() => setOpen(!open)}>{open ? 'Hide table' : 'Show as table'}</button>
       {open && (
         <div className="max-h-64 overflow-auto">
           <table className="w-full text-xs tabular-nums">

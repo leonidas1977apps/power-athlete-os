@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 53, date: '2026-12-31', title: 'Check before you change your fast', items: ['Ending or starting a fast now asks first, and shows the days that get you back to your usual times', 'Undo sits beside the button you just used', 'Text links are no longer underlined'] },
   { build: 52, date: '2026-12-31', title: 'Matching chevron on Energy', items: ['Energy opens and closes with the same centred chevron as the other cards'] },
   { build: 51, date: '2026-12-31', title: 'Your coach, your buddy, and easier fasting', items: ['The coach goes by your buddy’s name, as your AI Virtual Coach', 'What’s happening in your body pulses when you scroll to it on Today', 'End fast now and Start fast now on the eating window; times then ease back by up to an hour a day', 'Weekly times is now Configure'] },
   { build: 50, date: '2026-12-31', title: 'Badges you can spin', items: ['Tap a badge to see it large, spin it and read what it is for and what comes next', 'Badge cards have more room and Show all is centred', 'Sleep badges now count nights that reach your sleep target, set in your account', 'No shapes on the food group headings'] },

@@ -119,7 +119,7 @@ function LockScreen({ onOpen: opened }: { onOpen: () => void }) {
         {error && <p role="alert" className="text-sm font-semibold text-warn">▲ {error}</p>}
         <Button variant={passkey ? 'ghost' : 'primary'} type="submit" disabled={busy || !user || !password}>Sign in</Button>
       </form>
-      <button type="button" className="min-h-11 text-sm underline" onClick={() => setForgot(true)}>Forgotten your login?</button>
+      <button type="button" className="min-h-11 text-sm link" onClick={() => setForgot(true)}>Forgotten your login?</button>
       {forgot && (
         <Modal title="There is no way to recover it" actions={<><Button variant="primary" onClick={() => setForgot(false)}>Go back</Button><Button variant="danger" onClick={() => void eraseAll()}>Erase everything</Button></>}>
           <p>Your login exists only on this device. To get back in without it, all records on this device must be erased. This cannot be undone.</p>

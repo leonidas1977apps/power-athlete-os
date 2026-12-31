@@ -174,7 +174,7 @@ function CoachSheet({ question, onClose }: { question: string; onClose: () => vo
           {!busy && (
             <div className="flex flex-wrap justify-end gap-2">
               {(turns.length ? [] : IDEAS).map((q) => <button key={q} type="button" onClick={() => ask(q)} className="min-h-11 rounded-full border border-line px-3 text-sm font-semibold">{q}</button>)}
-              {turns.length > 0 && <button type="button" onClick={() => put({ turns: [], error: '' })} className="min-h-11 text-xs font-semibold text-muted underline">Clear this chat</button>}
+              {turns.length > 0 && <button type="button" onClick={() => put({ turns: [], error: '' })} className="min-h-11 text-xs link">Clear this chat</button>}
             </div>
           )}
           <div ref={end} />

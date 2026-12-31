@@ -57,7 +57,7 @@ function Times({ label, times, onChange }: { label: string; times: string[]; onC
       <div className="grid grid-cols-3 gap-2">
         {times.map((t, i) => <Field key={i} label={`${label} ${i + 1}`}><input type="time" value={t} onChange={(e) => onChange(times.map((x, n) => (n === i ? e.target.value : x)))} /></Field>)}
       </div>
-      <div className="flex gap-4 text-sm underline">
+      <div className="flex gap-4 text-sm link">
         {times.length < 6 && <button type="button" className="min-h-11" onClick={() => onChange([...times, '12:00'])}>Add a time</button>}
         {times.length > 1 && <button type="button" className="min-h-11" onClick={() => onChange(times.slice(0, -1))}>Remove last</button>}
       </div>
@@ -159,7 +159,7 @@ export default function ReminderSettingsCard() {
       {state.profile && state.profile.eating !== 'open' && (
         <>
           <Toggle label="Eating window" hint="Open, closing soon and closed, from your eating times" checked={s.fasting.on} onChange={(on) => set('fasting', { on })} />
-          <button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => setEditing(true)}>Edit eating times</button>
+          <button type="button" className="min-h-11 text-sm link" onClick={() => setEditing(true)}>Edit eating times</button>
           {editing && <EatingSheet onClose={() => setEditing(false)} />}
         </>
       )}

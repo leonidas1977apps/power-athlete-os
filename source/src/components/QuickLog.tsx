@@ -47,7 +47,7 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
           <span><span className="block text-base font-bold">{label}</span><span className="block text-xs text-muted">{hint}</span></span>
         </button>
       ))}
-      {kind && <button type="button" onClick={() => setKind(null)} className="min-h-11 text-sm font-semibold underline">‹ Log something else</button>}
+      {kind && <button type="button" onClick={() => setKind(null)} className="min-h-11 text-sm link">‹ Log something else</button>}
       {kind === 'food' && <><FoodAdd date={today} /><LoggedFood date={today} /></>}
       {kind === 'water' && <Water date={today} />}
       {kind === 'body' && <Morning date={today} device={device} onDevice={setDevice} />}

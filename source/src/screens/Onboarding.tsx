@@ -231,7 +231,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <p className="text-xs text-muted">About two minutes. We only ask what changes your plan. Figures are estimates for guidance, not medical advice.</p>
             <Field label="What should we call you? (optional)"><input autoComplete="given-name" value={d.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
             {!old && (
-              <label className="block text-sm underline">
+              <label className="block text-sm link">
                 I have a backup to restore
                 <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
               </label>

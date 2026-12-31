@@ -96,7 +96,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
             : <p className="text-xs text-muted">No ingredient list, so nothing could be checked against your food guide.</p>)}
           {source === 'photo' && r.ingredients && <p className="text-xs text-muted">Likely ingredients (a guess): {r.ingredients}</p>}
           <Flags text={`${r.name} ${r.ingredients ?? ''}`} />
-          {rows.length > 1 && <button type="button" className="min-h-11 text-sm underline" onClick={() => setRows((all) => all.filter((_, n) => n !== i))}>Remove this item</button>}
+          {rows.length > 1 && <button type="button" className="min-h-11 text-sm link" onClick={() => setRows((all) => all.filter((_, n) => n !== i))}>Remove this item</button>}
         </div>
       ))}
     </Sheet>
@@ -180,7 +180,7 @@ export function FoodAdd({ date }: { date: string }) {
         <Way icon="barcode" label="Barcode" onClick={() => { clear(); setBusy(false); setScanning(true); }} />
         <Way icon="pen" label="By hand" onClick={() => { clear(); setReview({ source: 'manual', drafts: [{ name: '' }] }); }} />
       </div>
-      <button type="button" className="mt-1 min-h-11 text-sm underline disabled:opacity-40" disabled={busy} onClick={() => withKey(() => library.current!.click())}>Use a photo you already have</button>
+      <button type="button" className="mt-1 min-h-11 text-sm link disabled:opacity-40" disabled={busy} onClick={() => withKey(() => library.current!.click())}>Use a photo you already have</button>
       {recent.length > 0 && (
         <div className="mt-3">
           <p className="mb-1 text-xs font-semibold text-muted">Had it before? Tap to add again</p>
