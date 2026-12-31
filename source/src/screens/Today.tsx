@@ -66,8 +66,9 @@ export default function Today() {
       <Ahead />
       <PhaseTracks plan={plan} />
       <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
-      <BurnCard />
       {state.extras !== false && <MealCard plan={plan} />}
+      <CaffeineClock />
+      <BurnCard />
       <div data-find="steps"><StepsCard /></div>
       <ReadinessCard ready={ready} />
 
@@ -92,8 +93,6 @@ export default function Today() {
           <p>Early pain signals count. Under "Something sore?" on Log, tap the joint to see what would change.</p>
         </Banner>
       )}
-
-      <CaffeineClock />
     </>
   );
 }
