@@ -1,4 +1,4 @@
-// Leonidas, the virtual coach: a chat about your own figures, opened from the mortarboard at the top.
+// The virtual coach, named after the training buddy: a chat about your own figures, opened from the mortarboard at the top.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../data';
 import { badges, nextTier } from '../engine/badges';
@@ -19,6 +19,7 @@ import { getKey, provider } from '../lib/aiSettings';
 import { CHAT_LIMIT_MS } from '../lib/aiLimits';
 import type { Turn } from '../lib/chat';
 import { prefs } from '../lib/prefs';
+import { coachName } from '../lib/coachName';
 import { waterGoal } from '../lib/waterGoal';
 import { SLEEP_GOAL } from '../lib/sleepGoal';
 import Icon from './Icons';
@@ -82,6 +83,7 @@ function useSystem() {
     const next = badges({ daily, scans, today, waterGoal: data.waterGoal, stepGoal, sleepGoal: state.sleepGoal ?? SLEEP_GOAL, journey: road })
       .flatMap((c) => { const t = c.key === 'weight' ? undefined : nextTier(c); return t ? [`${c.title}: ${t.label} (now ${c.current})`] : []; });
     return coachSystem({
+      name: coachName(),
       week: at('week'),
       month: at('month'),
       context: { profile: state.profile, injuries: state.injuries, stepGoal: state.stepGoal, waterGoal: data.waterGoal, previous: at('week', 1), stillRunning: true },
@@ -107,6 +109,7 @@ const Avatar = ({ className = 'h-9 w-9' }: { className?: string }) => (
 
 function CoachSheet({ question, onClose }: { question: string; onClose: () => void }) {
   const system = useSystem();
+  const name = coachName();
   const { turns, writing, error } = useSyncExternalStore(watch, current);
   const company = provider().company;
   useEffect(() => { if (current().from && current().from !== company) put({ error: '' }); }, [company]);
@@ -134,17 +137,17 @@ function CoachSheet({ question, onClose }: { question: string; onClose: () => vo
     : <li key={i} className="mr-6 flex items-end gap-2"><Avatar className="h-7 w-7" /><p className="min-w-0 rounded-2xl rounded-bl-md bg-raised px-3.5 py-2.5 text-[0.9375rem] break-words whitespace-pre-wrap">{t.text}</p></li>;
 
   return (
-    <Sheet tall title="Leonidas, your virtual coach" onClose={onClose}
-      heading={<div className="flex items-center gap-3"><Avatar /><h2 className="text-lg leading-tight font-bold">Leonidas<span className="block text-xs font-normal text-muted">Virtual coach · AI</span></h2></div>}
+    <Sheet tall title={`${name}, AI Virtual Coach`} onClose={onClose}
+      heading={<div className="flex items-center gap-3"><Avatar /><h2 className="text-lg leading-tight font-bold">{name}<span className="block text-xs font-normal text-muted">AI Virtual Coach</span></h2></div>}
       footer={ready && (
         <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-          <input aria-label="Message Leonidas" placeholder="Message Leonidas…" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} className="rounded-full!" />
+          <input aria-label={`Message ${name}`} placeholder={`Message ${name}…`} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} className="rounded-full!" />
           <button type="submit" aria-label="Send" disabled={!text.trim() || busy} className="fab flex h-12 w-12 flex-none items-center justify-center rounded-full text-on-volt disabled:opacity-40"><Icon name="send" className="h-5 w-5" /></button>
         </form>
       )}>
       {!getKey() ? (
         <div className="space-y-3">
-          <p>Leonidas runs on the AI service of your choice, using your own API key. Add one in your account, under "AI features", then come back.</p>
+          <p>{name} runs on the AI service of your choice, using your own API key. Add one in your account, under "AI features", then come back.</p>
           <a href="#account" onClick={onClose} className="inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Go to your account</a>
         </div>
       ) : !agreed ? (
@@ -155,7 +158,7 @@ function CoachSheet({ question, onClose }: { question: string; onClose: () => vo
         </div>
       ) : (
         <>
-          <p className="text-center text-xs text-muted">Ask anything about your training, food, sleep or goal. Leonidas is an AI and can be wrong; this is not medical advice.</p>
+          <p className="text-center text-xs text-muted">Ask anything about your training, food, sleep or goal. {name} is an AI and can be wrong; this is not medical advice.</p>
           <ul className="space-y-3">
             {turns.map(bubble)}
             {busy && (writing ? bubble({ role: 'coach', text: writing }, -1) : (
@@ -191,10 +194,10 @@ export default function CoachButton() {
   }, []);
   return (
     <>
-      <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label="Ask an expert: Leonidas, your virtual coach" onClick={() => setQuestion('')} className="flex h-11 min-w-11 flex-none items-center justify-center gap-1 rounded-full border border-line px-2 text-[0.6875rem] font-bold whitespace-nowrap text-volt @max-[20.25rem]:px-0">
+      <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label={`Ask ${coachName()}, your AI Virtual Coach`} onClick={() => setQuestion('')} className="flex h-11 min-w-11 flex-none items-center justify-center gap-1 rounded-full border border-line px-2 text-[0.6875rem] font-bold whitespace-nowrap text-volt @max-[20.25rem]:px-0">
         <Icon name="coach" className="h-5 w-5" />
         {/* Narrow phones and larger text leave no room beside the name, so the picture stands alone. */}
-        <span className="text-ink @max-[20.25rem]:hidden">Ask an expert</span>
+        <span className="text-ink @max-[20.25rem]:hidden">Ask {coachName()}</span>
       </button>
       {question != null && <CoachSheet question={question} onClose={() => setQuestion(null)} />}
     </>

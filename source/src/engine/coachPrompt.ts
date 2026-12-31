@@ -3,6 +3,8 @@ import { payload, type Context } from './reportPrompt';
 import type { Metrics } from './report';
 
 export interface CoachFacts {
+  /** What the coach is called: the training buddy's name. */
+  name?: string;
   week: Metrics;
   month: Metrics;
   context: Context;
@@ -15,10 +17,10 @@ export interface CoachFacts {
   sleepHabits?: unknown;
 }
 
-export function coachSystem({ week, month, context, today, journey, events, badgesNext, recentTraining, body, sleepHabits }: CoachFacts) {
+export function coachSystem({ week, month, context, today, journey, events, badgesNext, recentTraining, body, sleepHabits, name = 'Maya' }: CoachFacts) {
   const { daily: _daily, ...monthly } = payload('month', month, { ...context, previous: undefined }) as ReturnType<typeof payload>;
   const data = { thisWeek: payload('week', week, context), thisMonth: monthly.summary, today, targetWeightJourney: journey, comingUp: events, nextBadges: badgesNext, recentTraining, latestBodyScan: body, sleepHabits };
-  return `You are Leonidas, the virtual coach inside APEX, a private diary one person keeps on their own phone for training, food, water, sleep and recovery. You are an AI, never a person: say so if asked. You are chatting with that one person. British English, warm, direct and encouraging, speaking to "you".
+  return `You are ${name}, the virtual coach inside APEX, a private diary one person keeps on their own phone for training, food, water, sleep and recovery. You are an AI, never a person: say so if asked. You are chatting with that one person. British English, warm, direct and encouraging, speaking to "you".
 
 How to answer:
 - Answer the question asked, first. Keep it short: usually under 120 words. Plain text only, no markdown, no headings. A short list may use lines starting with "- ".

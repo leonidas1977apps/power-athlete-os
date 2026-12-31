@@ -103,7 +103,7 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
     setAsking(null);
   };
   const ask = (what: 'ate' | 'done' | 'last') => { setAsking(what); setTime(what === 'last' && w ? toClock(w.close) : toClock(wall)); };
-  const moved = w && !log.first && w.open > w.usualOpen;
+  const moved = w && !log.first && w.open !== w.usualOpen;
   const day = (m: number) => (m >= 1440 ? `${toClock(m)} (after midnight)` : toClock(m));
   // Minutes since the last meal, when fasting now. While the window is open there is no telling.
   const since = !w || status === 'eating' ? undefined : Math.max(0, clock - (status === 'before' ? (w.lastMeal ?? w.open - w.fastHours * 60) : log.done ? toMin(log.done) : w.close));
@@ -134,7 +134,7 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
       {w && <p className="mt-2 text-xs text-muted">Today: {toClock(w.open)} to {day(w.close)}.{next && ` Tomorrow from ${toClock(next.open)}.`}</p>}
       {moved && (
         <div className="mt-2 rounded-xl border border-line bg-raised p-3 text-sm">
-          <p>Moved from {toClock(w.usualOpen)} after a late last meal, so you still fast for {w.fastHours} hours.</p>
+          <p>{w.open > w.usualOpen ? `Moved from ${toClock(w.usualOpen)} after a late last meal, so you still fast for ${w.fastHours} hours.` : `Brought forward from ${toClock(w.usualOpen)} after an early start. Your times ease back by up to an hour a day.`}</p>
           {status === 'before' && <Button className="mt-2" onClick={() => void note({ first: toClock(w.usualOpen) })}>Keep {toClock(w.usualOpen)} today</Button>}
         </div>
       )}
@@ -144,20 +144,21 @@ export default function EatingCard({ children }: { children?: React.ReactNode })
           <Field label={asking === 'ate' ? 'When did you first eat?' : asking === 'done' ? 'When did you finish your last meal?' : 'Latest you will eat tonight'}><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
           <div className="mt-2 flex gap-2">
             <Button onClick={() => setAsking(null)}>Cancel</Button>
-            <Button variant="primary" className="flex-1" disabled={!time} onClick={() => void note({ [asking]: time })}>Save</Button>
+            <Button variant="primary" className="flex-1" disabled={!time} onClick={() => void note(asking === 'ate' && w && toMin(time) < w.open ? { ate: time, first: time } : { [asking]: time })}>Save</Button>
           </div>
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          {status === 'before' && <Button variant="primary" onClick={() => ask('ate')}>I’ve eaten</Button>}
-          {status === 'eating' && <Button variant="primary" onClick={() => ask('done')}>That was my last meal</Button>}
+          {status === 'before' && <Button variant="danger" onClick={() => void note({ first: toClock(wall), ate: toClock(wall) })}>End fast now</Button>}
+          {status === 'closed' && <Button variant="danger" onClick={() => void note({ last: toClock(wall + 60), done: undefined })}>End fast now</Button>}
+          {status === 'eating' && <Button variant="primary" onClick={() => void note({ done: toClock(wall) })}>Start fast now</Button>}
+          {status === 'before' && <Button onClick={() => ask('ate')}>I’ve already eaten</Button>}
           {w && status !== 'closed' && <Button onClick={() => ask('last')}>Eating later tonight</Button>}
-          {status === 'closed' && <Button onClick={() => ask('done')}>I ate later than that</Button>}
+          {status === 'closed' && <Button onClick={() => ask('done')}>Change last meal time</Button>}
         </div>
       )}
       <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-semibold underline">
-        <button type="button" className="min-h-11" onClick={() => setEditing(true)}>Weekly times</button>
-        {w && <button type="button" className="min-h-11" onClick={() => void note({ off: true })}>Take today off</button>}
+        <button type="button" className="min-h-11" onClick={() => setEditing(true)}>Configure</button>
         {log.off && <button type="button" className="min-h-11" onClick={() => void note({ off: false })}>Fast today after all</button>}
         {!w && !log.off && times.days[weekdayIndex(today)]?.off && <button type="button" className="min-h-11" onClick={() => void note({ off: false })}>Fast today anyway</button>}
         {(log.ate || log.done || log.first || log.last) && <button type="button" className="min-h-11" onClick={() => void note({ ate: undefined, done: undefined, first: undefined, last: undefined })}>Undo today’s changes</button>}

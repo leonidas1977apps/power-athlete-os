@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../data';
 import { CLEAN_UP, STAGES, fuels, stageAt } from '../content/fasting';
 import { guard } from '../engine/targets';
@@ -71,11 +71,21 @@ function Explorer({ now }: { now?: number }) {
 export default function FastStages({ hours }: { hours?: number }) {
   const { state } = useApp();
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  // On Today, draws the eye once when it is first scrolled into view.
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    const el = button.current;
+    if (!el || !['', '#today'].includes(location.hash) || !('IntersectionObserver' in window)) return;
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNudge(true); seen.disconnect(); } }, { threshold: 1, rootMargin: '0px 0px -96px 0px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
   // Never shown to anyone fasting is not suggested to.
   if (state.profile && guard(state.profile).noFasting) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-raised px-3 py-2 text-left">
+      <button ref={button} type="button" onClick={() => setOpen(true)} onAnimationEnd={() => setNudge(false)} className={`${nudge ? 'nudge ' : ''}mt-3 flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-raised px-3 py-2 text-left`}>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold">What’s happening in your body</span>
           <span className="block text-xs text-muted">{hours == null ? 'Explore the stages of a fast' : `Now: ${stageAt(hours).title.toLowerCase()}, about ${Math.floor(hours)} h since eating`}</span>

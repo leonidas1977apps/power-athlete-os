@@ -6,7 +6,7 @@ import { prefs } from '../lib/prefs';
 
 const STEPS: [target: string, title: string, text: string][] = [
   ['log', 'Log from anywhere', 'This button floats here on every screen. Food, water, weight, training or a photo: it all starts with it.'],
-  ['coach', 'Ask Leonidas', 'Your virtual coach. Ask anything about your figures and what to do next.'],
+  ['coach', 'Ask your coach', 'Your virtual coach. Ask anything about your figures and what to do next.'],
   ['account', 'Your account', 'Your login, goal, allergies, reminders, settings and backups.'],
   ['streak', 'Today', 'The circle shows how much of today is in. Enter anything and the day counts towards your streak. The more of the day you fill in, the better the medal, from bronze to diamond. Rest days count too.'],
   ['eating', 'How to eat today', 'Today\'s eating pattern and protein, worked out from your answers. The ⓘ explains any of it.'],

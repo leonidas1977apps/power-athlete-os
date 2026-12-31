@@ -8,6 +8,7 @@ import { hasTarget, type Journey as Road, type Status } from '../../engine/journ
 import { PACES } from '../../engine/targets';
 import { sessionsOn } from '../../engine/week';
 import { askLeonidas } from '../Coach';
+import { coachName } from '../../lib/coachName';
 import { Button, Card, Segmented } from '../ui';
 import { useGoals } from './useGoals';
 import Trajectory from './Trajectory';
@@ -103,7 +104,7 @@ function TargetRoad({ road, pace, setPace }: { road: Road; pace: number | undefi
       {road.lost > 0 && active.length > 0 && <p className="text-sm text-warn">▲ Healing: {active.map((i) => areaLabel(i.area).toLowerCase()).join(', ')}. Dates allow about {road.lost} extra day{road.lost === 1 ? '' : 's'}.</p>}
       <Week />
       <Events />
-      <Button variant="primary" className="w-full" onClick={() => askLeonidas(question)}>Ask Leonidas how to get there</Button>
+      <Button variant="primary" className="w-full" onClick={() => askLeonidas(question)}>Ask {coachName()} how to get there</Button>
       <p className="text-xs text-muted">Weight is judged on your seven-day average. Dates are estimates; real progress is rarely a straight line.</p>
     </>
   );
@@ -121,7 +122,7 @@ export default function Journey() {
             <p className="text-sm">{!state.profile ? 'Set a goal and your road to it appears here.' : hasTarget(state.profile) ? 'Your road appears once there is a weight to start from.' : 'Your goal is built on turning up, week after week. Here is where you stand.'}</p>
             {state.profile && <Week />}
             <Events />
-            <Button variant="primary" className="w-full" onClick={() => askLeonidas('What should I focus on to move towards my goal?')}>Ask Leonidas what to focus on</Button>
+            <Button variant="primary" className="w-full" onClick={() => askLeonidas('What should I focus on to move towards my goal?')}>Ask {coachName()} what to focus on</Button>
           </>
         )}
       </div>

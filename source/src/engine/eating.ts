@@ -5,6 +5,9 @@ import type { EatingTimes, Nutrition } from '../types';
 
 /** A late night never leaves less than this to eat in. */
 const SHORTEST = 180;
+/** How much of an early start is given back each day, and the furthest ahead a day can run. */
+const STEP = 60;
+const EARLIEST = 240;
 const HOURS: Partial<Record<Nutrition, number>> = { '16:8': 16, '18:6': 18 };
 
 export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -29,24 +32,37 @@ export interface EatingWindow {
 export function eatingWindow(date: string, nutritionOf: (d: string) => Nutrition, times: EatingTimes): EatingWindow | null {
   let previous: number | undefined;
   let result: EatingWindow | null = null;
-  // Start two days back, so a late night carries forward.
-  for (const d of [addDays(date, -2), addDays(date, -1), date]) {
+  // How far ahead of the usual times they are running, in minutes (zero or below), and when an early finish frees the next day.
+  let early = 0;
+  let freeAt: number | undefined;
+  // Start two weeks back, so a late night or an early start carries forward until it has worked itself out.
+  for (let ago = 14; ago >= 0; ago--) {
+    const d = addDays(date, -ago);
     const hours = HOURS[nutritionOf(d)];
     const day = times.days[weekdayIndex(d)] ?? {};
     const log = times.log[d] ?? {};
     if (!hours || (log.off ?? day.off)) {
       previous = undefined;
       result = null;
+      early = 0;
+      freeAt = undefined;
       continue;
     }
     const usualOpen = toMin(day.first ?? times.usual);
     const lastMeal = previous == null ? undefined : previous - 1440;
-    const open = log.first ? toMin(log.first) : Math.max(usualOpen, lastMeal == null ? 0 : lastMeal + hours * 60);
+    if (freeAt != null) early = Math.max(-EARLIEST, Math.min(0, freeAt - usualOpen));
+    const open = log.first ? toMin(log.first) : Math.max(usualOpen + early, lastMeal == null ? 0 : lastMeal + hours * 60);
     const last = log.last ?? day.last;
     const planned = last ? after(last, usualOpen) : usualOpen + (24 - hours) * 60;
-    const close = Math.max(planned, open + SHORTEST);
+    // Starting early ends early too. A time they gave for tonight stands as given.
+    const shift = log.last ? 0 : log.first ? Math.min(0, open - usualOpen) : early;
+    const close = Math.max(planned + shift, open + SHORTEST);
     result = { open, close, fastHours: hours, usualOpen, lastMeal };
     previous = log.done ? after(log.done, Math.min(open, usualOpen)) : close;
+    // Finishing early lets the next day open early; otherwise any head start shrinks by a step a day.
+    const finishedEarly = !!log.done && previous < close;
+    freeAt = finishedEarly ? previous + hours * 60 - 1440 : undefined;
+    early = Math.min(0, (log.first ? open - usualOpen : early) + STEP);
   }
   return result;
 }

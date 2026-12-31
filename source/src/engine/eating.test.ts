@@ -24,6 +24,18 @@ describe('eating window', () => {
     expect(show(eatingWindow(saturday, six, times({ log: { [friday]: { done: '22:00' }, [saturday]: { first: '12:00' } } })))).toEqual(['12:00', '18:00']);
   });
   it('has none on a day off', () => expect(eatingWindow(saturday, six, times({ days: { 5: { off: true } } }))).toBeNull());
+  it('eases back by an hour a day after starting early', () => {
+    const t = times({ log: { [friday]: { first: '09:00' } } });
+    expect(show(eatingWindow(friday, six, t))).toEqual(['09:00', '15:00']);
+    expect(show(eatingWindow(saturday, six, t))).toEqual(['10:00', '16:00']);
+    expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['11:00', '17:00']);
+    expect(show(eatingWindow('2027-01-04', six, t))).toEqual(['12:00', '18:00']);
+  });
+  it('opens early after a fast started early, then eases back', () => {
+    const t = times({ log: { [friday]: { done: '16:00' } } });
+    expect(show(eatingWindow(saturday, six, t))).toEqual(['10:00', '16:00']);
+    expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['11:00', '17:00']);
+  });
   it('knows where the day stands', () => {
     const w = eatingWindow(friday, six, times())!;
     expect(eatingStatus(600, w)).toBe('before');

@@ -1,4 +1,5 @@
 // Every explanation behind an ⓘ button. Figures come from the live settings, so edits are reflected here.
+import { coachName } from './lib/coachName';
 import type { Config } from './db';
 
 export interface Help { title: string; what: string; why?: string; how?: string[] }
@@ -177,7 +178,7 @@ const entries = {
   }),
   sleepHabits: () => ({
     title: 'Sleep habits',
-    what: 'How long you take to fall asleep and how often you wake shape the general advice shown here, and what Leonidas knows about your nights.',
+    what: `How long you take to fall asleep and how often you wake shape the general advice shown here, and what ${coachName()} knows about your nights.`,
     how: ['The advice follows NHS pages on sleep and on getting up to pass urine at night.', 'The one-hour and two-hour reminder times are starting points, not rules. Change them to suit you.', 'This does not diagnose anything. Frequent or lasting problems are worth taking to your GP.'],
   }),
   milestones: () => ({
