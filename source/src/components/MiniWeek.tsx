@@ -29,11 +29,11 @@ export default function MiniWeek({ pick, goal, colour, label }: { pick: (d: Dail
   const counted = shown.filter((d) => d.value);
   return (
     <div className="mt-3">
-      <div ref={track} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={track} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))} className="-mx-1 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {weeks.map((days, w) => {
           const top = Math.max(goal ?? 0, ...days.map((d) => d.value), 1);
           return (
-            <div key={days[0].date} role="img" aria-hidden={w !== at} aria-label={`${label}, ${range(w)}: ${days.map((d) => `${fmtDate(d.date, { weekday: 'long' })} ${d.value.toLocaleString('en-GB')}`).join(', ')}`} className="w-full flex-none snap-start snap-always">
+            <div key={days[0].date} role="img" aria-hidden={w !== at} aria-label={`${label}, ${range(w)}: ${days.map((d) => `${fmtDate(d.date, { weekday: 'long' })} ${d.value.toLocaleString('en-GB')}`).join(', ')}`} className="w-full flex-none snap-start snap-always px-1">
               <div aria-hidden className="relative flex h-16 items-end gap-2">
                 {goal != null && <span className="absolute inset-x-0 border-t border-dashed border-muted/60" style={{ bottom: `${(goal / top) * 100}%` }} />}
                 {days.map((d) => <span key={d.date} className={`flex-1 rounded-t-md ${d.value ? colour : 'bg-raised'} ${d.date === today ? '' : 'opacity-60'}`} style={{ height: d.value ? `${Math.max(6, (d.value / top) * 100)}%` : '6%' }} />)}

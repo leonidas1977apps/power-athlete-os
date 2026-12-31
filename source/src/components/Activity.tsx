@@ -3,6 +3,9 @@ import { useApp } from '../data';
 import { patchState } from '../db';
 import { STEPS, stepsLine } from '../engine/activity';
 import { guard } from '../engine/targets';
+import { addDays } from '../engine/dates';
+import Spark from './Spark';
+import type { Daily } from '../types';
 import { Sheet } from './Info';
 import MiniWeek from './MiniWeek';
 import Rolled from './Rolled';
@@ -14,16 +17,21 @@ const n = (x: number) => Math.round(x).toLocaleString('en-GB');
 const bar = 'mt-2 flex h-3 overflow-hidden rounded-full bg-raised';
 const grow = 'transition-[width] duration-700 motion-reduce:transition-none';
 
+/** The figures recorded in the same seven days as the bars, oldest first. */
+const lastWeek = (daily: Daily[], today: string, pick: (d: Daily) => number | undefined) =>
+  daily.filter((d) => d.date > addDays(today, -7) && d.date <= today).sort((a, b) => a.date.localeCompare(b.date)).flatMap((d) => pick(d) || []);
+
 export function StepsCard() {
   const { daily, state, today } = useApp();
   const steps = daily.find((d) => d.date === today)?.steps;
   const goal = state.stepGoal ?? STEPS.suggested;
   const [editing, setEditing] = useState<number | null>(null);
+  const walked = lastWeek(daily, today, (d) => d.steps);
   return (
-    <Card title="Steps" info="steps">
+    <Card title="Steps" info="steps" right={<button type="button" onClick={() => setEditing(goal)} className="-my-3 min-h-11 text-xs font-semibold text-muted">{state.stepGoal ? 'Change goal' : 'Set my goal'} ›</button>}>
       <div className="flex items-end justify-between gap-3">
-        <p><span className="text-5xl font-bold tracking-tight tabular-nums"><Rolled id={`steps ${today}`} value={steps ?? 0} format={n} /></span> <span className="text-sm text-muted">of {n(goal)}</span></p>
-        <button type="button" onClick={() => setEditing(goal)} className="min-h-11 flex-none text-sm font-semibold underline">{state.stepGoal ? 'Change goal' : 'Set my goal'}</button>
+        <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`steps ${today}`} value={steps ?? 0} format={n} /></span> <span className="whitespace-nowrap text-sm text-muted">of {n(goal)}</span></p>
+        <Spark className="text-accent2" points={walked} target={goal} label={`Steps on the last ${walked.length} days recorded: ${walked.map(n).join(', ')}. Goal ${n(goal)}.`} />
       </div>
       <div aria-hidden className={bar}><div className={`fab ${grow}`} style={{ width: `${Math.min(100, ((steps ?? 0) / goal) * 100)}%` }} /></div>
       <p className="mt-1 text-sm text-muted">{steps == null ? 'Nothing synced for today yet.' : stepsLine(steps, goal)}</p>
@@ -43,6 +51,7 @@ export function BurnCard() {
   // Calorie figures stay hidden from anyone they are hidden from elsewhere.
   if (state.profile && guard(state.profile).hideNumbers) return null;
   const d = daily.find((x) => x.date === today);
+  const burned = lastWeek(daily, today, (x) => x.burnKcal);
   const active = d?.activeKcal ?? 0;
   const total = Math.max(d?.burnKcal ?? 0, active);
   const resting = total - active;
@@ -54,7 +63,10 @@ export function BurnCard() {
   );
   return (
     <Card title="Energy burned" info="energyBurned">
-      <p><span className="text-5xl font-bold tracking-tight tabular-nums"><Rolled id={`burn ${today}`} value={total} format={n} /></span> <span className="text-sm text-muted">kcal so far</span></p>
+      <div className="flex items-end justify-between gap-3">
+        <p><span className="text-4xl font-bold tracking-tight tabular-nums"><Rolled id={`burn ${today}`} value={total} format={n} /></span> <span className="whitespace-nowrap text-sm text-muted">kcal so far</span></p>
+        <Spark className="text-train" points={burned} label={`Energy burned on the last ${burned.length} days recorded: ${burned.map(n).join(', ')} kcal.`} />
+      </div>
       <div aria-hidden className={bar}>
         <div className={`bg-body ${grow}`} style={{ width: part(resting) }} />
         <div className={`bg-train ${grow}`} style={{ width: part(active) }} />
