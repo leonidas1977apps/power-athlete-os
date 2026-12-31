@@ -1,4 +1,6 @@
 import { AccountCard } from '../components/Account';
+import SleepTarget from '../components/SleepTarget';
+import { SLEEP_GOAL } from '../lib/sleepGoal';
 import SleepQuestions from '../components/SleepQuestions';
 import { sleepAdvice } from '../engine/sleepHabits';
 import ReminderSettingsCard from '../components/Reminders';
@@ -78,6 +80,8 @@ function SleepHabitsCard() {
   return (
     <Collapsible info="sleepHabits" title="Sleep habits" summary={advice.length ? 'Some things to try' : profile.sleep ? 'No concerns noted' : 'Three quick questions'}>
       <Field label="Usual bedtime"><input type="time" value={profile.bedtime} onChange={(e) => e.target.value && void patchState({ profile: { ...profile, bedtime: e.target.value } })} /></Field>
+      <SleepTarget value={state.sleepGoal ?? SLEEP_GOAL} onChange={(sleepGoal) => void patchState({ sleepGoal })} />
+      <p className="text-xs text-muted">Nights that reach this count towards your Sleep badges. Adults are usually advised 7 to 9 hours.</p>
       <SleepQuestions value={profile.sleep} onChange={(sleep) => void patchState({ profile: { ...profile, sleep } })} />
       {advice.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{advice.map((t) => <li key={t}>{t}</li>)}</ul>}
       <p className="text-xs text-muted">General public-health guidance, not a diagnosis. Screens-off and last-drink reminders are under Reminders below; check their times if you change your bedtime.</p>

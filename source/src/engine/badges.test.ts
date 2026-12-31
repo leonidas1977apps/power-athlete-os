@@ -5,7 +5,7 @@ import { badges, latest, nextTier } from './badges';
 
 const today = '2026-06-30';
 const day = (ago: number, more: Partial<Daily>) => ({ date: addDays(today, -ago), ...more }) as Daily;
-const build = (daily: Daily[]) => badges({ daily, scans: [], today, waterGoal: 2000, stepGoal: 8000, journey: null });
+const build = (daily: Daily[]) => badges({ daily, scans: [], today, waterGoal: 2000, stepGoal: 8000, sleepGoal: 420, journey: null });
 
 describe('badges', () => {
   it('dates each badge from the day it was reached', () => {

@@ -96,11 +96,11 @@ function Effects() {
 }
 
 const TIERS = [
-  { key: 'red', label: 'Red: exclude', tone: 'critical', icon: '■' },
-  { key: 'amber', label: 'Amber: limit / rotate', tone: 'warn', icon: '▲' },
-  { key: 'watch', label: 'Watchlist: monitor', tone: 'volt', icon: '◆' },
-  { key: 'low', label: 'Low (below watchlist)', tone: 'plain', icon: '○' },
-  { key: 'green', label: 'Green: preferred core', tone: 'good', icon: '✓' },
+  { key: 'red', label: 'Red: exclude', tone: 'critical' },
+  { key: 'amber', label: 'Amber: limit / rotate', tone: 'warn' },
+  { key: 'watch', label: 'Watchlist: monitor', tone: 'volt' },
+  { key: 'low', label: 'Low (below watchlist)', tone: 'plain' },
+  { key: 'green', label: 'Green: preferred core', tone: 'good' },
 ] as const;
 
 // The same colours as the figures in the lists below, so the pills work as their key.
@@ -132,7 +132,7 @@ function Foods() {
         const items = match.filter((f) => tierOf(f) === t.key).sort((a, b) => b.uml - a.uml || a.name.localeCompare(b.name));
         if (!items.length) return null;
         return (
-          <Card key={t.key} title={`${t.icon} ${t.label}`} info={t.key === firstTier ? 'foods' : undefined}>
+          <Card key={t.key} title={t.label} info={t.key === firstTier ? 'foods' : undefined}>
             <ul className="divide-y divide-line">
               {items.map((f) => (
                 <li key={foods.foods.indexOf(f)} className="flex items-start justify-between gap-3 py-2 text-sm">

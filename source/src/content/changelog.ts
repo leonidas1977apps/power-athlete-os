@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 50, date: '2026-12-31', title: 'Badges you can spin', items: ['Tap a badge to see it large, spin it and read what it is for and what comes next', 'Badge cards have more room and Show all is centred', 'Sleep badges now count nights that reach your sleep target, set in your account', 'No shapes on the food group headings'] },
   { build: 49, date: '2026-12-31', title: 'Tidier food colour key', items: ['The colour key on Biology has no shapes and sits on one line'] },
   { build: 48, date: '2026-12-31', title: 'Navigation fixed', items: ['The tabs at the bottom change page again, after a fault since Build 46'] },
   { build: 47, date: '2026-12-31', title: 'See-through Top button', items: ['The Top button is see-through over content and solid once it is clear at the end of a page'] },

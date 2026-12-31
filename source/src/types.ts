@@ -66,6 +66,8 @@ export interface AppState {
   events?: PlannedEvent[];
   /** Steps a day the person is aiming for. Undefined until they choose. */
   stepGoal?: number;
+  /** Minutes of sleep aimed for each night. */
+  sleepGoal?: number;
   dietBreaks: DietBreakEvent[];
   triggered: string[];
   extraDeloadWeeks: string[]; // Monday dates of manually added deload weeks

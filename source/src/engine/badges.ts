@@ -18,7 +18,7 @@ export interface Category {
   unit: string;
 }
 
-export interface BadgeData { daily: Daily[]; scans: Scan[]; today: string; waterGoal: number; stepGoal: number; journey?: Journey | null }
+export interface BadgeData { daily: Daily[]; scans: Scan[]; today: string; waterGoal: number; stepGoal: number; sleepGoal: number; journey?: Journey | null }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
@@ -27,7 +27,7 @@ function counted(key: BadgeKey, title: string, unit: string, dates: string[], go
   return { key, title, unit, current: dates.length, tiers: goals.map((goal) => ({ goal, label: label(goal), earned: dates[goal - 1] })) };
 }
 
-export function badges({ daily, scans, today, waterGoal, stepGoal, journey }: BadgeData): Category[] {
+export function badges({ daily, scans, today, waterGoal, stepGoal, sleepGoal, journey }: BadgeData): Category[] {
   const days = daily.filter((d) => d.date <= today).sort((a, b) => a.date.localeCompare(b.date));
   const weighed = [...new Set(scans.filter((s) => s.weightKg != null && s.date <= today).map((s) => s.date))].sort();
   const dates = (test: (d: Daily) => unknown) => days.filter(test).map((d) => d.date);
@@ -66,7 +66,7 @@ export function badges({ daily, scans, today, waterGoal, stepGoal, journey }: Ba
     counted('water', 'Water', 'goal days', dates((d) => (d.water ?? 0) >= waterGoal), [1, 7, 30, 100, 200], (n) => (n === 1 ? 'First full day' : `${n} days at your goal`)),
     counted('food', 'Food diary', 'days', dates((d) => d.foods?.length || d.calories != null), [1, 7, 30, 100, 200], (n) => plural(n, 'day logged', 'days logged')),
     counted('steps', 'Steps', 'goal days', dates((d) => (d.steps ?? 0) >= stepGoal), [1, 7, 30, 100], (n) => (n === 1 ? 'Step goal met' : `${n} days at your goal`)),
-    counted('sleep', 'Sleep', 'nights', dates((d) => d.sleepMin != null), [7, 30, 100, 200], (n) => plural(n, 'night')),
+    counted('sleep', 'Sleep', 'nights on target', dates((d) => (d.sleepMin ?? 0) >= sleepGoal), [7, 30, 100, 200], (n) => `${n} nights on target`),
     counted('weighIns', 'Weigh-ins', 'weigh-ins', weighed, [1, 10, 30, 100], (n) => plural(n, 'weigh-in')),
   ];
   if (journey) {
