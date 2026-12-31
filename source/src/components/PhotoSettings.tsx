@@ -26,6 +26,9 @@ export function Service({ which, onChange }: { which: Provider; onChange: () => 
       {saved ? (
         <div className="space-y-2">
           <p className="text-sm font-semibold text-volt">✓ {s.keyLabel} saved on this device</p>
+          {/* Enough to compare with the service's own page, without showing the key. */}
+          <p className="text-xs text-muted">Starts {getKey(which).slice(0, 4)}, ends {getKey(which).slice(-4)}, {getKey(which).length} characters.</p>
+          {!s.shape.test(getKey(which)) && <p className="text-sm font-semibold text-warn">▲ This does not look like {s.article} {s.name} key, which usually starts {s.starts}. Remove it and copy the key again.</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" disabled={test === 'Testing…'} onClick={() => void check()}>Test key</Button>
             <Button onClick={() => { store(''); setTest(''); }}>Remove saved key</Button>
@@ -34,7 +37,7 @@ export function Service({ which, onChange }: { which: Provider; onChange: () => 
         </div>
       ) : (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); store(typed.trim()); setTyped(''); }}>
-          <Field label={s.keyLabel}><input type="password" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
+          <Field label={s.keyLabel}><input type="password" autoComplete="new-password" value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
           <p className="text-xs text-muted">{s.hint}</p>
           <Button variant="primary" type="submit" disabled={!typed.trim()}>Save key on this device</Button>
         </form>

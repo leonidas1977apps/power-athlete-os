@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { Area, ComposedChart, ReferenceDot, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { useApp } from '../data';
 import { guard } from '../engine/targets';
 import { addDays, fmtDate } from '../engine/dates';
+import { story } from '../engine/story';
 import { exploreRows, GROUPS, MOST, showValue, type Group, type Metric, type Row } from '../engine/explore';
 import { Chip, Field, Segmented } from './ui';
 
 const COLOURS = ['var(--color-s1)', 'var(--color-s2)', 'var(--color-s3)'];
 const RANGES = [{ value: 7, label: 'W' }, { value: 30, label: 'M' }, { value: 91, label: '3M' }, { value: 365, label: 'Y' }, { value: 0, label: 'All' }] as const;
 const FIRST: Record<Group['key'], string[]> = { body: ['weightKg', 'bodyFatPct', 'leanMassKg'], recovery: ['hrv', 'sleepMin', 'rhr'], training: ['minutes', 'intensity'], nutrition: ['kcal', 'protein'] };
-/** Room the plot leaves for the axis on the left and the margin on the right, so a finger maps to the right day. */
-const AXIS = 44, EDGE = 10;
+/** The margin the plot leaves at each side, so a finger maps to the right day. */
+const EDGE = 14;
 
 /** A full-screen view for reading trends and laying up to three related ones against each other. */
 export default function Explorer({ start, onClose }: { start: Group['key']; onClose: () => void }) {
@@ -108,7 +109,7 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
             <Scrub rows={rows} onPick={setAt}>
               {mode === 'together'
                 ? <Plot rows={rows} at={chosen.date} metrics={shown} colours={COLOURS} scaled />
-                : shown.map((m, i) => <Plot key={m.key} rows={rows} at={chosen.date} metrics={[m]} colours={[COLOURS[i]]} />)}
+                : shown.map((m, i) => <Plot key={m.key} rows={rows} at={chosen.date} metrics={[m]} colours={[COLOURS[i]]} dates={i === shown.length - 1} />)}
             </Scrub>
             <p className="text-xs text-muted">{mode === 'together' ? 'Each line is stretched to its own highest and lowest, to compare shape. Read the figures above.' : 'Drag across the graphs to read a day.'}</p>
           </>}
@@ -123,7 +124,7 @@ export default function Explorer({ start, onClose }: { start: Group['key']; onCl
 function Scrub({ rows, onPick, children }: { rows: Row[]; onPick: (date: string) => void; children: React.ReactNode }) {
   const pick = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const part = (e.clientX - r.left - AXIS) / Math.max(1, r.width - AXIS - EDGE);
+    const part = (e.clientX - r.left - EDGE) / Math.max(1, r.width - 2 * EDGE);
     onPick(rows[Math.round(Math.max(0, Math.min(1, part)) * (rows.length - 1))].date);
   };
   return (
@@ -133,23 +134,37 @@ function Scrub({ rows, onPick, children }: { rows: Row[]; onPick: (date: string)
   );
 }
 
-function Plot({ rows, metrics, colours, at, scaled }: { rows: Row[]; metrics: Metric[]; colours: string[]; at: string; scaled?: boolean }) {
+/** The same look as the story graph on Trends: a smooth line, a soft fill, and the high and low days named. */
+function Plot({ rows, metrics, colours, at, scaled, dates = true }: { rows: Row[]; metrics: Metric[]; colours: string[]; at: string; scaled?: boolean; dates?: boolean }) {
+  const id = useId();
   const m = metrics[0];
-  const few = rows.filter((r) => r[m.key] != null).length <= 35;
-  const empty = !scaled && !rows.some((r) => r[m.key] != null);
+  const points = rows.flatMap((r) => (typeof r[m.key] === 'number' ? [{ date: r.date, value: r[m.key] as number }] : []));
+  const told = story(points);
+  const chosen = rows.find((r) => r.date === at);
+  // Labels near either side start or end at their point, so they stay on the screen.
+  const anchor = (date: string) => { const part = rows.findIndex((r) => r.date === date) / Math.max(1, rows.length - 1); return part < 0.18 ? 'start' : part > 0.82 ? 'end' : 'middle'; };
   return (
-    <div className="relative min-h-20 flex-1">
-      {!scaled && <p className="pointer-events-none absolute top-0 left-12 z-10 text-xs font-semibold text-muted">{m.label}{empty && ': nothing recorded in this range'}</p>}
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={rows} margin={{ top: 18, right: EDGE, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="var(--color-line)" vertical={false} />
-          <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { day: 'numeric', month: 'short' })} stroke="var(--color-muted)" fontSize={11} minTickGap={40} tickLine={false} />
-          <YAxis width={AXIS} domain={scaled ? [-5, 105] : ['auto', 'auto']} tick={scaled ? false : undefined} stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false}
-            tickFormatter={(n) => (m.unit === 'h' ? `${Math.round(n * 10) / 10}h` : String(Math.round(n * 10) / 10))} />
-          <ReferenceLine x={at} stroke="var(--color-ink)" strokeOpacity={0.6} />
-          {metrics.map((x, i) => <Line key={x.key} dataKey={scaled ? `${x.key}:scaled` : x.key} stroke={colours[i]} strokeWidth={2} dot={few ? { r: 2.5, fill: colours[i], stroke: 'none' } : false} connectNulls isAnimationActive={false} />)}
-        </LineChart>
-      </ResponsiveContainer>
+    <div className={`relative flex flex-1 flex-col ${dates ? 'min-h-32' : 'min-h-24'}`}>
+      {!scaled && <p className="px-3.5 text-sm font-bold">{m.label}{!told && <span className="font-normal text-muted">: nothing recorded in this range</span>}</p>}
+      <div className="min-h-0 flex-1">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={rows} margin={{ top: 4, right: EDGE, bottom: 0, left: EDGE }}>
+            <defs>
+              {metrics.map((x, i) => <linearGradient key={x.key} id={`${id}${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: colours[i], stopOpacity: scaled ? 0.2 : 0.45 }} /><stop offset="1" style={{ stopColor: colours[i], stopOpacity: 0 }} /></linearGradient>)}
+            </defs>
+            <XAxis dataKey="date" hide={!dates} tickFormatter={(d) => fmtDate(d, { day: 'numeric', month: 'short' })} stroke="var(--color-muted)" fontSize={11} minTickGap={40} tickLine={false} axisLine={false} />
+            {/* Room above and below the line for the two labels. */}
+            <YAxis hide domain={scaled ? [0, 100] : ['dataMin', 'dataMax']} padding={{ top: 20, bottom: 20 }} />
+            <ReferenceLine x={at} stroke="var(--color-muted)" />
+            {metrics.map((x, i) => <Area key={x.key} type="monotone" dataKey={scaled ? `${x.key}:scaled` : x.key} stroke={colours[i]} strokeWidth={3} fill={`url(#${id}${i})`} baseValue="dataMin" dot={points.length === 1 ? { r: 5, fill: colours[i] } : false} activeDot={false} connectNulls isAnimationActive={false} />)}
+            {!scaled && told && !told.flat && ([[told.high, 'High', -13], [told.low, 'Low', 17]] as const).map(([n, word, dy]) => (
+              <ReferenceDot key={word} x={points[n].date} y={points[n].value} r={5} fill="var(--color-bg)" stroke={colours[0]} strokeWidth={3}
+                label={({ viewBox }: any) => <text x={viewBox.x + viewBox.width / 2} y={viewBox.y + viewBox.height / 2 + dy} textAnchor={anchor(points[n].date)} dominantBaseline="middle" fontSize={12} fontWeight={700} fill="var(--color-muted)">{word} {showValue(m, points[n].value)}</text>} />
+            ))}
+            {!scaled && chosen && typeof chosen[m.key] === 'number' && <ReferenceDot x={at} y={chosen[m.key] as number} r={5} fill={colours[0]} stroke="var(--color-bg)" strokeWidth={2} />}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
