@@ -27,16 +27,24 @@ import Log from './screens/Log';
 import Trends from './screens/Trends';
 import Biology from './screens/Biology';
 import Settings from './screens/Settings';
+import BadgesScreen from './screens/Badges';
+import { markSeen, useNews } from './components/goals/news';
 
 const TABS = [
   { id: 'today', label: 'Today', screen: Today, icon: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10' },
   { id: 'log', label: 'Log', screen: Log, icon: 'M12 5v14M5 12h14' },
   { id: 'trends', label: 'Trends', screen: Trends, icon: 'M4 19V5M4 19h16M7 15l4-5 3 3 5-6' },
   { id: 'biology', label: 'Biology', screen: Biology, icon: 'M7 3c0 8 10 10 10 18M17 3C17 11 7 13 7 21M9 7h6M9 17h6' },
-  { id: 'plan', label: 'Plan', screen: Settings, icon: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4' },
+  { id: 'badges', label: 'Badges', screen: BadgesScreen, icon: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7' },
 ];
+/** Screens reached from somewhere other than the bar at the bottom. */
+const ROUTES = [...TABS, { id: 'account', screen: Settings }];
 
-const tabFromHash = () => (['#setup', '#intro'].includes(location.hash) || TABS.some((t) => t.id === location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+const tabFromHash = () => {
+  // Plan now lives in the account, so old links still land there.
+  const hash = location.hash === '#plan' ? 'account' : location.hash.slice(1);
+  return ['setup', 'intro'].includes(hash) || ROUTES.some((t) => t.id === hash) ? hash : 'today';
+};
 
 /** A first visit sees the intro, then setup, until setup has been completed or skipped. */
 function Gate({ tab, children }: { tab: string; children: ReactNode }) {
@@ -142,7 +150,7 @@ export default function App() {
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
-  const Screen = (TABS.find((t) => t.id === tab) ?? TABS[0]).screen;
+  const Screen = (ROUTES.find((t) => t.id === tab) ?? ROUTES[0]).screen;
   // Tabs fade through once you start moving between them; the first screen is simply there, so the tour can measure it.
   const [firstTab] = useState(tab);
   const moved = useRef(false);
@@ -153,7 +161,7 @@ export default function App() {
       <PullToRefresh />
       <Failsafe><DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <LockGate><Gate tab={tab}>
-        <TopBar />
+        <TopBar tab={tab} />
         <main key={tab} className={`${moved.current ? 'enter-fade ' : ''}mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]`}>
           <Recovery key={tab}>
             <Screen />
@@ -182,7 +190,7 @@ function DemoStrip() {
 }
 
 /** Stays put while the page scrolls, so logging is always one tap away. */
-function TopBar() {
+function TopBar({ tab }: { tab: string }) {
   const bar = useRef<HTMLDivElement>(null);
   // Pinned rows sit under the bar, which is taller while the demo strip shows.
   useEffect(() => {
@@ -197,7 +205,7 @@ function TopBar() {
         <p className="text-xl"><Brand /></p>
         <span className="flex items-center gap-2">
           <CoachButton />
-          <AccountButton />
+          <AccountButton current={tab === 'account'} />
         </span>
       </div>
       <DemoStrip />
@@ -206,14 +214,18 @@ function TopBar() {
 }
 
 function Nav({ tab }: { tab: string }) {
+  const { earned, fresh, first } = useNews();
+  // Badges already held when this arrived are not news.
+  useEffect(() => { if (first) markSeen(earned); }, [first]);
   return (
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
           {TABS.map((t) => (
             <li key={t.id} className="flex-1">
-              <a href={`#${t.id}`} data-tour={`tab-${t.id}`} aria-current={tab === t.id ? 'page' : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${tab === t.id ? 'text-volt' : 'text-muted'}`}>
+              <a href={`#${t.id}`} data-tour={`tab-${t.id}`} aria-current={tab === t.id ? 'page' : undefined} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${tab === t.id ? 'text-volt' : 'text-muted'}`}>
                 <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>
                 {t.label}
+                {t.id === 'badges' && fresh.length > 0 && <span key={fresh.length} className="tick-pop absolute top-1.5 left-1/2 ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-volt px-1 text-[0.6875rem] text-on-volt">{fresh.length}<span className="sr-only"> new</span></span>}
               </a>
             </li>
           ))}

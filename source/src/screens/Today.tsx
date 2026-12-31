@@ -135,7 +135,7 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
         {window && `Eating window ${window.start} to ${window.end}. `}
         {!plan.protein ? 'No food today: water and electrolytes.' : goal ? `Protein about ${goal.t.protein}g.` : hidden || !plan.protein[1] ? '' : `Protein ${plan.protein[0]} to ${plan.protein[1]}g.`}
       </p>
-      {plan.diet.inBreak && !hidden && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate under Plan.'}</p>}
+      {plan.diet.inBreak && !hidden && <p className="text-sm">{maintenance ? `Maintenance: about ${maintenance} kcal.` : 'Set your maintenance calorie estimate in your account.'}</p>}
       <p className="text-sm">Training: {plan.session.title}</p>
       <p className="text-sm">Water: aim for {waterGoal(profile) / 1000} litres.</p>
       {plan.meso.isDeload && <p className="mt-1 text-sm font-semibold text-warn">Easy week: fewer lifting sets, and keep cardio gentle.</p>}

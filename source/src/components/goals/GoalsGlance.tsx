@@ -1,4 +1,4 @@
-// The short card on Today: the countdown and the latest badges, with the rest a tap away under Log.
+// The short card on Today: the countdown and the latest badges, with the rest a tap away on the Badges tab.
 import { latest, nextTier } from '../../engine/badges';
 import { guard } from '../../engine/targets';
 import { useApp } from '../../data';
@@ -7,18 +7,12 @@ import BadgeArt from './BadgeArt';
 import { face } from './Badges';
 import { useGoals } from './useGoals';
 
-/** Tells Log to open on its goals view. */
-export const GOALS_VIEW = 'athlete-os:show-goals';
-export function showGoals() {
-  sessionStorage.setItem(GOALS_VIEW, '1');
-  location.hash = '#log';
-}
+const showGoals = () => { location.hash = '#badges'; };
 
 export default function GoalsGlance() {
-  const { road, list } = useGoals();
+  const { road, shown } = useGoals();
   const { state } = useApp();
   const hidden = !!state.profile && guard(state.profile).hideNumbers;
-  const shown = list.filter((c) => !(hidden && (c.key === 'weight' || c.key === 'weighIns')));
   const recent = shown.flatMap((c) => { const t = latest(c); return t ? [{ c, t }] : []; }).sort((a, b) => b.t.earned!.localeCompare(a.t.earned!)).slice(0, 4);
   // The closest one still to earn.
   const next = shown.flatMap((c) => { const t = c.key === 'weight' ? undefined : nextTier(c); return t && c.current > 0 ? [{ c, t, share: c.current / t.goal }] : []; }).sort((a, b) => b.share - a.share)[0];

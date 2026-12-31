@@ -1,5 +1,6 @@
 import athlete from './seed/athlete.json';
 import foods from './seed/foods.json';
+import type { SleepHabits } from './engine/sleepHabits';
 
 export interface LegacyRow { period: string; weight: string; bodyFat: string; visceral: string; note: string }
 export type Athlete = Omit<typeof athlete, 'insights' | 'legacy' | 'failureAudit'> & { insights: { title: string; text: string }[]; legacy: LegacyRow[]; failureAudit: string[] };
@@ -91,6 +92,7 @@ export interface Profile {
   allergens: string[];
   health: string[];
   bedtime: string;
+  sleep?: SleepHabits;
   /** A daily calorie figure the person has set themselves. */
   kcalTarget?: number;
 }

@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { GUIDES, GuideBody } from './art/Guide';
-import { Sheet } from './Info';
 import { NewPassword, PasswordInput } from './Password';
 import { CreateForm, logOut } from './Lock';
 import { Button, Modal, Toggle } from './ui';
@@ -53,7 +52,8 @@ function Delete({ onClose }: { onClose: () => void }) {
   );
 }
 
-function AccountSheet({ onClose }: { onClose: () => void }) {
+/** The login, at the top of the account page. */
+export function AccountCard() {
   const [, refresh] = useState(0);
   const [panel, setPanel] = useState<'none' | 'create' | 'password' | 'delete'>('none');
   const [able, setAble] = useState(false);
@@ -62,11 +62,11 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
   const lock = loadLock();
   const done = (m: string) => { setMessage(m); setPanel('none'); refresh((n) => n + 1); };
   return (
-    <Sheet title="Your account" onClose={onClose}>
+    <section aria-label="Login and security" data-find="login" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
       {lock ? (
         <>
           <p>Signed in as <strong>{lock.user}</strong>.</p>
-          <Button variant="primary" className="w-full" onClick={() => { onClose(); logOut(); }}>Log out</Button>
+          <Button variant="primary" className="w-full" onClick={logOut}>Log out</Button>
           <Toggle label="Stay signed in on this device" hint="Off: you sign in each time you open the app, or after two minutes away." checked={staysSignedIn()} onChange={(v) => { setStaySignedIn(v); refresh((n) => n + 1); }} />
           {lock.passkey
             ? <Button className="w-full" onClick={() => { removeBiometrics(); done('Face ID or fingerprint turned off.'); }}>Turn off Face ID or fingerprint</Button>
@@ -88,20 +88,16 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
         <Button variant="danger" className="w-full" onClick={() => setPanel('delete')}>Delete account and all data</Button>
       </div>
       {panel === 'delete' && <Delete onClose={() => setPanel('none')} />}
-    </Sheet>
+    </section>
   );
 }
 
 /** Your training buddy's face, top right, opens your account. */
-export default function AccountButton() {
-  const [open, setOpen] = useState(false);
+export default function AccountButton({ current }: { current?: boolean }) {
   const who = prefs.guide();
   return (
-    <>
-      <button type="button" data-tour="account" aria-label="Your account" aria-haspopup="dialog" onClick={() => setOpen(true)} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full border-2 border-volt bg-raised">
-        <svg viewBox="45 5 30 30" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
-      </button>
-      {open && <AccountSheet onClose={() => setOpen(false)} />}
-    </>
+    <a href="#account" data-tour="account" aria-label="Your account" aria-current={current ? 'page' : undefined} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full bg-raised">
+      <svg viewBox="45 5 30 30" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
+    </a>
   );
 }

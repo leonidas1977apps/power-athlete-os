@@ -56,7 +56,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
     <Sheet title={source === 'photo' ? 'Check the estimate' : 'Check before saving'} onClose={onClose}
       actions={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!ready} onClick={save}>Add to diary</Button></>}>
       {source === 'photo' && <Banner tone="warn" title="A rough estimate from a picture"><p>Portions, oil and sauces are easy to get wrong. Correct anything you know. Ingredients are a guess too, so check anything you must avoid.</p></Banner>}
-      {!watching && rows.length > 0 && <Banner tone="info" title="Nothing to check this against yet"><p>Add allergies or intolerances under Plan, or a food sensitivity report under Biology, and matching foods will be flagged here.</p></Banner>}
+      {!watching && rows.length > 0 && <Banner tone="info" title="Nothing to check this against yet"><p>Add allergies or intolerances in your account, or a food sensitivity report under Biology, and matching foods will be flagged here.</p></Banner>}
       {watching > 0 && rows.length > 0 && !rows.some((r) => toCheck(r).length) && <p className="text-xs text-muted">Checked against your {watching} watch item{watching === 1 ? '' : 's'}: nothing matched. That does not prove it is safe.</p>}
       {rows.length > 0 && (
         <div className="rounded-xl border border-line p-3">
@@ -151,7 +151,7 @@ export function FoodAdd({ date }: { date: string }) {
 
   const withKey = (then: () => void) => {
     clear();
-    if (!getKey()) return setMessage('Photo estimates need your own API key. Add it under Plan, in "AI features".');
+    if (!getKey()) return setMessage('Photo estimates need your own API key. Add it in your account, under "AI features".');
     then();
   };
   const chosen = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void estimate(f); };

@@ -116,7 +116,7 @@ export default function DocImport() {
   const [found, setFound] = useState<Found | null>(null);
   const start = () => {
     setMessage('');
-    if (!getKey()) return setMessage('Reading documents needs your own API key. Add it under Plan, in "AI features".');
+    if (!getKey()) return setMessage('Reading documents needs your own API key. Add it in your account, under "AI features".');
     setConsent(true);
   };
   const read = async (file: File) => {

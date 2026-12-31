@@ -14,7 +14,6 @@ const FIRST = 3;
 
 /** Goes to the tab and brings the right part of it into view once it is there. */
 function go(tab: string, find: string) {
-  if (tab === 'account') return document.querySelector<HTMLElement>('[data-tour="account"] button, button[data-tour="account"]')?.click();
   location.hash = `#${tab}`;
   if (!find) return;
   let tries = 0;

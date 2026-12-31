@@ -7,7 +7,7 @@ import { prefs } from '../lib/prefs';
 const STEPS: [target: string, title: string, text: string][] = [
   ['log', 'Log from anywhere', 'This button floats here on every screen. Food, water, weight, training or a photo: it all starts with it.'],
   ['coach', 'Ask Leonidas', 'Your virtual coach. Ask anything about your figures and what to do next.'],
-  ['account', 'Your account', 'Log in or out, Face ID, your password, and deleting your data.'],
+  ['account', 'Your account', 'Your login, goal, allergies, reminders, settings and backups.'],
   ['streak', 'Today', 'The circle shows how much of today is in. Enter anything and the day counts towards your streak. The more of the day you fill in, the better the medal, from bronze to diamond. Rest days count too.'],
   ['eating', 'How to eat today', 'Today\'s eating pattern and protein, worked out from your answers. The ⓘ explains any of it.'],
   ['food', 'What is left in your day', 'Calories and protein fill up as you log. "Energy and macros" opens the detail.'],
@@ -16,7 +16,7 @@ const STEPS: [target: string, title: string, text: string][] = [
   ['tab-log', 'Log', 'Where everything is recorded: food, water, training, weight, supplements, mood and photos.'],
   ['tab-trends', 'Trends', 'Weight and other lines over weeks. One day means little; the line is what counts.'],
   ['tab-biology', 'Biology', 'Foods to watch, blood results and documents about you.'],
-  ['tab-plan', 'Plan', 'Change your goal, allergies and sore joints, and save a backup.'],
+  ['tab-badges', 'Badges', 'Your streak, your road to your goal and every badge. A number appears when there is something new.'],
 ];
 
 const find = (t: string) => document.querySelector<HTMLElement>(`[data-tour="${t}"]`);

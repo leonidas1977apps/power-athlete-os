@@ -32,7 +32,7 @@ export function TestTools() {
       {confirm && (
         <Modal title="Start again from the beginning?" actions={<><Button variant="primary" onClick={() => setConfirm(false)}>Keep my data</Button><Button variant="danger" onClick={() => void eraseAll()}>Erase everything</Button></>}>
           <p>This deletes every log, photo, result and setting in this app on this device, including your API key. It cannot be undone.</p>
-          <p className="text-muted">If you might want it back, save a backup first under Plan. Photos are not part of backups.</p>
+          <p className="text-muted">If you might want it back, save a backup first in your account. Photos are not part of backups.</p>
         </Modal>
       )}
     </div>

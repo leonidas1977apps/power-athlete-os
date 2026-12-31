@@ -28,7 +28,7 @@ function Feedback({ before, after }: { before: Photo; after: Photo }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   if (p && (p.age < 18 || p.health.includes('eating'))) return <p className="text-xs text-muted">AI comments on photos are switched off, based on your answers during setup.</p>;
-  if (!getKey()) return <p className="text-xs text-muted">For optional AI feedback, add your own API key under Plan, in "AI features".</p>;
+  if (!getKey()) return <p className="text-xs text-muted">For optional AI feedback, add your own API key in your account, under "AI features".</p>;
   const run = async () => {
     setAsk(false);
     setBusy(true);

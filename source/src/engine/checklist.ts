@@ -10,11 +10,11 @@ export const ITEMS = [
   { id: 'hasStepGoal', label: 'Choose your daily step goal', tab: 'today', find: 'steps' },
   { id: 'food', label: 'Log your first food', tab: 'log', find: 'food' },
   { id: 'synced', label: 'Bring in data from Google Health', tab: 'log', find: 'health-sync' },
-  { id: 'reminders', label: 'Turn on reminders', tab: 'plan', find: 'reminders' },
-  { id: 'lock', label: 'Lock the app with a password', tab: 'account', find: '' },
-  { id: 'chimes', label: 'Turn on confirmation sounds', tab: 'plan', find: 'sound' },
+  { id: 'reminders', label: 'Turn on reminders', tab: 'account', find: 'reminders' },
+  { id: 'lock', label: 'Lock the app with a password', tab: 'account', find: 'login' },
+  { id: 'chimes', label: 'Turn on confirmation sounds', tab: 'account', find: 'sound' },
   { id: 'photo', label: 'Add a progress photo', tab: 'log', find: 'photos' },
-  { id: 'backup', label: 'Save a backup of your records', tab: 'plan', find: 'backup' },
+  { id: 'backup', label: 'Save a backup of your records', tab: 'account', find: 'backup' },
 ] as const satisfies readonly { id: keyof Facts; label: string; tab: string; find: string }[];
 
 export const checklist = (facts: Facts) => ITEMS.map((i) => ({ ...i, done: facts[i.id] }));

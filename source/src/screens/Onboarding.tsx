@@ -12,6 +12,8 @@ import { useSlide } from '../lib/motion';
 import { slotFor } from '../engine/plan';
 import StepSlider from '../components/StepSlider';
 import TrainingWeek, { type DayKind } from '../components/TrainingWeek';
+import SleepQuestions from '../components/SleepQuestions';
+import { sleepAdvice } from '../engine/sleepHabits';
 import ReportUpload from '../components/ReportUpload';
 import Group from '../components/Group';
 import { STEPS as STEP_GOALS } from '../engine/activity';
@@ -328,6 +330,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <Group icon="sleep" tone="text-body" title="Sleep">
               <Field label="When do you usually go to sleep? Night shifts are fine."><input type="time" value={d.bedtime} onChange={(e) => e.target.value && set({ bedtime: e.target.value })} /></Field>
               <p className="text-xs text-muted">Used to time your evening reminders and to know when your day is over.</p>
+              <SleepQuestions value={d.sleep} onChange={(sleep) => set({ sleep })} />
+              <p className="text-xs text-muted">Optional. You can turn on screens-off and last-drink reminders after setup.</p>
+              {sleepAdvice(d.sleep).length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{sleepAdvice(d.sleep).map((t) => <li key={t}>{t}</li>)}</ul>}
             </Group>
             {profile && (
               <Group icon="training" tone="text-train" title="Your training week">
@@ -338,7 +343,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 <p role="status" className={`text-sm font-bold ${days.length < wanted ? 'text-warn' : 'text-volt'}`}>
                   {days.length < wanted ? `${days.length} chosen: ${wanted - days.length} more to go.` : `${days.length} training day${days.length === 1 ? '' : 's'}, ${7 - days.length} for rest.`}
                 </p>
-                <p className="text-xs text-muted">{fresh ? 'You can change any day later under Plan.' : changed ? 'These replace the sessions in your plan. Nothing you have logged changes.' : 'This is your current plan. It stays as it is unless you change a day.'}</p>
+                <p className="text-xs text-muted">{fresh ? 'You can change any day later in your account.' : changed ? 'These replace the sessions in your plan. Nothing you have logged changes.' : 'This is your current plan. It stays as it is unless you change a day.'}</p>
               </Group>
             )}
           </>

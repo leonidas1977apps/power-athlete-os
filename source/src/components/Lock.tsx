@@ -38,7 +38,7 @@ function Biometrics({ onDone }: { onDone: () => void }) {
       await addBiometrics();
       onDone();
     } catch {
-      setError('That did not complete. You can turn it on later under Plan.');
+      setError('That did not complete. You can turn it on later in your account.');
     }
   };
   return (

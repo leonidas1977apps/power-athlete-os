@@ -16,7 +16,7 @@ function Items({ release }: { release: Release }) {
   );
 }
 
-/** Every build and what it changed, under Plan. */
+/** Every build and what it changed, in your account. */
 export default function ChangeLog() {
   return (
     <Collapsible info="changelog" title="Change log" summary={VERSION_LABEL}>

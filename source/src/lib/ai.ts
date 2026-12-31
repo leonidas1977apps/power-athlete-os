@@ -90,9 +90,9 @@ export function refusal(status: number, reply: any): Error {
   const error = (Array.isArray(reply) ? reply[0] : reply)?.error;
   const said: string = error?.message ? ` ${provider().company} says: ${error.message}` : '';
   const make = (text: string, Kind: ErrorConstructor = Error) => new Kind(`${text}${said}`.slice(0, 320));
-  if (status === 401 || /api key not valid|incorrect api key/i.test(said)) return make('That API key was not accepted. Make a new one and save it under Plan, AI features.');
-  if (status === 403) return make('Your API account is not allowed to do this. Check the key and billing, or pick another model under Plan.');
-  if (status === 404) return make(`${provider().company} does not offer that model to your account. Pick another under Plan.`);
+  if (status === 401 || /api key not valid|incorrect api key/i.test(said)) return make('That API key was not accepted. Make a new one and save it in your account, under AI features.');
+  if (status === 403) return make('Your API account is not allowed to do this. Check the key and billing, or pick another model in your account.');
+  if (status === 404) return make(`${provider().company} does not offer that model to your account. Pick another in your account.`);
   if (status === 429) return make('The service is rate limiting you, or your credit or spend limit is used up.');
   if ([500, 502, 503, 504, 529].includes(status)) return new Busy(`The service is busy (${status}).`);
   return make(`The service returned an error (${status}).`, Refused as ErrorConstructor);

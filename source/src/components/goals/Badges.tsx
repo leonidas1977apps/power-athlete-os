@@ -2,8 +2,6 @@
 import { useState } from 'react';
 import { latest, nextTier, type Category } from '../../engine/badges';
 import { fmtDate } from '../../engine/dates';
-import { guard } from '../../engine/targets';
-import { useApp } from '../../data';
 import { Sheet } from '../Info';
 import BadgeArt from './BadgeArt';
 import { useGoals } from './useGoals';
@@ -39,12 +37,9 @@ function CategorySheet({ c, onClose }: { c: Category; onClose: () => void }) {
   );
 }
 
-export default function Badges() {
-  const { list } = useGoals();
-  const { state } = useApp();
+export default function Badges({ news = [] }: { news?: string[] }) {
+  const { shown } = useGoals();
   const [open, setOpen] = useState<Category['key'] | null>(null);
-  // Weight stays out of sight for anyone figures are hidden from.
-  const shown = list.filter((c) => !(state.profile && guard(state.profile).hideNumbers && (c.key === 'weight' || c.key === 'weighIns')));
   const earned = shown.reduce((n, c) => n + c.tiers.filter((t) => t.earned).length, 0);
   const picked = shown.find((c) => c.key === open);
   return (
@@ -58,10 +53,11 @@ export default function Badges() {
           const got = latest(c);
           const next = nextTier(c);
           const show = got ?? next ?? c.tiers[0];
+          const isNew = news.some((k) => k.startsWith(`${c.key}:`));
           return (
             <li key={c.key} className="flex">
-              <button type="button" aria-haspopup="dialog" onClick={() => setOpen(c.key)} className="card flex w-full flex-col items-center rounded-3xl border border-line bg-surface p-3 text-center">
-                <span className="self-start text-sm font-bold">{c.title}</span>
+              <button type="button" aria-haspopup="dialog" onClick={() => setOpen(c.key)} className={`card flex w-full flex-col items-center rounded-3xl border bg-surface p-3 text-center ${isNew ? 'art-pop border-volt' : 'border-line'}`}>
+                <span className="flex w-full items-center justify-between gap-2 text-sm font-bold">{c.title}{isNew && <span className="tick-pop rounded-full bg-volt px-2 py-0.5 text-xs text-on-volt">New</span>}</span>
                 <BadgeArt kind={c.key} figure={face(c, show.goal)} earned={!!got} />
                 <span className="mt-1 text-sm font-semibold">{got ? got.label : 'Not earned yet'}</span>
                 <span className="text-xs text-muted">{got ? date(got.earned!) : show.label}</span>

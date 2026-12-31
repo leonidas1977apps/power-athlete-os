@@ -64,7 +64,7 @@ export default function ClearData() {
       {confirm && (
         <Modal title="Delete these entries?" actions={<><Button variant="primary" onClick={() => setConfirm(false)}>Keep them</Button><Button variant="danger" onClick={() => void remove()}>Delete</Button></>}>
           <p>{picked.map((c) => c.label).join(', ')}. This covers every date and cannot be undone.</p>
-          <p className="text-muted">To be able to get them back, save a backup first under Plan. Photos are not part of backups.</p>
+          <p className="text-muted">To be able to get them back, save a backup first in your account. Photos are not part of backups.</p>
         </Modal>
       )}
     </div>

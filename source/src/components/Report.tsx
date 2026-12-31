@@ -227,7 +227,7 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
       </Card>
       <Card title="AI analysis" info="report">
         <div className="space-y-3 text-sm">
-          {!getKey() && !saved && <p className="text-muted">Add an AI key under Plan, in "AI features", for a fuller, written analysis. It will appear here.</p>}
+          {!getKey() && !saved && <p className="text-muted">Add an AI key in your account, under "AI features", for a fuller, written analysis. It will appear here.</p>}
           {getKey() && !saved && !job?.busy && <p>{provider().company} reads these figures against your goal and writes back here. It is kept on this device.</p>}
           {getKey() && !saved && !job?.busy && <Button variant="primary" className="w-full" disabled={!m.loggedDays} onClick={() => setConsent(true)}>{job?.error ? 'Try again' : 'Get AI analysis'}</Button>}
           {job?.busy && <Writing job={job} />}
@@ -240,7 +240,7 @@ export function ReportView({ initial = 'week', initialBack = 0 }: { initial?: Pe
                 </select>
               </label>
               <Button variant="primary" className="w-full" onClick={() => { setVia(next); setConsent(true); }}>Try with {PROVIDERS[next].company}</Button>
-              <p className="text-xs text-muted">It becomes your chosen service until you change it under Plan.</p>
+              <p className="text-xs text-muted">It becomes your chosen service until you change it in your account.</p>
             </div>
           )}
           {saved && (

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../data';
 import { eatingWindow, toMin, windowPrompts } from '../engine/eating';
 import { EatingSheet, nutritionOf } from './Eating';
-import { calendarFile, due, reminders, windDown, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
+import { beforeBed, calendarFile, due, reminders, windDown, type Kind, type Reminder, type ReminderSettings } from '../engine/reminders';
+import { DRINKS_BEFORE, SCREENS_BEFORE, slowToSleep, wakesAtNight } from '../engine/sleepHabits';
 import { waterGoal } from '../lib/waterGoal';
 import { askPermission, loadReminders, notify, permission, saveReminders } from '../lib/reminders';
 import { deliver } from '../backup';
@@ -64,23 +65,26 @@ function Times({ label, times, onChange }: { label: string; times: string[]; onC
   );
 }
 
-/** Asked once on each device: nothing reminds anyone until they have said yes here or under Plan. */
+/** Asked once on each device: nothing reminds anyone until they have said yes here or in their account. */
 export function ReminderConsent({ onDone }: { onDone: () => void }) {
   const { state } = useApp();
   const [want, setWant] = useState<Record<Kind, boolean>>(() => {
     // Nothing is ticked for anyone: each one is their own choice.
     const s = loadReminders();
-    return { water: s.water.on, meals: s.meals.on, supplements: s.supplements.on, sleep: s.sleep.on, fasting: s.fasting.on };
+    return { water: s.water.on, meals: s.meals.on, supplements: s.supplements.on, sleep: s.sleep.on, screens: s.screens.on, drinks: s.drinks.on, fasting: s.fasting.on };
   });
   const [blocked, setBlocked] = useState(false);
   const kinds: [Kind, string, string][] = [['water', 'Water', 'Through the day'], ['meals', 'Meals', 'At mealtimes']];
   if (state.extras !== false) kinds.push(['supplements', 'Supplements', 'When a dose is due']);
   kinds.push(['sleep', 'Sleep', 'Before bed']);
+  const habits = state.profile?.sleep;
+  kinds.push(['screens', 'Screens off', slowToSleep(habits) ? 'Suggested from your sleep answers' : 'An hour before bed']);
+  kinds.push(['drinks', 'Last drink', wakesAtNight(habits) ? 'Suggested from your sleep answers' : 'Two hours before bed']);
   const fasts = state.profile?.eating === '16:8' || state.profile?.eating === '18:6' || state.profile?.eating === 'programme';
   if (fasts) kinds.push(['fasting', 'Eating window', 'When it opens and closes']);
   const save = (on: boolean) => {
     const s = loadReminders();
-    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false }, sleep: { on: on && want.sleep, times: s.sleep.on ? s.sleep.times : [windDown(state.profile?.bedtime)] }, fasting: { on: on && want.fasting && fasts } });
+    saveReminders({ water: { ...s.water, on: on && want.water }, meals: { ...s.meals, on: on && want.meals }, supplements: { ...s.supplements, on: on && want.supplements && state.extras !== false }, sleep: { on: on && want.sleep, times: s.sleep.on ? s.sleep.times : [windDown(state.profile?.bedtime)] }, screens: { on: on && want.screens, times: s.screens.on ? s.screens.times : [beforeBed(state.profile?.bedtime, SCREENS_BEFORE)] }, drinks: { on: on && want.drinks, times: s.drinks.on ? s.drinks.times : [beforeBed(state.profile?.bedtime, DRINKS_BEFORE)] }, fasting: { on: on && want.fasting && fasts } });
   };
   const allow = async () => {
     save(true);
@@ -103,7 +107,7 @@ export function ReminderConsent({ onDone }: { onDone: () => void }) {
           <div className="card space-y-2 rounded-3xl border border-line bg-surface p-4">{kinds.map(([kind, label, hint]) => <Toggle key={kind} label={label} hint={hint} checked={want[kind]} onChange={(on) => setWant({ ...want, [kind]: on })} />)}</div>
           <Button variant="primary" className="fab min-h-13 !rounded-full text-base" disabled={!kinds.some(([kind]) => want[kind])} onClick={() => void allow()}>Allow reminders</Button>
           <Button className="!rounded-full" onClick={() => { save(false); onDone(); }}>No thanks</Button>
-          <p className="text-center text-xs text-muted">Set your own times, or change your answer, under Plan.</p>
+          <p className="text-center text-xs text-muted">Set your own times, or change your answer, in your account.</p>
         </>
       )}
     </main>
@@ -114,7 +118,9 @@ export default function ReminderSettingsCard() {
   const { today, state } = useApp();
   const [s, setS] = useState(() => {
     const saved = loadReminders();
-    return saved.sleep.on ? saved : { ...saved, sleep: { on: false, times: [windDown(state.profile?.bedtime)] } };
+    const bed = state.profile?.bedtime;
+    const start = (kept: { on: boolean; times: string[] }, time: string) => (kept.on ? kept : { on: false, times: [time] });
+    return { ...saved, sleep: start(saved.sleep, windDown(bed)), screens: start(saved.screens, beforeBed(bed, SCREENS_BEFORE)), drinks: start(saved.drinks, beforeBed(bed, DRINKS_BEFORE)) };
   });
   const [allowed, setAllowed] = useState(permission);
   const [message, setMessage] = useState('');
@@ -143,6 +149,12 @@ export default function ReminderSettingsCard() {
       {s.supplements.on && <Times label="Dose" times={s.supplements.times} onChange={(times) => set('supplements', { times })} />}
       <Toggle label="Sleep" checked={s.sleep.on} onChange={(on) => set('sleep', { on })} />
       {s.sleep.on && <Times label="Reminder" times={s.sleep.times} onChange={(times) => set('sleep', { times })} />}
+      {(['screens', 'drinks'] as const).map((kind) => (
+        <div key={kind}>
+          <Toggle label={kind === 'screens' ? 'Screens off' : 'Last drink of the evening'} hint={kind === 'screens' ? 'Time to put your phone away' : 'Water reminders stop from this time'} checked={s[kind].on} onChange={(on) => set(kind, { on })} />
+          {s[kind].on && <Field label={kind === 'screens' ? 'Screens off at' : 'Last drink at'}><input type="time" value={s[kind].times[0]} onChange={(e) => e.target.value && set(kind, { times: [e.target.value] })} /></Field>}
+        </div>
+      ))}
 
       {state.profile && state.profile.eating !== 'open' && (
         <>

@@ -58,6 +58,8 @@ export const prefs = {
   /** The AI company the coach may send to, once that has been agreed. */
   coachAgreed: () => read('coach-agreed') ?? '',
   setCoachAgreed: (company: string) => write('coach-agreed', company),
+  badgesSeen: () => read(`badges-seen:${demoPattern() ? 'demo' : 'own'}`) ?? '',
+  setBadgesSeen: (json: string) => write(`badges-seen:${demoPattern() ? 'demo' : 'own'}`, json),
   chat: () => read(`chat:${demoPattern() ? 'demo' : 'own'}`),
   setChat: (json: string | null) => write(`chat:${demoPattern() ? 'demo' : 'own'}`, json),
   streakOpen: () => read('streak-open') === '1',

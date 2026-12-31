@@ -1,3 +1,6 @@
+import { AccountCard } from '../components/Account';
+import SleepQuestions from '../components/SleepQuestions';
+import { sleepAdvice } from '../engine/sleepHabits';
 import ReminderSettingsCard from '../components/Reminders';
 import { DevTools } from '../components/Tools';
 import { eraseAll } from '../lib/eraseAll';
@@ -27,7 +30,12 @@ export default function Settings() {
   return (
     <>
       <header>
-        <h1 className="text-2xl font-black">Plan</h1>
+        <h1 className="text-2xl font-black">Your account</h1>
+        <p className="text-sm text-muted">Your login, your plan and how the app behaves.</p>
+      </header>
+      <AccountCard />
+      <header className="pt-4">
+        <h2 className="text-2xl font-black">Your plan</h2>
         <p className="text-sm text-muted">Your goal, your week and what shapes them.</p>
       </header>
       <Card title="Your profile and goals" info="dailyGoal">
@@ -36,6 +44,7 @@ export default function Settings() {
         <OwnTarget />
         <Allergies />
       </Card>
+      <SleepHabitsCard />
       <Calendar />
       <Schedule />
       <Sessions />
@@ -58,6 +67,21 @@ export default function Settings() {
       <ChangeLog />
       <DevTools />
     </>
+  );
+}
+
+function SleepHabitsCard() {
+  const { state } = useApp();
+  const profile = state.profile;
+  if (!profile) return null;
+  const advice = sleepAdvice(profile.sleep);
+  return (
+    <Collapsible info="sleepHabits" title="Sleep habits" summary={advice.length ? 'Some things to try' : profile.sleep ? 'No concerns noted' : 'Three quick questions'}>
+      <Field label="Usual bedtime"><input type="time" value={profile.bedtime} onChange={(e) => e.target.value && void patchState({ profile: { ...profile, bedtime: e.target.value } })} /></Field>
+      <SleepQuestions value={profile.sleep} onChange={(sleep) => void patchState({ profile: { ...profile, sleep } })} />
+      {advice.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{advice.map((t) => <li key={t}>{t}</li>)}</ul>}
+      <p className="text-xs text-muted">General public-health guidance, not a diagnosis. Screens-off and last-drink reminders are under Reminders below; check their times if you change your bedtime.</p>
+    </Collapsible>
   );
 }
 

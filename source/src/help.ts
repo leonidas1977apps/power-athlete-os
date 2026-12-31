@@ -175,6 +175,11 @@ const entries = {
     what: 'Tell the app about meals and days that will not follow the plan.',
     how: ['In the seven days after, your calorie target is eased a little to even things out: never by more than a tenth of a day, and never below the safe minimum.', 'If you log the food on the day, the real figure is used instead of the guess.', 'It applies to fat loss, fitness and health goals. It is off while healing, and where your answers rule out a calorie cut.'],
   }),
+  sleepHabits: () => ({
+    title: 'Sleep habits',
+    what: 'How long you take to fall asleep and how often you wake shape the general advice shown here, and what Leonidas knows about your nights.',
+    how: ['The advice follows NHS pages on sleep and on getting up to pass urine at night.', 'The one-hour and two-hour reminder times are starting points, not rules. Change them to suit you.', 'This does not diagnose anything. Frequent or lasting problems are worth taking to your GP.'],
+  }),
   milestones: () => ({
     title: 'Your journey',
     what: 'A countdown to your target, the line you have walked so far and the planned line ahead, with a flag at each step.',
@@ -183,7 +188,7 @@ const entries = {
   documents: () => ({
     title: 'Add from a document',
     what: 'Reads a report you already have and copies its results into Biology, after you have checked them.',
-    how: ['The file is sent to the AI service you chose under Plan, using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
+    how: ['The file is sent to the AI service you chose in your account, using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
   }),
   workout: () => ({
     title: 'Workout tracker',
@@ -203,7 +208,7 @@ const entries = {
   report: () => ({
     title: 'Reports',
     what: 'The pictures, totals and first observations are worked out on this device. The AI analysis comes from the service you chose, and appears under its button.',
-    how: ['It is told your goal, targets and the period before, so it can say what the figures mean for you.', 'If the service is busy it is tried again by itself, and with Gemini a second model is tried too.', 'To compare services, write a report, change service under Plan, and write it again. Each service\'s latest is kept.', 'Your name, journal, mood, notes, allergies and photos are not sent.'],
+    how: ['It is told your goal, targets and the period before, so it can say what the figures mean for you.', 'If the service is busy it is tried again by itself, and with Gemini a second model is tried too.', 'To compare services, write a report, change service in your account, and write it again. Each service\'s latest is kept.', 'Your name, journal, mood, notes, allergies and photos are not sent.'],
   }),
   lock: () => ({
     title: 'App lock',
@@ -218,14 +223,14 @@ const entries = {
   photos: () => ({
     title: 'Progress photos',
     what: 'Photos of you over time, to compare side by side. They are stored only on this device.',
-    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'AI feedback is optional. Only if you ask, the two photos you picked are sent to the AI service you chose under Plan, using your own API key.'],
+    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'AI feedback is optional. Only if you ask, the two photos you picked are sent to the AI service you chose in your account, using your own API key.'],
   }),
   foodDiary: () => ({
     title: 'Food Entry',
     what: 'What you ate and drank on this date. Add it with the camera, a barcode, or by hand. You check the figures before anything is saved.',
     how: [
       'Barcode: looks the packet up in Open Food Facts, a free database filled in by volunteers, so compare it with the label. Only the barcode number is sent.',
-      'Camera: an AI estimate from a picture. Portion size, oil and sauces are easy to get wrong. Needs your own API key, set under Plan.',
+      'Camera: an AI estimate from a picture. Portion size, oil and sauces are easy to get wrong. Needs your own API key, set in your account.',
       'A food guide warning is a prompt to check. No warning does not mean a food is safe.',
     ],
   }),

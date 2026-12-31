@@ -114,8 +114,8 @@ async function claude(system: string, turns: Turn[], onText: (all: string) => vo
     return response.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
   } catch (e) {
     if (e instanceof Anthropic.APIUserAbortError) throw tooLong(CHAT_LIMIT_MS);
-    if (e instanceof Anthropic.AuthenticationError) throw new Error(`That API key was not accepted. Check it under Plan. ${e.message}`.slice(0, 320));
-    if (e instanceof Anthropic.PermissionDeniedError) throw new Error('Your API account is not allowed to use this model. Pick another under Plan.');
+    if (e instanceof Anthropic.AuthenticationError) throw new Error(`That API key was not accepted. Check it in your account. ${e.message}`.slice(0, 320));
+    if (e instanceof Anthropic.PermissionDeniedError) throw new Error('Your API account is not allowed to use this model. Pick another in your account.');
     if (e instanceof Anthropic.RateLimitError) throw new Error('The service is rate limiting you, or your spend limit is reached.');
     if (e instanceof Anthropic.APIConnectionError) throw new Error('Could not reach the service. Check your connection.');
     if (e instanceof Anthropic.APIError && (e.status ?? 0) >= 500) throw new Error('Anthropic is very busy right now. Your key and figures are fine. Try again in a few minutes.');
