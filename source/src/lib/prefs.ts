@@ -48,7 +48,8 @@ export const prefs = {
   dismissChecklist: (opens: number) => write('checklist-dismissed', String(opens)),
   /** Set once anything has come in from Google Health. */
   synced: () => read('synced') === '1',
-  setSynced: () => write('synced', '1'),
+  setSynced: () => { write('synced', '1'); write('synced-at', String(Date.now())); },
+  syncedAt: () => Number(read('synced-at')) || 0,
   tipSeen: () => read('tip-seen'),
   setTipSeen: (date: string) => write('tip-seen', date),
   /** Rings and tiles on Today in place of bars. */

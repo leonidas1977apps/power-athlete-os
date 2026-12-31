@@ -1,5 +1,6 @@
 // Reads workouts out of an Apple Health export or a TCX file (fit.ts reads .fit).
 import type { WorkoutExercise } from '../types';
+import { addDays } from './dates';
 
 export interface Imported { date: string; start: string; entry: Omit<WorkoutExercise, 'id'> }
 
@@ -81,4 +82,11 @@ export function tcxWorkouts(xml: string): Imported[] {
     const total = (tag: string) => laps.reduce((n, l) => n + Number(new RegExp(`<${tag}>([\\d.]+)</${tag}>`).exec(l)?.[1] ?? 0), 0);
     return [make(attr(a, 'Sport') ?? 'Workout', start, total('TotalTimeSeconds') / 60, total('DistanceMeters') / 1000, total('Calories'))];
   });
+}
+
+/** Those from the last 90 days not already on record, newest first. */
+export function newWorkouts(found: Imported[], daily: { workout?: { watchId?: string }[] }[], today: string): Imported[] {
+  const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
+  const started = new Set([...have].map((id) => id?.slice(0, 16)));
+  return found.filter((w) => w.date >= addDays(today, -90) && !hollow(w.entry) && !have.has(w.entry.watchId) && !started.has(w.entry.watchId!.slice(0, 16))).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
 }

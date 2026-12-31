@@ -9,13 +9,28 @@ export function Service({ which, onChange }: { which: Provider; onChange: () => 
   const [typed, setTyped] = useState('');
   const [model, pick] = useState(() => getModel(which));
   const store = (key: string) => { setKey(key, which); setSaved(!!key); onChange(); };
+  const [test, setTest] = useState('');
+  const check = async () => {
+    setTest('Testing…');
+    try {
+      const { askAI } = await import('../lib/ai');
+      await askAI([{ type: 'text', text: 'Reply with the single word OK.' }], undefined, { quick: true, limitMs: 45_000, onStatus: setTest });
+      setTest(`✓ Your key works with ${s.company}.`);
+    } catch (e) {
+      setTest(`▲ ${(e as Error).message}`);
+    }
+  };
   return (
     <>
       <p className="text-sm">What you choose to send goes to {s.company} and is charged to your API account.</p>
       {saved ? (
         <div className="space-y-2">
           <p className="text-sm font-semibold text-volt">✓ {s.keyLabel} saved on this device</p>
-          <Button onClick={() => store('')}>Remove saved key</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" disabled={test === 'Testing…'} onClick={() => void check()}>Test key</Button>
+            <Button onClick={() => { store(''); setTest(''); }}>Remove saved key</Button>
+          </div>
+          {test && <p role="status" className="text-sm font-semibold break-words">{test}</p>}
         </div>
       ) : (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); store(typed.trim()); setTyped(''); }}>

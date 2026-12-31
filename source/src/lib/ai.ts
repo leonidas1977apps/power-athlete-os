@@ -79,13 +79,23 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
   }
   const reply = await response.json().catch(() => null);
   if (response.ok && reply) return reply;
-  const detail: string = reply?.error?.message ?? '';
-  if (response.status === 401 || /api key not valid/i.test(detail)) throw new Error('That API key was not accepted. Check it under Plan.');
-  if (response.status === 403) throw new Error('Your API account is not allowed to do this. Check the key and billing, or pick another model under Plan.');
-  if (response.status === 404) throw new Error(`${provider().company} does not offer that model to your account. Pick another under Plan.`);
-  if (response.status === 429) throw new Error('The service is rate limiting you, or your spend limit is reached.');
-  if ([500, 502, 503, 504, 529].includes(response.status)) throw new Busy(`The service is busy (${response.status}).`);
-  throw new Error(`The service returned an error (${response.status}). ${detail}`.slice(0, 200));
+  throw refusal(response.status, reply);
+}
+
+/** A refusal that asking another way might get past. */
+export class Refused extends Error {}
+
+/** Turns an error reply into words a person can act on, keeping what the service itself said. */
+export function refusal(status: number, reply: any): Error {
+  const error = (Array.isArray(reply) ? reply[0] : reply)?.error;
+  const said: string = error?.message ? ` ${provider().company} says: ${error.message}` : '';
+  const make = (text: string, Kind: ErrorConstructor = Error) => new Kind(`${text}${said}`.slice(0, 320));
+  if (status === 401 || /api key not valid|incorrect api key/i.test(said)) return make('That API key was not accepted. Make a new one and save it under Plan, AI features.');
+  if (status === 403) return make('Your API account is not allowed to do this. Check the key and billing, or pick another model under Plan.');
+  if (status === 404) return make(`${provider().company} does not offer that model to your account. Pick another under Plan.`);
+  if (status === 429) return make('The service is rate limiting you, or your credit or spend limit is used up.');
+  if ([500, 502, 503, 504, 529].includes(status)) return new Busy(`The service is busy (${status}).`);
+  return make(`The service returned an error (${status}).`, Refused as ErrorConstructor);
 }
 
 const unfinished = 'The reply did not finish. Try again, with less at once.';

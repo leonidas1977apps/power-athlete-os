@@ -96,6 +96,7 @@ function Appearance() {
       <div className="mt-2">
         <p className="mb-1 text-sm font-semibold">Text and button size</p>
         <Segmented label="Text and button size" options={TEXT_SIZES} value={size} onChange={(x) => { setTextSize(x); setSize(x); }} />
+        <div className="mt-3" />
         <Toggle label="Simplified view" hint="Today shows rings and tiles in place of bars and bar charts. The figures are the same." checked={simple} onChange={(on) => { prefs.setSimple(on); setSimple(on); }} />
         <Toggle label="Athlete tracking" hint="Scan devices, body composition, Lumen, supplements and meal order." checked={state.extras !== false} onChange={(extras) => void patchState({ extras })} />
       </div>

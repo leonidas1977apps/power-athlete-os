@@ -4,7 +4,8 @@ import { db, saveDaily } from '../db';
 import { dayPlan } from '../engine/plan';
 import { guard } from '../engine/targets';
 import { bestKg, describe, filled, history, lastTime, matches, performed, suggest, tidy, workoutTotals } from '../engine/workout';
-import { hollow, relabel, unnamed, type Imported } from '../engine/watch';
+import { hollow, newWorkouts, relabel, unnamed, type Imported } from '../engine/watch';
+import { WORKOUT_NAME } from '../lib/autoSync';
 import { fmtDate, addDays } from '../engine/dates';
 import { downloaded, getLibrary, library } from '../lib/exerciseLibrary';
 import { Sheet } from './Info';
@@ -258,14 +259,11 @@ function History({ showKcal, onOpen }: { showKcal: boolean; onOpen: (date: strin
 }
 
 /** Choose which watch workouts to bring in, each onto its own day. */
-const WORKOUT_NAME = 'athlete-os:workout-name';
 
 export function ImportSheet({ found, note, onClose, onDone }: { found: Imported[]; note?: string; onClose: () => void; onDone: (message: string, dates?: string[]) => void }) {
   const { daily, today } = useApp();
-  const have = new Set(daily.flatMap((d) => d.workout ?? []).map((e) => e.watchId));
-  const started = new Set([...have].map((id) => id?.slice(0, 16)));
   const skipped = found.filter((w) => w.date >= addDays(today, -90) && hollow(w.entry)).length;
-  const recent = found.filter((w) => w.date >= addDays(today, -90) && !hollow(w.entry) && !have.has(w.entry.watchId) && !started.has(w.entry.watchId!.slice(0, 16))).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 100);
+  const recent = newWorkouts(found, daily, today);
   const [off, setOff] = useState<string[]>([]);
   const chosen = recent.filter((w) => !off.includes(w.entry.watchId!));
   const [name, setName] = useState(() => localStorage.getItem(WORKOUT_NAME) ?? '');

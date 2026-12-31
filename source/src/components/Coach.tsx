@@ -27,7 +27,7 @@ export const askLeonidas = (question = '') => dispatchEvent(new CustomEvent(OPEN
 const IDEAS = ['What should I do today?', 'How is my week going?', 'How can I sleep better?', 'Am I on course for my goal?'];
 
 // The conversation is kept outside the sheet, so closing it does not lose an answer on its way.
-interface Chat { turns: Turn[]; writing: string | null; error: string; since: number }
+interface Chat { turns: Turn[]; writing: string | null; error: string; since: number; /** The service the error came from. */ from?: string }
 let chat: Chat | null = null;
 const listeners = new Set<() => void>();
 const load = (): Chat => {
@@ -44,7 +44,7 @@ const put = (next: Partial<Chat>) => {
 const watch = (changed: () => void) => { listeners.add(changed); return () => { listeners.delete(changed); }; };
 
 async function send(system: string, turns: Turn[]) {
-  put({ turns, writing: '', error: '', since: Date.now() });
+  put({ turns, writing: '', error: '', since: Date.now(), from: provider().company });
   try {
     const { askCoach } = await import('../lib/chat');
     const reply = await askCoach(system, turns, (writing) => put({ writing }), { onStatus: () => put({ writing: '' }) });
@@ -91,6 +91,7 @@ function CoachSheet({ question, onClose }: { question: string; onClose: () => vo
   const system = useSystem();
   const { turns, writing, error } = useSyncExternalStore(watch, current);
   const company = provider().company;
+  useEffect(() => { if (current().from && current().from !== company) put({ error: '' }); }, [company]);
   const [agreed, setAgreed] = useState(() => prefs.coachAgreed() === company);
   const [text, setText] = useState(question);
   const end = useRef<HTMLDivElement>(null);

@@ -5,6 +5,9 @@ import { addBiometrics, biometricsAvailable, checkLogin, createLock, hasLock, lo
 import { forceUpdate } from '../lib/update';
 import { eraseAll } from '../lib/eraseAll';
 import Brand from './Brand';
+import { useApp } from '../data';
+import { autoSync, syncDue } from '../lib/autoSync';
+import { loadSignIn } from '../lib/googleHealth';
 import { VERSION_LABEL } from '../lib/version';
 import { Button, Field, Modal } from './ui';
 
@@ -85,7 +88,11 @@ export function LockSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
-function LockScreen({ onOpen }: { onOpen: () => void }) {
+function LockScreen({ onOpen: opened }: { onOpen: () => void }) {
+  const { today } = useApp();
+  // Fetched ahead, so Google can be asked the moment sign-in succeeds.
+  useEffect(() => { if (syncDue()) void loadSignIn().catch(() => {}); }, []);
+  const onOpen = () => { opened(); void autoSync(today, true); };
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

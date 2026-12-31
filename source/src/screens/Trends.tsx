@@ -91,10 +91,12 @@ export default function Trends() {
         <h1 className="text-2xl font-black">Trends</h1>
         <p className="text-sm text-muted">{extras ? 'Body composition from the Hume Pod; BioAge shown separately.' : 'Your weight over time, and anything else you log.'}</p>
       </header>
-      <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
+      <div className="sticky top-[var(--header-h)] z-30 -mx-4 space-y-2 bg-bg px-4 py-2">
+        <Segmented label="View" options={[{ value: 'charts', label: 'Charts' }, { value: 'reports', label: 'Reports' }]} value={view} onChange={setView} />
+        {view === 'charts' && <Segmented label="Date range" options={RANGE_OPTIONS} value={range} onChange={(r) => { setRange(r); setBack(0); }} />}
+      </div>
       <div ref={slide} className="space-y-4">
       {view === 'reports' ? <ReportView /> : <>
-      <Segmented label="Date range" options={RANGE_OPTIONS} value={range} onChange={(r) => { setRange(r); setBack(0); }} />
       <div className="flex items-center justify-between gap-2">
         <p className="text-base font-bold" aria-live="polite">{period.label}</p>
         {range !== 'All' && (

@@ -14,7 +14,7 @@ const urlFor = (type: string, method: string) => `https://health.googleapis.com/
 interface TokenReply { access_token?: string; expires_in?: number; error?: string; error_description?: string }
 interface Google {
   accounts: { oauth2: {
-    initTokenClient(o: { client_id: string; scope: string; callback: (r: TokenReply) => void; error_callback: (e: { type?: string }) => void }): { requestAccessToken(): void };
+    initTokenClient(o: { client_id: string; scope: string; callback: (r: TokenReply) => void; error_callback: (e: { type?: string }) => void }): { requestAccessToken(o?: { prompt: string }): void };
     hasGrantedAllScopes(r: TokenReply, scope: string): boolean;
   } };
 }
@@ -28,7 +28,7 @@ export function saveClientId(value: string): string | null {
   if (/^GOCSPX/i.test(id)) return 'That is the client secret. Do not use it here. Paste the client ID instead.';
   if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) return 'A client ID ends in .apps.googleusercontent.com';
   localStorage.setItem(CLIENT, id);
-  token = null;
+  keep(null);
   return null;
 }
 
@@ -46,12 +46,23 @@ export function loadSignIn(): Promise<void> {
   return loading;
 }
 
-// Held in memory only, so it is gone when the app closes.
-let token: { value: string; until: number; sleep: boolean; metrics: boolean } | null = null;
+// Google's permission lasts an hour. It is kept on the device for that long, so reopening the app can still sync.
+const TOKEN = 'athlete-os:google-token';
+interface Token { value: string; until: number; sleep: boolean; metrics: boolean }
+const stored = (): Token | null => {
+  try {
+    const t: Token | null = JSON.parse(localStorage.getItem(TOKEN) ?? 'null');
+    return t && t.until > Date.now() ? t : null;
+  } catch { return null; }
+};
+const keep = (t: Token | null) => (t ? localStorage.setItem(TOKEN, JSON.stringify(t)) : localStorage.removeItem(TOKEN));
+export const hasToken = () => !!stored();
 
 /** Must be called straight from a tap, or the phone blocks Google's window. */
-function signIn(): Promise<NonNullable<typeof token>> {
-  if (token && token.until > Date.now()) return Promise.resolve(token);
+function signIn(prompt?: string): Promise<Token> {
+  const held = stored();
+  if (held) return Promise.resolve(held);
+  if (!window.google) return Promise.reject(new Error('Google could not be reached. Check your connection.'));
   return new Promise((resolve, reject) => {
     const oauth = window.google!.accounts.oauth2;
     oauth.initTokenClient({
@@ -60,11 +71,12 @@ function signIn(): Promise<NonNullable<typeof token>> {
       callback: (r) => {
         if (!r.access_token) return reject(new Error(`Google did not sign you in: ${r.error_description ?? r.error ?? 'unknown reason'}.`));
         if (!oauth.hasGrantedAllScopes(r, SCOPE)) return reject(new Error('Permission to read your exercise was not given.'));
-        token = { value: r.access_token, until: Date.now() + ((r.expires_in ?? 3600) - 60) * 1000, sleep: oauth.hasGrantedAllScopes(r, SLEEP_SCOPE), metrics: oauth.hasGrantedAllScopes(r, METRIC_SCOPE) };
+        const token: Token = { value: r.access_token, until: Date.now() + ((r.expires_in ?? 3600) - 60) * 1000, sleep: oauth.hasGrantedAllScopes(r, SLEEP_SCOPE), metrics: oauth.hasGrantedAllScopes(r, METRIC_SCOPE) };
+        keep(token);
         resolve(token);
       },
       error_callback: (e) => reject(new Error(e.type === 'popup_failed_to_open' ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : 'The Google window was closed before finishing.')),
-    }).requestAccessToken();
+    }).requestAccessToken(prompt == null ? undefined : { prompt });
   });
 }
 
@@ -73,7 +85,7 @@ async function ask(access: string, url: string, body?: object) {
   const res = await fetch(url, { headers: { Authorization: `Bearer ${access}`, ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
   const reply = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401) token = null;
+    if (res.status === 401) keep(null);
     throw new Error(`Google Health said no (${res.status}): ${reply.error?.message ?? 'no reason given'}`);
   }
   return reply;
@@ -110,8 +122,8 @@ async function readDays(access: string, type: string, since: string, today: stri
 
 export interface Synced { workouts: Imported[]; nights: Night[]; activity: Active[]; hrv: { date: string; hrv: number }[]; /** Why anything was left out. */ problems: string[] }
 
-export async function syncHealth(today: string): Promise<Synced> {
-  const access = await signIn();
+export async function syncHealth(today: string, prompt?: string): Promise<Synced> {
+  const access = await signIn(prompt);
   const since = addDays(today, -90);
   const problems: string[] = [];
   /** One kind failing does not cost the others. */
@@ -133,7 +145,7 @@ export async function syncHealth(today: string): Promise<Synced> {
   const refused = [!access.sleep && 'sleep', !access.metrics && 'health metrics'].filter(Boolean);
   if (refused.length) {
     // Ask afresh next time, so the permission can still be given.
-    token = null;
+    keep(null);
     problems.push(`Not shared: ${refused.join(' and ')}. Sync again and tick that permission.`);
   }
   return { workouts, nights, activity: googleActivity(steps, total, active), hrv, problems };

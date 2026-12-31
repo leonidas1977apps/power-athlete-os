@@ -59,6 +59,7 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
     score: str(d?.sleepScore), rhr: str(d?.rhr), charge: str(d?.charge),
     rem: str(d?.remSleepMin), deep: str(d?.deepSleepMin), restful: str(d?.restfulSleepMin),
   });
+  const fromSync = d?.sleepFrom === 'google' || d?.hrvFrom === 'google';
   // Each device keeps its own draft, so switching toggles never loses what was typed.
   const [bodies, setBodies] = useState(() => ({ Hume: toBody(stored('Hume')), BioAge: toBody(stored('BioAge')) }));
   const body = bodies[device];
@@ -71,6 +72,7 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
     if (d?.sleepFrom !== 'google') return;
     setV((x) => ({ ...x, sleepH: str(Math.floor((d.sleepMin ?? 0) / 60)), sleepM: str((d.sleepMin ?? 0) % 60), rem: str(d.remSleepMin), deep: str(d.deepSleepMin) }));
   }, [d?.sleepFrom, d?.sleepMin, d?.remSleepMin, d?.deepSleepMin]);
+  useEffect(() => { if (d?.hrvFrom === 'google') setV((x) => ({ ...x, hrv: str(d.hrv) })); }, [d?.hrvFrom, d?.hrv]);
   const distortion = hydrationDistortion(scans, date, athlete.hydration.alertBelowPct);
 
   // With no total typed, the stages add up to one.
@@ -121,7 +123,8 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   };
 
   return (
-    <Card title={extras ? 'Morning check-in' : 'Weight and sleep'} info="checkin">
+    <Card title={fromSync ? (extras ? 'Morning check-in' : 'Weight and sleep') : extras ? 'Manual morning check-in' : 'Manual weight and sleep'} info="checkin">
+      {fromSync && <p className="mb-3 text-sm text-muted">Sleep and heart readings came from Google Health. Change anything that is wrong and save.</p>}
       {!extras && (
         <>
           <NumberInput label="Weight this morning (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} />

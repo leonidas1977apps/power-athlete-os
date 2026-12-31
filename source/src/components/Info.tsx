@@ -10,7 +10,7 @@ import { useSheetMotion } from '../lib/sheetMotion';
 const stack: object[] = [];
 
 /** The one shape every bottom sheet shares: the full width of the screen, docked to the bottom, square where it meets it. */
-export const SHEET_PANEL = 'flex w-full max-w-xl flex-col rounded-t-[28px] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-left tracking-normal normal-case';
+export const SHEET_PANEL = 'flex w-full flex-col rounded-t-[28px] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-left tracking-normal normal-case';
 export const SHEET_OVERLAY = 'fixed inset-0 z-50 flex items-end justify-center bg-black/70';
 
 /** The grip at the top. Dragging it down far enough closes the sheet. */
@@ -61,12 +61,12 @@ export function Sheet({ title, heading, children, actions, footer, onClose, tall
     <div ref={motion} className={SHEET_OVERLAY} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className={`${SHEET_PANEL} ${tall ? 'h-[calc(100dvh-var(--header-h)-0.25rem)]' : 'max-h-[88dvh]'}`}>
         <Handle onClose={onClose} />
-        <div className="flex flex-none items-start justify-between gap-3 px-4 pb-2">
+        <div className="mx-auto flex w-full max-w-xl flex-none items-start justify-between gap-3 px-4 pb-2">
           {heading ?? <h2 className="text-lg font-bold">{title}</h2>}
           <button ref={close} type="button" aria-label="Close" onClick={onClose} className="-mt-2 -mr-2 h-11 w-11 flex-none rounded-full text-xl text-muted">✕</button>
         </div>
-        <div data-sheet-body className={`space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 text-sm font-normal ${tall ? 'min-h-0 flex-1' : ''}`}>{children}</div>
-        {footer && <div className="flex-none border-t border-line p-3">{footer}</div>}
+        <div data-sheet-body className={`mx-auto w-full max-w-xl space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 text-sm font-normal ${tall ? 'min-h-0 flex-1' : ''}`}>{children}</div>
+        {footer && <div className="flex-none border-t border-line p-3"><div className="mx-auto max-w-xl">{footer}</div></div>}
         {actions && <div className="flex flex-none justify-end gap-2 border-t border-line p-3">{actions}</div>}
       </div>
     </div>,

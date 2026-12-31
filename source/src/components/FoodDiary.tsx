@@ -5,6 +5,7 @@ import { Sheet } from './Info';
 import Scanner from './Scanner';
 import FoodCamera from './FoodCamera';
 import { Meter, useGoal } from './GoalMeter';
+import Warnings from './Warnings';
 import Icon, { type IconName } from './Icons';
 import { Banner, Button, Card, Modal, NumberInput, Field, num, str } from './ui';
 import { MACROS, flagFoods, scale, totals, type Draft } from '../engine/food';
@@ -61,6 +62,7 @@ function Review({ date, entries, source, drafts, onSave, onClose }: { date: stri
         <div className="rounded-xl border border-line p-3">
           <p className="mb-2 text-xs font-bold text-muted uppercase">What this does to your day</p>
           <Meter date={date} entries={entries} extra={rows.map((r) => ({ name: r.name, ...numbersOf(r) }))} />
+          <div className="mt-3 empty:hidden"><Warnings date={date} extra={rows.map((r) => ({ name: r.name, ...numbersOf(r) }))} /></div>
         </div>
       )}
       {!rows.length && <p>No food was found. Try a clearer photo, or add it by hand.</p>}
@@ -257,6 +259,7 @@ export default function FoodDiary({ date }: { date: string }) {
     <>
       <FoodAdd date={date} />
       <LoggedFood date={date} />
+      <Warnings date={date} />
       {goal && <Card title="Energy and food" info="dailyGoal"><Meter date={date} entries={entries} /></Card>}
     </>
   );

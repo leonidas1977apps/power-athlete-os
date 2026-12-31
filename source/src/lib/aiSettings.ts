@@ -39,7 +39,9 @@ export const getProvider = (): Provider => {
 export const setProvider = (p: Provider) => localStorage.setItem(PROVIDER, p);
 export const provider = () => PROVIDERS[getProvider()];
 
-export const getKey = (p = getProvider()) => localStorage.getItem(PROVIDERS[p].keyEntry) ?? '';
+// Spaces, line breaks, quote marks and unseen characters often come along when a key is pasted.
+const tidy = (k: string) => k.replace(/[\s\u200B-\u200D\uFEFF"'“”‘’]/g, '');
+export const getKey = (p = getProvider()) => tidy(localStorage.getItem(PROVIDERS[p].keyEntry) ?? '');
 export const setKey = (k: string, p = getProvider()) => (k ? localStorage.setItem(PROVIDERS[p].keyEntry, k) : localStorage.removeItem(PROVIDERS[p].keyEntry));
 export const getModel = (p = getProvider()) => {
   const { models, modelEntry } = PROVIDERS[p];

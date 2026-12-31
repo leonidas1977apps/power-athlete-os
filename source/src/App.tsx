@@ -18,6 +18,7 @@ import { prefs } from './lib/prefs';
 import { WhatsNew, type AfterUpdate } from './components/ChangeLog';
 import { unseen } from './content/changelog';
 import CoachButton from './components/Coach';
+import AutoSync from './components/AutoSync';
 import { demoPattern, exitDemo } from './lib/demo';
 import PullToRefresh from './components/PullToRefresh';
 import UpdateBanner from './components/UpdateBanner';
@@ -89,6 +90,7 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
     <>
       {children}
       <ReminderHost />
+      <AutoSync />
       <Feedback />
       {touring && <Tour onDone={() => setTouring(false)} />}
     </>
@@ -181,8 +183,16 @@ function DemoStrip() {
 
 /** Stays put while the page scrolls, so logging is always one tap away. */
 function TopBar() {
+  const bar = useRef<HTMLDivElement>(null);
+  // Pinned rows sit under the bar, which is taller while the demo strip shows.
+  useEffect(() => {
+    const el = bar.current!;
+    const watch = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`));
+    watch.observe(el);
+    return () => { watch.disconnect(); document.documentElement.style.removeProperty('--header-h'); };
+  }, []);
   return (
-    <div data-topbar className="sticky top-0 z-40 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
+    <div ref={bar} data-topbar className="sticky top-0 z-40 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
         <p className="text-xl"><Brand /></p>
         <span className="flex items-center gap-2">

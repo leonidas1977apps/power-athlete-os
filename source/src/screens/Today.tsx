@@ -1,4 +1,6 @@
 import Streak from '../components/Streak';
+import Warnings from '../components/Warnings';
+import { SyncNudge } from '../components/AutoSync';
 import { WeekReady } from '../components/Report';
 import { useState } from 'react';
 import { useApp, useNow } from '../data';
@@ -49,6 +51,8 @@ export default function Today() {
       </header>
 
       <div data-tour="streak"><Streak /></div>
+      <SyncNudge />
+      <Warnings date={today} />
       <DailyCard />
       <WaterCard />
       <div data-tour="food"><GoalCard date={today} /></div>
