@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 47, date: '2026-12-31', title: 'See-through Top button', items: ['The Top button is see-through over content and solid once it is clear at the end of a page'] },
   { build: 46, date: '2026-12-31', title: 'Floating Top button', items: ['The Top button now floats, and appears after you have scrolled down twice'] },
   { build: 45, date: '2026-12-31', title: 'Back to the top', items: ['A Top button at the end of each long page takes you back up'] },
   { build: 44, date: '2026-12-31', title: 'Top buttons', items: ['The coach button is now a pill labelled Ask an expert', 'Your buddy’s face sits smaller inside the circle, which has its green outline again'] },
