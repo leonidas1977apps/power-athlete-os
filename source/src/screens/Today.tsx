@@ -23,6 +23,7 @@ import { ELECTROLYTE_SYMPTOMS } from '../engine/symptoms';
 import { addDays, fmtDate, fmtDuration } from '../engine/dates';
 import { nutritionOf } from '../components/Eating';
 import { eatingWindow, toClock } from '../engine/eating';
+import { greeting } from '../engine/greeting';
 
 const NUTRITION = { open: 'Regular meals', '18:6': '18:6 Fast', '16:8': '16:8 Fast (gentle)', omad: 'OMAD', fast: '36 to 40 h Fasting Shield', refeed: 'Re-Feed' };
 const LOAD = { L: 'Low', M: 'Medium', H: 'High' };
@@ -35,13 +36,14 @@ export default function Today() {
   const plan = dayPlan(today, { state, protocol, today, level: ready.level });
   const fasting = plan.nutrition === 'fast' || !!state.activeFast;
   const symptoms = log?.symptoms ?? [];
+  const now = useNow(60_000);
   const distortion = [today, addDays(today, -1)].map((d) => hydrationDistortion(scans, d, app.athlete.hydration.alertBelowPct)).find(Boolean);
 
   return (
     <>
       <header>
         <p className="text-sm text-muted">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="text-[clamp(1.125rem,5.2vw,1.875rem)] font-black tracking-tight">Today's Plan... You've got this!</h1>
+        <h1 className="text-[clamp(1.125rem,5.2vw,1.875rem)] font-black tracking-tight break-words">{greeting(now.getHours(), state.profile?.name)}</h1>
       </header>
 
       <div data-tour="streak"><Streak /></div>

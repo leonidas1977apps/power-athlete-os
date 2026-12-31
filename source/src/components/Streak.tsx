@@ -5,6 +5,8 @@ import { saveDaily } from '../db';
 import { fmtDate } from '../engine/dates';
 import { MEDALS, currentStreak, scoreDay, weekOf, type GoalKey, type Medal, type StreakData } from '../engine/streaks';
 import { waterGoal } from '../lib/waterGoal';
+import { dayDetail } from '../engine/dayDetail';
+import { guard } from '../engine/targets';
 import { prefs } from '../lib/prefs';
 import InfoButton from './Info';
 import { Button, Expander } from './ui';
@@ -29,18 +31,22 @@ export function MedalMark({ medal, className = 'h-8 w-8' }: { medal: Medal | nul
   );
 }
 
+const Tick = ({ done, pop }: { done: boolean; pop?: boolean }) => (
+  <span aria-label={done ? 'Done' : 'To do'} className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border text-xs font-black ${pop ? 'tick-pop' : ''} ${done ? 'border-volt bg-volt text-on-volt' : 'border-line'}`}>{done ? '✓' : ''}</span>
+);
+
 const ARC = 'M 37.3 182.7 A 100 100 0 1 1 178.7 182.7';
 const ARC_LENGTH = 471.2;
 
-/** How much of today is in, as an open circle that fills as things are entered. */
-function Dial({ done, total }: { done: number; total: number }) {
+/** How much of a day is in, as an open circle that fills as things are entered. `day` names a day that is not today. */
+function Dial({ done, total, day }: { done: number; total: number; day?: string }) {
   const gradient = useId();
   const share = done / Math.max(1, total);
   const percent = Math.round(share * 100);
   // The circle fills from empty when first seen, then rolls on from wherever it was.
   const rolled = useRolled(percent, 'today percent', 0);
   return (
-    <div role="img" aria-label={`${percent} percent of today done: ${done} of ${total}`} className="relative mx-auto mb-1 w-[11.625rem] max-w-full">
+    <div role="img" aria-label={`${percent} percent of ${day ?? 'today'} done: ${done} of ${total}`} className="relative mx-auto mb-1 w-[11.625rem] max-w-full">
       <svg aria-hidden viewBox="0 0 216 205" className="block w-full" fill="none" strokeWidth="12" strokeLinecap="round">
         <defs>
           <linearGradient id={gradient} x1="0" x2="1">
@@ -53,7 +59,7 @@ function Dial({ done, total }: { done: number; total: number }) {
       </svg>
       <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-[3.375rem] leading-none font-extralight tabular-nums">{Math.round(rolled)}</span>
-        <span className="mt-1 text-[0.6875rem] tracking-[0.14em] whitespace-nowrap text-muted uppercase">percent of today</span>
+        <span className="mt-1 text-[0.6875rem] tracking-[0.14em] whitespace-nowrap text-muted uppercase">percent of {day?.slice(0, 3) ?? 'today'}</span>
       </div>
     </div>
   );
@@ -67,6 +73,13 @@ export default function Streak() {
   const { today } = data;
   const run = currentStreak(data);
   const now = scoreDay(today, data);
+  // Today unless an earlier day in the week has been tapped.
+  const [picked, setPicked] = useState<string | null>(null);
+  const past = picked && picked < today && weekOf(today).includes(picked) ? picked : null;
+  const shown = past ? scoreDay(past, data) : now;
+  const { profile } = data.state;
+  const detail = past ? dayDetail(past, data, !!profile && guard(profile).hideNumbers) : {};
+  const weekday = past ? fmtDate(past, { weekday: 'long' }) : '';
   const label = (m: Medal | null) => MEDALS.find((x) => x.value === m)?.label;
   // A tick pops only when it has just been earned, not every time the list is shown.
   const done = now.goals.filter((g) => g.done).map((g) => g.key).join();
@@ -84,31 +97,48 @@ export default function Streak() {
   return (
     <section className="card rounded-3xl border border-line bg-surface px-4 pt-4">
       <header className="mb-2 flex min-h-11 items-center gap-2">
-        <h2 className="text-[0.6875rem] font-bold tracking-[0.14em] whitespace-nowrap uppercase">Today</h2>
+        <h2 className="text-[0.6875rem] font-bold tracking-[0.14em] whitespace-nowrap uppercase">{past ? fmtDate(past, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Today'}</h2>
         <InfoButton topic="streaks" />
-        <span className="ml-auto text-sm font-black whitespace-nowrap">{run} day{run === 1 ? '' : 's'} in a row</span>
+        <span className="ml-auto text-xs whitespace-nowrap text-muted">{run} {run === 1 ? 'day' : 'days'} streak</span>
       </header>
-      <Dial done={now.done} total={now.goals.length} />
+      <Dial done={shown.done} total={shown.goals.length} day={past ? weekday : undefined} />
       <ol className="grid grid-cols-7 gap-1 text-center">
         {weekOf(today).map((date) => {
-          const { medal } = date > today ? { medal: null } : scoreDay(date, data);
+          const later = date > today;
+          const { medal } = later ? { medal: null } : scoreDay(date, data);
+          const on = date === (past ?? today);
           return (
-            <li key={date} aria-label={`${fmtDate(date, { weekday: 'long' })}: ${label(medal) ?? (date > today ? 'still to come' : 'nothing entered')}`} className={`flex flex-col items-center gap-1 rounded-xl py-1.5 ${date === today ? 'bg-raised' : ''} ${date > today ? 'opacity-40' : ''}`}>
-              <span aria-hidden className="text-xs font-bold text-muted">{fmtDate(date, { weekday: 'narrow' })}</span>
-              <MedalMark medal={medal} />
+            <li key={date} className={later ? 'opacity-40' : ''}>
+              <button type="button" disabled={later} aria-pressed={on} onClick={() => setPicked(date === today ? null : date)}
+                aria-label={`${date === today ? 'Today' : fmtDate(date, { weekday: 'long' })}: ${label(medal) ?? (later ? 'still to come' : 'nothing entered')}`}
+                className={`flex w-full flex-col items-center gap-1 rounded-xl py-1.5 ${on ? 'bg-raised ring-1 ring-volt ring-inset' : ''}`}>
+                <span aria-hidden className={`text-xs font-bold ${date === today ? 'text-volt' : on ? '' : 'text-muted'}`}>{fmtDate(date, { weekday: 'narrow' })}</span>
+                <MedalMark medal={medal} />
+              </button>
             </li>
           );
         })}
       </ol>
-      {expanded && <div id="streak-goals" className="pb-4">
-      <p className="mt-3 text-sm font-bold" role="status">{now.medal ? `Today: ${label(now.medal)}. ${now.done} of ${now.goals.length} done.` : 'Add one thing to keep your streak going.'}</p>
+      {(expanded || past) && <div id="streak-goals" className="pb-4">
+      <p className="mt-3 text-sm font-bold" role="status">{past
+        ? shown.medal ? `${weekday}: ${label(shown.medal)}. ${shown.done} of ${shown.goals.length} done.` : `${weekday}: nothing entered.`
+        : now.medal ? `Today: ${label(now.medal)}. ${now.done} of ${now.goals.length} done.` : 'Add one thing to keep your streak going.'}</p>
       <ul className="mt-2 divide-y divide-line">
-        {now.goals.map((g) => (
+        {past ? shown.goals.map((g) => (
+          // A day gone by is for reading: nothing here opens a form.
+          <li key={g.key} className="flex min-h-11 items-center gap-3 py-1 text-sm">
+            <Tick done={g.done} />
+            <span className="flex-none font-semibold">{g.label}</span>
+            <span className="min-w-0 flex-1 text-right text-xs text-muted">{g.key === 'supplements' ? g.hint : detail[g.key] || 'Not recorded'}</span>
+          </li>
+        )) : now.goals.map((g) => (
           <li key={g.key} className="flex items-center gap-2">
             <button type="button" onClick={() => open(g.key)} className="flex min-h-11 flex-1 items-center gap-3 text-left text-sm">
-              <span aria-label={g.done ? 'Done' : 'To do'} className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border text-xs font-black ${earned.includes(g.key) ? 'tick-pop' : ''} ${g.done ? 'border-volt bg-volt text-on-volt' : 'border-line'}`}>{g.done ? '✓' : ''}</span>
-              <span className="flex-1 font-semibold">{g.label}</span>
-              {g.hint && <span className="text-xs text-muted">{g.hint}</span>}
+              <Tick done={g.done} pop={earned.includes(g.key)} />
+              {/* Beside the rest button there is no room for the hint alongside, so it goes underneath. */}
+              {g.key === 'rest' && !g.done
+                ? <span className="flex-1 font-semibold">{g.label}<span className="block text-xs font-normal text-muted">{g.hint}</span></span>
+                : <><span className="flex-1 font-semibold">{g.label}</span>{g.hint && <span className="text-xs text-muted">{g.hint}</span>}</>}
               <span aria-hidden className="text-muted">›</span>
             </button>
             {g.key === 'rest' && !g.done && <Button onClick={() => void saveDaily(today, { rested: true })}>I'm resting</Button>}
@@ -119,7 +149,9 @@ export default function Streak() {
         {MEDALS.map((m) => <div key={m.value} className="flex flex-col items-center"><MedalMark medal={m.value} className="h-5 w-5" /><dt className="text-xs font-bold">{m.label}</dt><dd className="text-[0.625rem] leading-tight text-muted">{m.rule}</dd></div>)}
       </dl>
       </div>}
-      <Expander open={expanded} onToggle={toggle} controls="streak-goals" label="today’s streak goals" />
+      {past
+        ? <Button className="mb-4 w-full" onClick={() => setPicked(null)}>Back to today</Button>
+        : <Expander open={expanded} onToggle={toggle} controls="streak-goals" label="today’s streak goals" />}
     </section>
   );
 }
