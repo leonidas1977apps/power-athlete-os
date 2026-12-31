@@ -167,10 +167,10 @@ export default function App() {
           <Recovery key={tab}>
             <Screen />
           </Recovery>
-          <TopButton />
         </main>
           <Nav tab={tab} />
           <QuickLog />
+          <TopButton key={tab} />
         </Gate></LockGate>
       </DataProvider></Failsafe>
       <UpdateBanner />
