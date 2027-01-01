@@ -29,7 +29,7 @@ import InfoButton from '../components/Info';
 import { dietShares } from '../engine/dnaPlan';
 import type { Profile } from '../types';
 
-const STEPS = ['welcome', 'about', 'health', 'goal', 'activity', 'eating', 'routine', 'plan'] as const;
+const STEPS = ['welcome', 'health', 'about', 'goal', 'activity', 'eating', 'routine', 'plan'] as const;
 
 const HEALTH = [
   ['pregnant', 'Pregnant or breastfeeding'],
@@ -88,7 +88,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
   const slide = useSlide(step);
   const [metric, setMetric] = useState(true);
-  const [d, setD] = useState<Partial<Profile>>(() => (old ? { ...old, minutes: Math.max(30, old.minutes) } : { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' }));
+  const [d, setD] = useState<Partial<Profile>>(() => (old ? { ...old, heightCm: old.heightCm || undefined, weightKg: old.weightKg || undefined, minutes: Math.max(30, old.minutes) } : { pace: 0.5, sessions: 3, minutes: 45, allergens: [], health: [], bedtime: '23:00', eating: 'open' }));
   const [age, setAge] = useState(str(old?.age));
   const [sore, setSore] = useState(() => soreOf(state));
   // A first-time user gets a matching schedule; anyone with a history keeps theirs unless they ask.
@@ -103,7 +103,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [skin, setSkin] = useState(() => prefs.skin() || (old ? GUIDES[prefs.guide()].skin : ''));
   const set = (patch: Partial<Profile>) => { setD((x) => ({ ...x, ...patch })); setError(''); };
   const id = STEPS[step];
-  useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
   // The first week of the plan already in place, which is kept unless a day is changed.
   const current = Array.from({ length: 7 }, (_, i) => slotFor(protocol, i + 1).session);
@@ -114,9 +113,18 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const changed = fresh || days.join() !== inPlace.join();
   const toggleDay = (i: number) => { setPicked(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort((a, b) => a - b)); setError(''); };
 
-  const complete = d.sex && d.weightKg && d.heightCm && d.goal && d.dayJob && d.experience && age;
-  const profile = complete ? ({ ...d, age: Number(age), sessions: days.length } as Profile) : null;
-  const g = d.weightKg && d.heightCm && age ? guard({ ...d, age: Number(age), health: d.health ?? [] } as Profile) : null;
+  // After an eating disorder history, height and weight are not asked for. 0 stands for not given.
+  const noBody = !!d.health?.includes('eating');
+  const complete = d.sex && (noBody || (d.weightKg && d.heightCm)) && d.goal && d.dayJob && d.experience && age;
+  const body = { heightCm: d.heightCm ?? 0, weightKg: d.weightKg ?? 0 };
+  const profile = complete ? ({ ...d, ...body, age: Number(age), sessions: days.length } as Profile) : null;
+  // The health question comes first, so an adult is assumed until the age is given.
+  const g = guard({ ...d, ...body, age: num(age) ?? 30, health: d.health ?? [] } as Profile);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  // A fat loss goal from before does not carry over once the answers rule out a cut.
+  const noCut = g.noDeficit && d.goal === 'lose';
+  useEffect(() => { if (noCut) setD((x) => ({ ...x, goal: undefined, targetKg: undefined })); }, [noCut]);
 
   const problem = (): string => {
     if (id === 'about') {
@@ -124,12 +132,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       const a = num(age);
       if (a == null || a > 100) return 'Enter your age.';
       if (a < 13) return 'This app is for people aged 13 and over.';
+      if (noBody) return '';
       if (!d.heightCm || d.heightCm < 120 || d.heightCm > 230) return 'Enter a height between 120 and 230 cm.';
       if (!d.weightKg || d.weightKg < 30 || d.weightKg > 300) return 'Enter a weight between 30 and 300 kg.';
     }
     if (id === 'goal') {
       if (!d.goal) return 'Pick the goal that matters most right now.';
-      if (d.goal === 'lose' && !g?.noDeficit && d.targetKg != null) {
+      if (d.goal === 'lose' && !g.noDeficit && d.targetKg != null) {
         if (d.targetKg >= d.weightKg!) return 'For fat loss, the target should be below your weight now.';
         if (d.targetKg < minHealthyKg(d.heightCm!)) return `The lowest healthy weight for your height is about ${minHealthyKg(d.heightCm!)} kg. Set a target at or above it.`;
       }
@@ -177,8 +186,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const name = d.name?.trim();
   // What the guide says on each screen, reacting to the answers as they arrive.
   const says: Record<Exclude<(typeof STEPS)[number], 'welcome'>, [Pose, string]> = {
-    about: ['point', `Good to have you${name ? `, ${name}` : ''}. We start with your body, not a template.`],
-    health: ['care', d.health!.length ? 'Noted. That changes what is safe to suggest, and I will stick to it.' : 'Safety sets the limits. Everything else is built inside them.'],
+    health: ['care', d.health!.length ? 'Noted. That changes what is safe to suggest, and I will stick to it.' : `Good to have you${name ? `, ${name}` : ''}. Safety sets the limits, so we start there.`],
+    about: ['point', 'Now a little about you, not a template.'],
     goal: ['cheer', d.goal ? `"${GOALS[d.goal].label}". Good. We will pace it so it lasts.` : 'Pick the one that matters now. You can change it when life does.'],
     activity: ['point', sore.length ? 'We train around a niggle, not through it.' : 'Count the whole week, not your best week.'],
     eating: ['rest', 'Fasting is a tool, not a badge. Choose what you can keep doing.'],
@@ -242,16 +251,20 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
         {id === 'about' && (
           <>
-            {heading('About you', 'These four figures estimate the energy your body uses at rest.')}
-            <Group icon="weight" tone="text-body" title="Your body">
+            {heading('About you', noBody ? 'Only what changes your plan. We will not ask for your height or weight.' : 'These four figures estimate the energy your body uses at rest.')}
+            <Group icon="weight" tone="text-body" title={noBody ? 'You' : 'Your body'}>
             <div>
-              <p className="mb-1 text-xs font-semibold text-muted">Sex (used only in the energy formula)</p>
+              <p className="mb-1 text-xs font-semibold text-muted">{noBody ? 'Sex' : 'Sex (used only in the energy formula)'}</p>
               <Segmented label="Sex" options={[{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }, { value: 'unsaid', label: 'Rather not say' }]} value={d.sex} onChange={(sex) => set({ sex })} />
             </div>
             <NumberInput label="Age" value={age} onChange={(v) => { setAge(v); setError(''); }} />
+            {!noBody && (
+              <>
             <Segmented label="Units" options={[{ value: 1, label: 'kg and cm' }, { value: 0, label: 'st, lb and ft' }]} value={metric ? 1 : 0} onChange={(v) => setMetric(v === 1)} />
             <Measure key={`h${metric}`} label="Height" metric={metric} value={d.heightCm} onChange={(heightCm) => set({ heightCm })} />
             <Measure key={`w${metric}`} label="Weight" metric={metric} value={d.weightKg} onChange={(weightKg) => set({ weightKg })} />
+              </>
+            )}
             </Group>
           </>
         )}
@@ -261,7 +274,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             {heading('A quick health check', 'Some eating advice is not safe for everyone. Tick anything that applies, so we leave it out.')}
             <div className="card space-y-2 rounded-3xl border border-line bg-surface p-4">{HEALTH.map(([key, label]) => <Toggle key={key} label={label} checked={d.health!.includes(key)} onChange={() => toggle('health', key)} />)}</div>
             <p className="text-sm text-muted">None of these? Just continue.</p>
-            {g?.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
+            {g.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
           </>
         )}
 
@@ -269,12 +282,12 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           <>
             {heading('What matters most?', 'Pick one main goal. It decides how much you eat and how much protein you need.')}
             <div role="radiogroup" aria-label="Main goal" className="space-y-2">
-              {(Object.keys(GOALS) as Goal[]).filter((k) => !(g?.noDeficit && k === 'lose')).map((k) => <Choice key={k} on={d.goal === k} title={GOALS[k].label} hint={GOALS[k].blurb} onClick={() => set({ goal: k, targetKg: k === d.goal ? d.targetKg : undefined })} />)}
+              {(Object.keys(GOALS) as Goal[]).filter((k) => !(g.noDeficit && k === 'lose')).map((k) => <Choice key={k} on={d.goal === k} title={GOALS[k].label} hint={GOALS[k].blurb} onClick={() => set({ goal: k, targetKg: k === d.goal ? d.targetKg : undefined })} />)}
             </div>
-            {(d.goal === 'lose' || d.goal === 'muscle') && !g?.noDeficit && (
+            {(d.goal === 'lose' || d.goal === 'muscle') && !g.noDeficit && (
               <Measure key={`t${metric}${d.goal}`} label="Target weight" metric={metric} value={d.targetKg} onChange={(targetKg) => set({ targetKg })} />
             )}
-            {d.goal === 'lose' && !g?.noDeficit && (
+            {d.goal === 'lose' && !g.noDeficit && (
               <div>
                 <p className="mb-1 text-xs font-semibold text-muted">How fast?</p>
                 <Segmented label="Pace" options={PACES.map((p, i) => ({ value: p, label: ['Gentle', 'Steady', 'Faster'][i] }))} value={d.pace} onChange={(pace) => set({ pace })} />
@@ -312,8 +325,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           <>
             {heading('How you eat', 'Fasting is optional. It does not make a calorie target unnecessary, and many people do better without it.')}
             <div role="radiogroup" aria-label="Eating pattern" className="space-y-2">
-              <Choice on={d.eating === 'open' || !!g?.noFasting} title="Regular meals" hint="No fasting. Eat when it suits you." onClick={() => set({ eating: 'open' })} />
-              {!g?.noFasting && (
+              <Choice on={d.eating === 'open' || !!g.noFasting} title="Regular meals" hint="No fasting. Eat when it suits you." onClick={() => set({ eating: 'open' })} />
+              {!g.noFasting && (
                 <>
                   <Choice on={d.eating === '16:8'} title="16:8" hint="Eat within eight hours, such as midday to 8pm." onClick={() => set({ eating: '16:8' })} />
                   <Choice on={d.eating === '18:6'} title="18:6" hint="Eat within six hours. Harder to fit in your protein." onClick={() => set({ eating: '18:6' })} />
@@ -321,10 +334,10 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 </>
               )}
             </div>
-            {d.eating !== 'open' && !g?.noFasting && <div className="rounded-2xl border border-line bg-raised p-3"><EatingFields value={times} onChange={setTimes} /></div>}
+            {d.eating !== 'open' && !g.noFasting && <div className="rounded-2xl border border-line bg-raised p-3"><EatingFields value={times} onChange={setTimes} /></div>}
             <p className="text-xs font-semibold text-muted">Any allergies or intolerances? We will warn you when a scanned product lists them.</p>
             <DietPicker value={d.diet} onChange={(diet) => set({ diet })} />
-            <ReportUpload onUse={(keys) => setD((x) => ({ ...x, allergens: [...new Set([...(x.allergens ?? []), ...keys])] }))} />
+            <ReportUpload warnFigures={noBody} onUse={(keys) => setD((x) => ({ ...x, allergens: [...new Set([...(x.allergens ?? []), ...keys])] }))} />
             <AllergyPicker value={d.allergens!} onChange={(allergens) => set({ allergens })} />
           </>
         )}
@@ -357,8 +370,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
         {id === 'plan' && profile && t && (
           <>
-            {heading(`${profile.name ? `${profile.name}, here` : 'Here'} is your starting plan`, 'An estimate to begin with. Watch your weight trend for two to three weeks and adjust if it is not moving as expected.')}
-            {g!.hideNumbers ? <Banner tone="info" title="Calorie and macro targets are hidden"><p>You can still keep a food diary. Please plan meals with your clinician.</p></Banner> : (
+            {heading(`${profile.name ? `${profile.name}, here` : 'Here'} is your starting plan`, g.hideNumbers ? 'Training, sleep and water, with no figures about your body.' : 'An estimate to begin with. Watch your weight trend for two to three weeks and adjust if it is not moving as expected.')}
+            {g.hideNumbers ? <Banner tone="info" title="Calorie and macro targets are hidden"><p>You can still keep a food diary. Please plan meals with your clinician.</p></Banner> : (
               <>
                 <div className="text-center">
                   <div className="fab enter-fade mx-auto h-48 w-48 rounded-full p-3">
@@ -389,8 +402,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 {DAILY.map(([title, text], i) => <li key={title} className="flex gap-3"><span aria-hidden className="fab flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-black text-on-volt">{i + 1}</span><span><span className="font-bold">{title}.</span> <span className="text-muted">{text}</span></span></li>)}
               </ol>
             </div>
-            {g!.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
-            {bmi(profile.weightKg, profile.heightCm) < 18.5 && <Banner tone="warn" title="It is worth talking to your GP about your weight." />}
+            {g.reasons.map((r) => <Banner key={r} tone="info" title={r} />)}
+            {profile.weightKg > 0 && bmi(profile.weightKg, profile.heightCm) < 18.5 && <Banner tone="warn" title="It is worth talking to your GP about your weight." />}
           </>
         )}
       </div>

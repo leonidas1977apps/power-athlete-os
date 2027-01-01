@@ -9,7 +9,7 @@ import { Button, Modal, Segmented, Toggle } from './ui';
 import type { Profile } from '../types';
 
 /** Reading a report during setup. What it names is offered as ticks, and nothing is used until agreed. */
-export default function ReportUpload({ onUse }: { onUse: (keys: string[]) => void }) {
+export default function ReportUpload({ onUse, warnFigures }: { onUse: (keys: string[]) => void; warnFigures?: boolean }) {
   const { today, foods, genetics } = useApp();
   const picker = useRef<HTMLInputElement>(null);
   const [which, setWhich] = useState(getProvider);
@@ -61,6 +61,7 @@ export default function ReportUpload({ onUse }: { onUse: (keys: string[]) => voi
       <div>
         <p className="font-bold">Have an allergy report or blood results?</p>
         <p className="text-muted">Upload a PDF or photo and we will pick out what to watch for. Optional.</p>
+        {warnFigures && <p className="text-muted">Reports can include weight and other body figures. Upload only if you are happy to see them.</p>}
       </div>
       {!found && <Button variant="primary" className="w-full" disabled={busy} onClick={start}>{busy ? 'Reading your report…' : 'Upload a report'}</Button>}
       <input ref={picker} type="file" accept=".pdf,.csv,.txt,.tsv,application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />

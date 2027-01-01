@@ -32,15 +32,17 @@ export interface Guard { noDeficit: boolean; noFasting: boolean; hideNumbers: bo
 /** Answers that change what it is safe to suggest. */
 export function guard(p: Profile): Guard {
   const f = p.health;
+  // Height and weight can be missing after an eating disorder history.
+  const thin = p.weightKg > 0 && p.heightCm > 0 && bmi(p.weightKg, p.heightCm) < 18.5;
   const reasons = [
     p.age < 18 && 'You are under 18, so there is no calorie cut and no fasting.',
     f.includes('pregnant') && 'During pregnancy or breastfeeding there is no calorie cut and no fasting. Ask your midwife or GP about food.',
     f.includes('eating') && 'With a history of an eating disorder, calorie numbers are hidden and there is no cut or fasting. Please involve your clinician.',
     f.includes('diabetes') && 'With diabetes or blood sugar medicine, fasting is off. Agree any diet change with your care team.',
     f.includes('condition') && 'With a heart, kidney or other condition that affects diet, fasting is off. Check these targets with your doctor.',
-    bmi(p.weightKg, p.heightCm) < 18.5 && 'Your weight is below the healthy range for your height, so there is no calorie cut or fasting.',
+    thin && 'Your weight is below the healthy range for your height, so there is no calorie cut or fasting.',
   ].filter((x): x is string => !!x);
-  const under = p.age < 18 || bmi(p.weightKg, p.heightCm) < 18.5;
+  const under = p.age < 18 || thin;
   return {
     noDeficit: under || f.includes('pregnant') || f.includes('eating'),
     noFasting: under || f.some((x) => ['pregnant', 'eating', 'diabetes', 'condition'].includes(x)),

@@ -16,3 +16,10 @@ describe('allergy warnings for typed names', () => {
   it('still warns about the rest of a free-from dish', () => expect(hit('gluten', 'Gluten free pasta with garlic bread')).toBe(true));
   it('always trusts a declared allergen', () => expect(allergenHits(['gluten'], { name: 'Gluten free loaf', allergens: ['gluten'] })[0].declared).toBe(true));
 });
+
+describe('oats', () => {
+  const gluten = (name: string) => allergenHits(['gluten'], { name }).length > 0;
+  it.each(['porridge', 'Oat milk latte', 'flapjack', 'granola', 'muesli', 'overnight oats', 'wheat free oats'])('warns for %s', (f) => expect(gluten(f)).toBe(true));
+  it.each(['gluten free oats', 'Gluten-free porridge oats', 'gluten free granola', 'gluten free oat milk', 'goat cheese'])('stays quiet for %s', (f) => expect(gluten(f)).toBe(false));
+  it('does not treat oat milk as dairy', () => expect(allergenHits(['milk'], { name: 'oat milk' })).toEqual([]));
+});

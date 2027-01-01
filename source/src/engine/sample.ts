@@ -55,7 +55,7 @@ export function sampleMonth({ pattern, today, profile, waterGoal, supplementIds 
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
   // Weekly change in kg. Off plan goes nowhere, or the wrong way.
   const drift = goal === 'lose' ? (pattern === 'onTrack' ? -0.5 : 0.25) : goal === 'muscle' ? (pattern === 'onTrack' ? 0.25 : -0.1) : pattern === 'onTrack' ? 0 : 0.2;
-  const startKg = profile?.weightKg ?? 80;
+  const startKg = profile?.weightKg || 80;
   const daily: Daily[] = [];
   const scans: Scan[] = [];
   let sessions = 0;

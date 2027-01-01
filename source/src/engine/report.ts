@@ -93,7 +93,7 @@ export function metrics({ daily, scans, profile, injuries, waterGoal }: ReportDa
     supplements: days.some((r) => logs.get(r.date)?.taken?.length) ? { daysTicked: days.filter((r) => logs.get(r.date)?.taken?.length).length } : undefined,
     goal: profile?.goal,
     // Limits the advice has to respect.
-    limits: { noCalorieCut: !!g?.noDeficit, noFasting: !!g?.noFasting, hideNumbers: !!g?.hideNumbers, under18: !!profile && profile.age < 18, healthyWeight: !profile || bmi(profile.weightKg, profile.heightCm) >= 18.5 },
+    limits: { noCalorieCut: !!g?.noDeficit, noFasting: !!g?.noFasting, hideNumbers: !!g?.hideNumbers, under18: !!profile && profile.age < 18, healthyWeight: !profile || !profile.weightKg || bmi(profile.weightKg, profile.heightCm) >= 18.5 },
   };
 }
 export type Metrics = ReturnType<typeof metrics>;

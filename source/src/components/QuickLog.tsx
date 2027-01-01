@@ -42,7 +42,7 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
   return (
     <Sheet title={title} onClose={onClose}>
       <div ref={slide} className="space-y-3">
-      {!kind && CHOICES.filter(([k]) => k !== 'supplements' || state.extras !== false).map(([k, icon, label, hint]) => [k, icon, k === 'body' && hidesNumbers(state.profile) ? 'Sleep' : label, hint] as const).map(([k, icon, label, hint]) => (
+      {!kind && CHOICES.filter(([k]) => (k !== 'supplements' || state.extras !== false) && (k !== 'photo' || !hidesNumbers(state.profile))).map(([k, icon, label, hint]) => [k, icon, k === 'body' && hidesNumbers(state.profile) ? 'Sleep' : label, hint] as const).map(([k, icon, label, hint]) => (
         <button key={k} type="button" onClick={() => setKind(k)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-raised p-3 text-left">
           <Icon name={icon} className="h-7 w-7 text-volt" />
           <span><span className="block text-base font-bold">{label}</span><span className="block text-xs text-muted">{hint}</span></span>

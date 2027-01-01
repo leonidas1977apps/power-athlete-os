@@ -18,7 +18,7 @@ describe('eating window', () => {
     expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['15:00', '20:00']);
   });
   it('goes by what actually happened, including after midnight', () => {
-    expect(show(eatingWindow(saturday, six, times({ log: { [friday]: { done: '00:30' } } })))).toEqual(['18:30', '23:30']);
+    expect(show(eatingWindow(saturday, six, times({ log: { [friday]: { done: '00:30' } } })))).toEqual(['16:00', '21:00']);
   });
   it('lets someone keep their usual time instead', () => {
     expect(show(eatingWindow(saturday, six, times({ log: { [friday]: { done: '22:00' }, [saturday]: { first: '12:00' } } })))).toEqual(['12:00', '18:00']);
@@ -38,9 +38,9 @@ describe('eating window', () => {
   });
   it('eases back after a late finish rather than jumping', () => {
     const t = times({ log: { [friday]: { done: '23:00' } } });
-    expect(show(eatingWindow(saturday, six, t))).toEqual(['17:00', '22:00']);
-    expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['16:00', '21:00']);
-    expect(show(eatingWindow('2027-01-04', six, t))).toEqual(['15:00', '20:00']);
+    expect(show(eatingWindow(saturday, six, t))).toEqual(['16:00', '21:00']);
+    expect(show(eatingWindow('2027-01-03', six, t))).toEqual(['15:00', '20:00']);
+    expect(show(eatingWindow('2027-01-04', six, t))).toEqual(['14:00', '19:00']);
     expect(show(eatingWindow('2027-01-07', six, t))).toEqual(['12:00', '18:00']);
   });
   it('leaves six hours after a late night on 16:8, and still gets back', () => {
@@ -48,6 +48,12 @@ describe('eating window', () => {
     const plan = catchUp(friday, eight, times(), { done: '01:00' });
     expect(plan.days.every((d) => d.close - d.open >= 360)).toBe(true);
     expect(plan.backOn).toBeDefined();
+  });
+  it('never opens more than four hours late, however late the last meal', () => {
+    const plan = catchUp(friday, six, times(), { done: '03:00' });
+    expect(plan.days.map((d) => toClock(d.open))).toEqual(['16:00', '15:00', '14:00', '13:00']);
+    expect(plan.backOn).toBe('2027-01-06');
+    expect(show(plan.today)).toEqual(['12:00', '18:00']);
   });
   it('lays out the days until the usual times return', () => {
     const plan = catchUp(friday, six, times(), { first: '09:00' });

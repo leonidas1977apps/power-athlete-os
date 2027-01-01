@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { hidesNumbers } from '../engine/targets';
 import { useApp } from '../data';
 import { db, patchState, saveConfig } from '../db';
 import { addFoods, addGenes, watchList, type Found } from '../engine/docImport';
@@ -109,6 +110,7 @@ function Review({ found, onClose, onSaved }: { found: Found; onClose: () => void
 }
 
 export default function DocImport() {
+  const { state } = useApp();
   const picker = useRef<HTMLInputElement>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -133,6 +135,7 @@ export default function DocImport() {
   return (
     <Card title="Add from a document" info="documents">
       <p className="mb-3 text-sm text-muted">Blood results, allergy or sensitivity reports, DNA reports: a PDF, photo, screenshot or CSV.</p>
+      {hidesNumbers(state.profile) && <p className="mb-3 text-sm text-muted">Reports can include weight and other body figures. Upload only if you are happy to see them.</p>}
       <Button variant="primary" className="w-full" disabled={busy} onClick={start}>{busy ? 'Reading your document…' : 'Choose a document'}</Button>
       <input ref={picker} type="file" accept=".pdf,.csv,.txt,.tsv,application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
       {message && <p role="status" className="mt-2 text-sm font-semibold text-warn">{message}</p>}

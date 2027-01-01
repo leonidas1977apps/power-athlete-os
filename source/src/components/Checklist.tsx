@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../data';
 import { db } from '../db';
 import { checklist, showAgain, type Facts } from '../engine/checklist';
+import { hidesNumbers } from '../engine/targets';
 import { hasLock } from '../lib/lock';
 import { prefs } from '../lib/prefs';
 import { loadReminders } from '../lib/reminders';
@@ -35,7 +36,7 @@ export default function Checklist() {
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
   if (photos === undefined || !showAgain(prefs.opens(), dismissed)) return null;
-  const list = checklist({
+  let list = checklist({
     hasGoal: !!state.profile,
     hasStepGoal: state.stepGoal != null,
     food: daily.some((d) => !d.sample && d.foods?.length),
@@ -46,6 +47,7 @@ export default function Checklist() {
     photo: photos > 0,
     backup: !!state.lastBackup,
   });
+  if (hidesNumbers(state.profile)) list = list.filter((i) => i.id !== 'photo');
   const left = list.filter((i) => !i.done);
   if (!left.length) return null;
   const done = list.length - left.length;

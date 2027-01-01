@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../data';
+import { hidesNumbers } from '../engine/targets';
 import { db } from '../db';
 import { fmtDate } from '../engine/dates';
 import { getKey, provider } from '../lib/aiSettings';
@@ -79,6 +80,7 @@ function Compare({ photos, onClose }: { photos: Photo[]; onClose: () => void }) 
 }
 
 export default function Photos({ date }: { date: string }) {
+  const { state } = useApp();
   const photos = useLiveQuery(() => db.photos.orderBy('date').toArray(), []) ?? [];
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -94,6 +96,8 @@ export default function Photos({ date }: { date: string }) {
       setError(`Not saved: ${(e as Error).message}`);
     }
   };
+  // Comparing body shape can do harm after an eating disorder history. Photos already taken are kept.
+  if (hidesNumbers(state.profile)) return null;
   return (
     <Card title="Progress photos" info="photos">
       <div className="grid grid-cols-2 gap-2">

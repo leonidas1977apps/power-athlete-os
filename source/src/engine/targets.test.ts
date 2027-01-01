@@ -91,3 +91,14 @@ describe('healing and recent events', () => {
     expect(targets(unsafe, { trim: 100 }).kcal).toBe(targets(unsafe).kcal);
   });
 });
+
+describe('height and weight not given', () => {
+  const p = { sex: 'female', age: 30, heightCm: 0, weightKg: 0, goal: 'muscle', pace: 0.5, dayJob: 'seated', sessions: 3, minutes: 45, experience: 'regular', eating: '16:8', allergens: [], health: ['eating'], bedtime: '23:00' } as Parameters<typeof guard>[0];
+  it('keeps the eating disorder limits and raises no low weight warning', () => {
+    for (const heightCm of [0, 168]) {
+      const g = guard({ ...p, heightCm });
+      expect(g).toMatchObject({ noDeficit: true, noFasting: true, hideNumbers: true });
+      expect(g.reasons).toHaveLength(1);
+    }
+  });
+});

@@ -9,6 +9,7 @@ const SHORTEST = 180;
 const AFTER_LATE = 360;
 /** How far the opening moves back towards usual each day, and the furthest it is carried either side. */
 const STEP = 60;
+/** However late the last meal, the opening is never pushed back more than this. The fast is shorter that once. */
 const FURTHEST = 240;
 const HOURS: Partial<Record<Nutrition, number>> = { '16:8': 16, '18:6': 18 };
 
@@ -56,7 +57,7 @@ export function eatingWindow(date: string, nutritionOf: (d: string) => Nutrition
     const usualOpen = toMin(day.first ?? times.usual);
     const lastMeal = previous == null ? undefined : previous - 1440;
     if (freeAt != null) drift = Math.max(-FURTHEST, Math.min(0, freeAt - usualOpen));
-    const open = log.first ? toMin(log.first) : Math.max(usualOpen + drift, lastMeal == null ? 0 : lastMeal + hours * 60);
+    const open = log.first ? toMin(log.first) : Math.min(usualOpen + FURTHEST, Math.max(usualOpen + drift, lastMeal == null ? 0 : lastMeal + hours * 60));
     const last = log.last ?? day.last;
     const planned = last ? after(last, usualOpen) : usualOpen + (24 - hours) * 60;
     // Starting early ends early too. A time they gave for tonight stands as given.
