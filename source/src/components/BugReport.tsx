@@ -74,7 +74,7 @@ function Form() {
       {listening && <p role="status" className="text-sm font-semibold text-volt">Listening…</p>}
       <Button variant="primary" className="w-full" disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : REPORT_KEY ? 'Send report' : 'Send by email'}</Button>
       {message && <p role="status" className="text-sm font-semibold text-warn">{message}</p>}
-      <p className="text-xs text-muted">Only your words, the build number, screen size and browser are included. None of your records are attached, so leave out anything you would not want emailed.</p>
+      <p className="text-xs text-muted">Only your words, the build number, screen size and browser are included. None of your records are attached. It is emailed through a mail service, Web3Forms, so leave out anything you would not want to send.</p>
       {asking && (
         <Modal title="Use your microphone?" actions={<><Button onClick={() => setAsking(false)}>Not now</Button><Button variant="primary" onClick={() => { localStorage.setItem(SPEAK_OK, '1'); setAsking(false); listen(); }}>Use microphone</Button></>}>
           <p>Your browser turns speech into text, and may send the sound to its maker, such as Google or Apple, to do it. The app keeps only the words.</p>
