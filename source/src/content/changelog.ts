@@ -3,6 +3,10 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 66, date: '2027-01-02', title: 'Tap today to get started', items: [
+    'Streaks on Today: the current day is a dashed circle with a plus, and its letter stays green, in place of the box',
+    'Tap it to bring the panel to the top with today’s list open',
+  ] },
   { build: 65, date: '2027-01-01', title: 'Cardio, clearer effort and timings', items: [
     'Lifting days now end with 20 minutes of easy steady cardio',
     'The training card estimates how long the session takes from its sets, not the longest you said you have',

@@ -32,6 +32,14 @@ export function MedalMark({ medal, className = 'h-8 w-8' }: { medal: Medal | nul
   );
 }
 
+/** Today, before anything is in: the same dashed ring as an empty day, brighter, asking to be filled. */
+const AddMark = () => (
+  <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="var(--color-muted)" strokeWidth="2" className="h-8 w-8 flex-none">
+    <circle cx="12" cy="12" r="9" strokeDasharray="3 3" />
+    <path d="M12 8.5v7M8.5 12h7" stroke="var(--color-ink)" strokeLinecap="round" />
+  </svg>
+);
+
 const Tick = ({ done, pop }: { done: boolean; pop?: boolean }) => (
   <span aria-label={done ? 'Done' : 'To do'} className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border text-xs font-black ${pop ? 'tick-pop' : ''} ${done ? 'border-volt bg-volt text-on-volt' : 'border-line'}`}>{done ? '✓' : ''}</span>
 );
@@ -92,12 +100,24 @@ export default function Streak() {
     before.current = done;
     setEarned(done.split(',').filter((k) => k && !had.includes(k)));
   }, [done]);
+  // Tapping today brings the panel to the top with its list open.
+  const panel = useRef<HTMLElement>(null);
+  const [dock, setDock] = useState(0);
+  useEffect(() => {
+    if (dock) panel.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [dock]);
+  const showToday = () => {
+    setPicked(null);
+    setExpanded(true);
+    prefs.setStreakOpen(true);
+    setDock((n) => n + 1);
+  };
   const open = (key: GoalKey) => {
     const kind = OPENS[key];
     if (kind) dispatchEvent(new CustomEvent('athlete-os:log', { detail: kind }));
   };
   return (
-    <section className="card rounded-3xl border border-line bg-surface px-4 pt-4">
+    <section ref={panel} className="card scroll-mt-[calc(var(--header-h)+0.5rem)] rounded-3xl border border-line bg-surface px-4 pt-4">
       <header className="mb-2 flex min-h-11 items-center gap-2">
         <h2 className="text-[0.6875rem] font-bold tracking-[0.14em] whitespace-nowrap uppercase">{past ? fmtDate(past, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Today'}</h2>
         <InfoButton topic="streaks" />
@@ -111,11 +131,11 @@ export default function Streak() {
           const on = date === (past ?? today);
           return (
             <li key={date} className={later ? 'opacity-40' : ''}>
-              <button type="button" disabled={later} aria-pressed={on} onClick={() => setPicked(date === today ? null : date)}
-                aria-label={`${date === today ? 'Today' : fmtDate(date, { weekday: 'long' })}: ${label(medal) ?? (later ? 'still to come' : 'nothing entered')}`}
-                className={`flex w-full flex-col items-center gap-1 rounded-xl py-1.5 ${on ? 'bg-raised ring-1 ring-volt ring-inset' : ''}`}>
+              <button type="button" disabled={later} aria-pressed={on} onClick={() => (date === today ? showToday() : setPicked(date))}
+                aria-label={`${date === today ? 'Today' : fmtDate(date, { weekday: 'long' })}: ${label(medal) ?? (later ? 'still to come' : 'nothing entered')}${date === today ? '. Show what to add' : ''}`}
+                className={`flex w-full flex-col items-center gap-1 rounded-xl py-1.5 ${on && date !== today ? 'bg-raised ring-1 ring-volt ring-inset' : ''}`}>
                 <span aria-hidden className={`text-xs font-bold ${date === today ? 'text-volt' : on ? '' : 'text-muted'}`}>{fmtDate(date, { weekday: 'narrow' })}</span>
-                <MedalMark medal={medal} />
+                {date === today && !medal ? <AddMark /> : <MedalMark medal={medal} />}
               </button>
             </li>
           );
