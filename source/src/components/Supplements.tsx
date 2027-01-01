@@ -23,7 +23,7 @@ export default function Supplements({ date }: { date: string }) {
   };
   if (state.extras === false) return null;
   if (state.profile && guard(state.profile).reasons.length > 0) return <Card title="Supplements" info="supplements"><p className="text-sm">Because of your health answers, no supplement list is suggested. Ask a pharmacist or your doctor what is right for you.</p></Card>;
-  if (!supplements.blocks.length) return null;
+  if (!supplements.blocks.some((b) => b.items.length)) return <Card title="Supplements" info="supplements"><p className="text-sm">Nothing listed yet. Add what you take, and when, in <a className="link" href="#account">your account</a> under Supplement matrix.</p></Card>;
   return (
     <Card title="Supplements and hydration" info="supplements" right={<Badge>{{ fed: 'Fed', omad: 'OMAD', fast: 'Fasting Shield', refeed: 'Re-Feed', deload: 'Deload' }[plan.mode]}</Badge>}>
       <Toggle label={date === today ? 'High-sweat session today' : 'High-sweat session'} hint="Turns on the electrolyte bolus." checked={!!log?.highSweat} onChange={(v) => saveDaily(date, { highSweat: v })} />

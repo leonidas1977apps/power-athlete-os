@@ -221,13 +221,38 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   );
 }
 
+/** A day's calories and protein as one figure each, for food counted somewhere else. It sits with the food. */
+export function DayTotals({ date }: { date: string }) {
+  const { daily, scans, protocol, state } = useApp();
+  const d = daily.find((x) => x.date === date);
+  const save = useGuardedSave();
+  const [calories, setCalories] = useState(str(d?.calories));
+  const [protein, setProtein] = useState(str(d?.proteinG));
+  if (state.extras === false || hidesNumbers(state.profile)) return null;
+  const submit = () => {
+    const patch: Partial<Daily> = { calories: num(calories), proteinG: num(protein) };
+    save.attempt(outliers(patch, null, scans, protocol), () => saveDaily(date, patch));
+  };
+  return (
+    <Card title="Day totals" info="foodDiary">
+      <p className="mb-2 text-xs text-muted">Only needed if you count food somewhere else, or want one figure for the day.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <NumberInput label="Total calories (kcal)" value={calories} onChange={(v) => { setCalories(v); save.clear(); }} />
+        <NumberInput label="Protein eaten (g)" value={protein} onChange={(v) => { setProtein(v); save.clear(); }} />
+      </div>
+      {!!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
+      <Button variant="primary" className="mt-2 w-full" onClick={submit}>Save day totals</Button>
+      {save.ui}
+    </Card>
+  );
+}
+
 export function SessionForm({ date }: { date: string }) {
   const { daily, scans, protocol, state, today } = useApp();
   const extras = state.extras !== false;
   const d = daily.find((x) => x.date === date);
   const save = useGuardedSave();
   const plan = dayPlan(date, { state, protocol, today });
-  const figures = !hidesNumbers(state.profile);
   // Recovery fields appear only for routines you have added, or where the day already has one logged.
   const recovery = recoveryReminders(protocol.rehab.reminders, state.profile).join(' ');
   const [intensity, setIntensity] = useState<Intensity | 'none' | undefined>(d?.intensity);
@@ -237,8 +262,6 @@ export function SessionForm({ date }: { date: string }) {
   const [pulsio, setPulsio] = useState(!!d?.pulsio);
   const [highSweat, setHighSweat] = useState(d?.highSweat);
   const [adherence, setAdherence] = useState(d?.adherence);
-  const [calories, setCalories] = useState(str(d?.calories));
-  const [protein, setProtein] = useState(str(d?.proteinG));
   const [notes, setNotes] = useState(d?.notes ?? '');
 
   const neighbourHigh = [-1, 1].some((n) => daily.find((x) => x.date === addDays(date, n))?.intensity === 'H');
@@ -251,7 +274,7 @@ export function SessionForm({ date }: { date: string }) {
   const submit = () => {
     const patch: Partial<Daily> = {
       intensity, sessionType: intensity && intensity !== 'none' ? sessionType : undefined, maxHr: num(maxHr), saunaMin: num(sauna), pulsio: pulsio || undefined,
-      highSweat: highSweat ?? d?.highSweat, adherence, calories: num(calories), proteinG: num(protein), notes: notes.trim() || undefined,
+      highSweat: highSweat ?? d?.highSweat, adherence, notes: notes.trim() || undefined,
     };
     save.attempt([...outliers(patch, null, scans, protocol), ...warnings], () => saveDaily(date, patch));
   };
@@ -273,14 +296,11 @@ export function SessionForm({ date }: { date: string }) {
           <>
         <NumberInput label="Max HR (bpm)" value={maxHr} onChange={setMaxHr} />
         {(/sauna/i.test(recovery) || !!d?.saunaMin) && <NumberInput label="Sauna (min)" value={sauna} onChange={setSauna} />}
-        {figures && <NumberInput label="Total calories (kcal)" value={calories} onChange={setCalories} />}
-        {figures && <NumberInput label="Protein (g)" value={protein} onChange={setProtein} />}
           </>
         )}
       </div>
       {extras && (
         <>
-      {figures && !!d?.foods?.length && <Button className="mt-2 w-full" onClick={() => { const t = totals(d.foods); setCalories(String(t.kcal)); setProtein(String(t.protein)); save.clear(); }}>Copy totals from food diary</Button>}
       <div className="mt-2">
         {(/pulsio/i.test(recovery) || !!d?.pulsio) && <Toggle label="Pulsio compression flush" checked={pulsio} onChange={setPulsio} />}
         <Toggle label="High-sweat session" checked={highSweat ?? !!d?.highSweat} onChange={setHighSweat} />

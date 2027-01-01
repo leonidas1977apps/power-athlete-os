@@ -9,6 +9,8 @@ export const RELEASES: Release[] = [
     'RIR is explained: tap the i beside the session notes',
     'Documents: press and hold to pick several at once, in setup too',
     'Your journey: the days to target number now lines up with the rest of the card',
+    'Log: calories and protein eaten moved from Session and day to Day totals, under your food',
+    'Supplement matrix: add your own times, such as Before training, and what you take at each',
   ] },
   { build: 64, date: '2027-01-01', title: 'A calmer training card', items: ['Today: the session name on the Training card is smaller, to match the Readiness card'] },
   { build: 63, date: '2027-01-01', title: 'Several DNA reports', items: [

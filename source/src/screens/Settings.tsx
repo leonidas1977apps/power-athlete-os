@@ -27,7 +27,7 @@ import { getTextSize, getTheme, setTextSize, setTheme, TEXT_SIZES } from '../lib
 import { guard, hidesNumbers } from '../engine/targets';
 import { shapeError } from '../engine/shape';
 import { addDays, diffDays, fmtDate, mondayOf } from '../engine/dates';
-import type { DayMode, DietBreakEvent, Exercise, Nutrition, Protocol, Slot, SupplementItem } from '../types';
+import type { DayMode, DietBreakEvent, Exercise, Nutrition, Protocol, Slot, SupplementBlock, SupplementItem } from '../types';
 
 export default function Settings() {
   return (
@@ -393,17 +393,25 @@ const MODES: [DayMode, string][] = [['fed', 'Fed'], ['omad', 'OMAD'], ['fast', '
 
 function SupplementEditor() {
   const { supplements } = useApp();
-  const edit = (b: number, change: (items: SupplementItem[]) => void) => {
+  const write = (change: (blocks: SupplementBlock[]) => void) => {
     const next = structuredClone(supplements);
-    change(next.blocks[b].items);
+    change(next.blocks);
     void saveConfig('supplements', next);
   };
+  const edit = (b: number, change: (items: SupplementItem[]) => void) => write((blocks) => change(blocks[b].items));
+  const item = (): SupplementItem => ({ id: `custom-${crypto.randomUUID()}`, name: 'New item', dose: 'Set dose', modes: ['fed', 'omad', 'refeed', 'deload'] });
+  const addTime = (title: string, trainingOnly: boolean) => write((blocks) => { blocks.push({ id: `custom-${crypto.randomUUID()}`, time: '', title, note: '', trainingOnly, items: [item()] }); });
   return (
     <Collapsible info="matrix" title="Supplement matrix" summary="Doses, timing blocks and which day modes show each item">
       {supplements.blocks.map((block, b) => (
         <details key={block.id} className="border-t border-line pt-2">
-          <summary className="min-h-9 cursor-pointer text-sm font-bold">{block.time} · {block.title}</summary>
+          <summary className="min-h-9 cursor-pointer text-sm font-bold">{[block.time, block.title].filter(Boolean).join(' · ')}</summary>
           <div className="space-y-2 pt-2">
+            <Grid>
+              <Text label="Called" value={block.title} onCommit={(v) => write((x) => { x[b].title = v; })} />
+              <Text label="Time (optional)" value={block.time} onCommit={(v) => write((x) => { x[b].time = v; })} />
+            </Grid>
+            <Toggle label="Training days only" checked={!!block.trainingOnly} onChange={(v) => write((x) => { x[b].trainingOnly = v; })} />
             {block.items.map((item, i) => (
               <div key={item.id} className="space-y-2 rounded-xl bg-raised p-2">
                 <Grid>
@@ -419,10 +427,15 @@ function SupplementEditor() {
                 <ConfirmButton label="Remove item" message={`Remove ${item.name}?`} onConfirm={() => edit(b, (x) => { x.splice(i, 1); })} />
               </div>
             ))}
-            <Button onClick={() => edit(b, (x) => { x.push({ id: `custom-${Date.now()}`, name: 'New item', dose: 'Set dose', modes: ['fed'] }); })}>Add item</Button>
+            <Button onClick={() => edit(b, (x) => { x.push(item()); })}>Add item</Button>
+            <ConfirmButton label="Remove this time" message={`Remove ${block.title} and everything in it?`} onConfirm={() => write((x) => { x.splice(b, 1); })} />
           </div>
         </details>
       ))}
+      <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+        <Button onClick={() => addTime('Before training', true)}>Add “Before training”</Button>
+        <Button onClick={() => addTime('New time', false)}>Add another time</Button>
+      </div>
       <ConfirmButton label="Reset supplements" message="Restore the original supplement matrix?" onConfirm={() => saveConfig('supplements', seedConfig().supplements)} />
     </Collapsible>
   );

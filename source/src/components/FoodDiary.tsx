@@ -1,3 +1,4 @@
+import { DayTotals } from './LogForms';
 import { useId, useRef, useState } from 'react';
 import { useApp } from '../data';
 import { saveDaily } from '../db';
@@ -264,6 +265,7 @@ export default function FoodDiary({ date }: { date: string }) {
       <LoggedFood date={date} />
       <Warnings date={date} />
       {goal && <Card title="Energy and food" info="dailyGoal"><Meter date={date} entries={entries} /></Card>}
+      <DayTotals key={date} date={date} />
     </>
   );
 }
