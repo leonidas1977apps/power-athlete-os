@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useApp } from '../data';
 import { CLEAN_UP, STAGES, fuels, stageAt } from '../content/fasting';
 import { guard } from '../engine/targets';
@@ -32,6 +32,50 @@ function CleanUpVideo({ playing, onPlay }: { playing: boolean; onPlay: () => voi
   );
 }
 
+/** Draws the eye once, when the element is first scrolled fully into view. */
+function useNudge(ref: RefObject<HTMLElement | null>, when: () => boolean = () => true) {
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !when() || !('IntersectionObserver' in window)) return;
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNudge(true); seen.disconnect(); } }, { threshold: 1, rootMargin: '0px 0px -96px 0px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  return [nudge, () => setNudge(false)] as const;
+}
+
+const ROW = 'flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-raised px-3 py-2 text-left';
+
+/** The autophagy story, opened in place and brought up so the video is in view. */
+function CleanUp() {
+  const [open, setOpen] = useState(false);
+  // Closing it takes the player away, so it does not carry on unseen.
+  const [playing, setPlaying] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  const [nudge, done] = useNudge(row);
+  useEffect(() => {
+    if (open) row.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [open]);
+  return (
+    <div>
+      <button ref={row} type="button" aria-expanded={open} onClick={() => { setOpen(!open); setPlaying(false); }} onAnimationEnd={done} className={`${nudge ? 'nudge ' : ''}${ROW}`}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">Cell clean-up (autophagy)</span>
+          <span className="block text-xs text-muted">What it is, with a 3 minute animation</span>
+        </span>
+        <span aria-hidden className={`text-lg text-volt transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}>›</span>
+      </button>
+      {open && (
+        <div className="enter-fade mt-2">
+          <p>{CLEAN_UP}</p>
+          <CleanUpVideo playing={playing} onPlay={() => setPlaying(true)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One fuel as a tube that fills and empties. */
 function Tube({ x, level, colour, label }: { x: number; level: number; colour: string; label: string }) {
   return (
@@ -51,8 +95,6 @@ function Explorer({ now }: { now?: number }) {
   const stage = stageAt(hours);
   const level = fuels(hours);
   const live = now == null ? null : stageAt(now);
-  // Closing the section takes the player away, so it does not carry on unseen.
-  const [playing, setPlaying] = useState(false);
   return (
     <div className="space-y-3">
       <div role="radiogroup" aria-label="Stage of the fast" className="grid grid-cols-5 gap-1">
@@ -82,11 +124,7 @@ function Explorer({ now }: { now?: number }) {
         <p><strong>What helps:</strong> {stage.helps}</p>
       </section>
       {now != null && stage !== live && <Button className="w-full" onClick={() => setHours(Math.min(LONGEST, Math.floor(now)))}>Back to now</Button>}
-      <details className="rounded-2xl bg-raised p-3" onToggle={(e) => { if (!e.currentTarget.open) setPlaying(false); }}>
-        <summary className="min-h-8 cursor-pointer font-bold">Cell clean-up (autophagy)</summary>
-        <p className="mt-1">{CLEAN_UP}</p>
-        <CleanUpVideo playing={playing} onPlay={() => setPlaying(true)} />
-      </details>
+      <CleanUp />
       <p className="text-warn">▲ Faint, confused or heart racing? End the fast, eat and get medical advice.</p>
       <p className="text-xs text-muted">Timings are typical and yours will differ with your last meal, activity and body. The picture shows the direction of travel, not your own levels. Not medical advice.</p>
     </div>
@@ -98,20 +136,13 @@ export default function FastStages({ hours }: { hours?: number }) {
   const { state } = useApp();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  // On Today, draws the eye once when it is first scrolled into view.
-  const [nudge, setNudge] = useState(false);
-  useEffect(() => {
-    const el = button.current;
-    if (!el || !['', '#today'].includes(location.hash) || !('IntersectionObserver' in window)) return;
-    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNudge(true); seen.disconnect(); } }, { threshold: 1, rootMargin: '0px 0px -96px 0px' });
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, []);
+  // Only on Today, where it is easy to scroll past.
+  const [nudge, done] = useNudge(button, () => ['', '#today'].includes(location.hash));
   // Never shown to anyone fasting is not suggested to.
   if (state.profile && guard(state.profile).noFasting) return null;
   return (
     <>
-      <button ref={button} type="button" onClick={() => setOpen(true)} onAnimationEnd={() => setNudge(false)} className={`${nudge ? 'nudge ' : ''}mt-3 flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-raised px-3 py-2 text-left`}>
+      <button ref={button} type="button" onClick={() => setOpen(true)} onAnimationEnd={done} className={`${nudge ? 'nudge ' : ''}mt-3 ${ROW}`}>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold">What’s happening in your body</span>
           <span className="block text-xs text-muted">{hours == null ? 'Explore the stages of a fast' : `Now: ${stageAt(hours).title.toLowerCase()}, about ${Math.floor(hours)} h since eating`}</span>
