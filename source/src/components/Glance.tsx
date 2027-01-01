@@ -1,4 +1,5 @@
 // The short cards at the top of Today: one figure each, with a tap through to the rest.
+import { useState } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
 import { guard } from '../engine/targets';
@@ -7,15 +8,15 @@ import { fmtDate } from '../engine/dates';
 import Icon from './Icons';
 import Rolled from './Rolled';
 import Spark from './Spark';
-import { Button, Card } from './ui';
+import { Button, Card, Expander } from './ui';
 import { Hero, useSimple } from './Simple';
 
 const log = (kind: 'water' | 'body') => dispatchEvent(new CustomEvent('athlete-os:log', { detail: kind }));
-const more = 'min-h-11 -my-3 text-xs font-semibold text-muted';
 
 export function WaterCard() {
   const { daily, today, state } = useApp();
   const simple = useSimple();
+  const [open, setOpen] = useState(false);
   const goal = waterGoal(state.profile);
   const ml = daily.find((d) => d.date === today)?.water ?? 0;
   // Read the stored figure, so two quick taps both count.
@@ -24,7 +25,7 @@ export function WaterCard() {
     await saveDaily(today, { water: Math.min(10_000, now + 250) });
   });
   return (
-    <Card title="Water" info="water" right={<button type="button" className={more} onClick={() => log('water')}>Goal {goal.toLocaleString('en-GB')} ml ›</button>}>
+    <Card title="Water" info="water" right={<span className="text-xs font-semibold text-muted">Goal {goal.toLocaleString('en-GB')} ml</span>}>
       {simple ? (
         <>
           <Hero figure={ml.toLocaleString('en-GB')} of={goal.toLocaleString('en-GB')} note={ml >= goal ? 'ml · goal reached' : `ml · ${(goal - ml).toLocaleString('en-GB')} to go`} share={ml / goal} colour="var(--color-water)" />
@@ -41,12 +42,19 @@ export function WaterCard() {
           </div>
         </>
       )}
+      {open && (
+        <div id="water-detail" className="mt-3 border-t border-line py-3">
+          <Button className="w-full" onClick={() => log('water')}>Other amounts and corrections</Button>
+        </div>
+      )}
+      <div className="mt-2 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="water-detail" label="more water options" /></div>
     </Card>
   );
 }
 
 export function WeightCard() {
   const { scans, state, athlete, today } = useApp();
+  const [open, setOpen] = useState(false);
   const p = state.profile;
   if (p && guard(p).hideNumbers) return null;
   const weighed = scans.filter((s) => s.device === 'Hume' && s.weightKg != null).sort((a, b) => a.date.localeCompare(b.date)).slice(-12);
@@ -58,7 +66,7 @@ export function WeightCard() {
   const target = latest && real && !(p && (p.age < 18 || (guard(p).noDeficit && set < latest.weightKg!))) ? set : undefined;
   const gap = target ? latest!.weightKg! - target : 0;
   return (
-    <Card title={<span className="flex items-center gap-2 text-body"><Icon name="weight" className="h-4 w-4" />Weight</span>} right={<a href="#trends" className={`inline-block content-center ${more}`}>Trend ›</a>}>
+    <Card title={<span className="flex items-center gap-2 text-body"><Icon name="weight" className="h-4 w-4" />Weight</span>}>
       {latest ? (
         <>
           <div className="flex items-end justify-between gap-3">
@@ -76,6 +84,20 @@ export function WeightCard() {
           <Button onClick={() => log('body')}>Log weight</Button>
         </div>
       )}
+      {open && (
+        <div id="weight-detail" className="mt-3 space-y-3 border-t border-line py-3">
+          {latest && (
+            <ul className="divide-y divide-line text-sm">
+              {weighed.slice(-5).reverse().map((s) => <li key={s.date} className="flex justify-between gap-3 py-1.5"><span className="text-muted">{fmtDate(s.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span><span className="font-semibold tabular-nums">{s.weightKg!.toFixed(1)} kg</span></li>)}
+            </ul>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={() => log('body')}>Log weight</Button>
+            <a href="#trends" className="content-center rounded-xl border border-line bg-raised text-center text-sm font-bold">Open Trends</a>
+          </div>
+        </div>
+      )}
+      <div className="mt-2 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="weight-detail" label="recent weigh-ins" /></div>
     </Card>
   );
 }

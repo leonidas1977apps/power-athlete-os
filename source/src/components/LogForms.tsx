@@ -1,5 +1,5 @@
 import { hidesNumbers, recoveryReminders } from '../engine/targets';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../data';
 import { db, saveDaily } from '../db';
 import { Banner, Button, Card, Chip, Field, Modal, NumberInput, Segmented, Toggle, num, str } from './ui';
@@ -49,10 +49,10 @@ const toBody = (s?: Scan) => ({
 });
 
 export function Morning({ date, device, onDevice }: { date: string; device: Device; onDevice: (d: Device) => void }) {
-  const { daily, scans, protocol, athlete, state } = useApp();
+  const { daily, scans, protocol, athlete, state, today } = useApp();
   const extras = state.extras !== false;
   const d = daily.find((x) => x.date === date);
-  const stored = (dev: Device) => scans.find((x) => x.date === date && x.device === dev);
+  const stored = (dev: Device, on = date) => scans.find((x) => x.date === on && x.device === dev);
   const save = useGuardedSave();
   const [v, setV] = useState({
     hrv: str(d?.hrv), sleepH: str(d?.sleepMin == null ? undefined : Math.floor(d.sleepMin / 60)), sleepM: str(d?.sleepMin == null ? undefined : d.sleepMin % 60),
@@ -63,10 +63,23 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
   // Each device keeps its own draft, so switching toggles never loses what was typed.
   const [bodies, setBodies] = useState(() => ({ Hume: toBody(stored('Hume')), BioAge: toBody(stored('BioAge')) }));
   const body = bodies[device];
+  // A weigh-in is filed under its own day and time, which start as the day being logged and now.
+  const now = () => new Date().toTimeString().slice(0, 5);
+  const [bodyDate, setBodyDate] = useState(date);
+  const [time, setTime] = useState(() => DEVICES.map((dev) => stored(dev)?.time).find(Boolean) ?? now());
+  const [typed, setTyped] = useState(false);
   const [lumen, setLumen] = useState(d?.lumen);
   const [symptoms, setSymptoms] = useState<string[]>(d?.symptoms ?? []);
   const set = (k: keyof typeof v) => (value: string) => { setV((x) => ({ ...x, [k]: value })); save.clear(); };
-  const setBody = (patch: Partial<typeof body>) => { setBodies((all) => ({ ...all, [device]: { ...all[device], ...patch } })); save.clear(); };
+  const moveBody = (on: string) => {
+    setBodyDate(on);
+    save.clear();
+    // Readings already saved for that day are shown, so they are never written over unseen. Otherwise what was typed moves with the date.
+    const there = DEVICES.some((dev) => stored(dev, on));
+    if (there || !typed) { setBodies({ Hume: toBody(stored('Hume', on)), BioAge: toBody(stored('BioAge', on)) }); setTyped(false); }
+    setTime(DEVICES.map((dev) => stored(dev, on)?.time).find(Boolean) ?? time);
+  };
+  const setBody = (patch: Partial<typeof body>) => { setTyped(true); setBodies((all) => ({ ...all, [device]: { ...all[device], ...patch } })); save.clear(); };
   // Sleep synced while this form is open shows in it, so saving does not wipe it.
   useEffect(() => {
     if (d?.sleepFrom !== 'google') return;
@@ -109,102 +122,101 @@ export function Morning({ date, device, onDevice }: { date: string; device: Devi
       const b = bodies[dev];
       const values = { weightKg: num(b.weight), bodyFatPct: num(b.bf), leanMassKg: num(b.lean), bodyWaterPct: num(b.water), visceralFat: num(b.visceral), fatMassKg: num(b.fat), muscleKg: num(b.muscle), ecwL: num(b.ecw), icwL: num(b.icw) };
       if (Object.values(values).every((x) => x == null)) {
-        if (stored(dev)) deletes.push(dev);
+        if (stored(dev, bodyDate)) deletes.push(dev);
         continue;
       }
-      if (extras && !(b.postVoid && b.preFluid)) return save.fail(`${dev}: tick both Clean Scan boxes (post-void and pre-fluid) before saving body readings.`);
-      puts.push(JSON.parse(JSON.stringify({ date, device: dev, postVoid: true, preFluid: true, ...values })));
+      if (extras && !(b.postVoid && b.preFluid)) return save.fail(`${dev}: under Weight, tick both boxes (after the toilet and before drinking) before saving.`);
+      puts.push(JSON.parse(JSON.stringify({ date: bodyDate, time, device: dev, postVoid: true, preFluid: true, ...values })));
     }
     const issues = [...outliers(patch, null, scans, protocol), ...puts.flatMap((p) => outliers({}, p, scans, protocol).map((m) => `${p.device}: ${m}`))];
     save.attempt(issues, async () => {
       await saveDaily(date, patch);
       await db.scans.bulkPut(puts);
-      for (const dev of deletes) await db.scans.delete([date, dev]);
+      for (const dev of deletes) await db.scans.delete([bodyDate, dev]);
     });
   };
 
+  const heading = (title: string, note?: ReactNode) => (
+    <div className="flex items-baseline gap-2">
+      <h3 className="text-lg font-black">{title}</h3>
+      {note}
+    </div>
+  );
+  const symptomChips = (list: typeof SYMPTOMS) => (
+    <div className="flex flex-wrap gap-2">
+      {list.map((x) => (
+        <Chip key={x.key} on={symptoms.includes(x.key)} onClick={() => setSymptoms((all) => (all.includes(x.key) ? all.filter((k) => k !== x.key) : [...all, x.key]))}>{x.label}</Chip>
+      ))}
+    </div>
+  );
+
   return (
-    <Card title={fromSync ? (extras ? 'Morning check-in' : composition ? 'Weight and sleep' : 'Sleep') : extras ? 'Manual morning check-in' : composition ? 'Manual weight and sleep' : 'Manual sleep'} info="checkin">
-      {fromSync && <p className="mb-3 text-sm text-muted">Sleep and heart readings came from Google Health. Change anything that is wrong and save.</p>}
-      {!extras && (
-        <>
-          {composition && <NumberInput label="Weight this morning (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} />}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <NumberInput label="Sleep (hours)" value={v.sleepH} onChange={set('sleepH')} />
-            <NumberInput label="(minutes)" value={v.sleepM} onChange={set('sleepM')} />
+    <Card>
+      <section aria-label="Sleep">
+        {heading('Sleep', <InfoButton topic="checkin" />)}
+        {fromSync && <p className="mt-1 text-sm text-muted">Sleep and heart readings came from Google Health. Change anything that is wrong and save.</p>}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <NumberInput label="Sleep (hours)" value={v.sleepH} onChange={set('sleepH')} />
+          <NumberInput label="(minutes)" value={v.sleepM} onChange={set('sleepM')} />
+        </div>
+        {extras && <div className="mt-3">{field('score', 'Sleep score')}</div>}
+        {sleepStages}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <NumberInput label="HRV (ms)" value={v.hrv} onChange={set('hrv')} />
+          <NumberInput label="Resting HR (bpm)" value={v.rhr} onChange={set('rhr')} />
+        </div>
+        {charge}
+        {extras ? (
+          <>
+            <p className="mt-3 mb-1 text-xs font-semibold text-muted">Lumen level (optional)</p>
+            <Segmented label="Lumen level" options={[1, 2, 3, 4, 5]} value={lumen} onChange={(n) => setLumen(n === lumen ? undefined : n)} />
+            <p className="mt-3 mb-1 text-xs font-semibold text-muted">Symptoms</p>
+            {symptomChips(SYMPTOMS)}
+          </>
+        ) : (
+          <>
+            <p className="mt-3 mb-1 text-xs font-semibold text-muted">Symptoms (optional)</p>
+            {symptomChips(SYMPTOMS.filter((x) => x.key !== 'jaw'))}
+          </>
+        )}
+      </section>
+
+      {composition && (
+        <section aria-label="Weight" className="mt-5 border-t border-line pt-4">
+          {heading('Weight', <span className="text-sm text-muted">Manual entry</span>)}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Field label="Date"><input type="date" value={bodyDate} max={today} onChange={(e) => e.target.value && moveBody(e.target.value)} /></Field>
+            <Field label="Time"><input type="time" value={time} onChange={(e) => { setTime(e.target.value); setTyped(true); save.clear(); }} /></Field>
           </div>
-          {sleepStages}
-          {charge}
-          {composition && (
+          {extras && (
+            <>
+              <div className="mt-3"><Segmented label="Scales used" options={[{ value: 'Hume', label: 'Hume Pod (daily)' }, { value: 'BioAge', label: 'BioAge (periodic)' }]} value={device} onChange={onDevice} /></div>
+              <div className="my-2">
+                <Toggle label="After the toilet (post-first void)" checked={body.postVoid} onChange={(x) => setBody({ postVoid: x })} />
+                <Toggle label="Before drinking anything (pre-fluid)" checked={body.preFluid} onChange={(x) => setBody({ preFluid: x })} />
+              </div>
+            </>
+          )}
+          <div className="mt-3"><NumberInput label="Weight (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} /></div>
+          {extras ? (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {bodyField('bf', 'Body fat (%)')}
+              <NumberInput label="Lean mass (kg)" value={body.lean} onChange={(lean) => setBody({ lean })} />
+              <NumberInput label="Body water (%)" value={body.water} onChange={(water) => setBody({ water })} />
+              <NumberInput label="Visceral fat" value={body.visceral} onChange={(visceral) => setBody({ visceral })} />
+              {moreBody}
+            </div>
+          ) : (
             <details className="mt-2 text-sm">
               <summary className="min-h-11 cursor-pointer content-center font-semibold">Body composition (optional)</summary>
               <div className="grid grid-cols-2 gap-3">{bodyField('bf', 'Body fat (%)')}{moreBody}</div>
             </details>
           )}
-          <details className="mt-2 text-sm">
-            <summary className="min-h-11 cursor-pointer content-center font-semibold">More: heart readings and symptoms</summary>
-            <div className="grid grid-cols-2 gap-3">
-              <NumberInput label="Heart rate variability (ms)" value={v.hrv} onChange={set('hrv')} />
-              <NumberInput label="Resting heart rate" value={v.rhr} onChange={set('rhr')} />
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {SYMPTOMS.filter((x) => x.key !== 'jaw').map((x) => (
-                <Chip key={x.key} on={symptoms.includes(x.key)} onClick={() => setSymptoms((all) => (all.includes(x.key) ? all.filter((k) => k !== x.key) : [...all, x.key]))}>{x.label}</Chip>
-              ))}
-            </div>
-          </details>
-          <Button variant="primary" className="mt-3 w-full" onClick={submit}>Save</Button>
-          {save.ui}
-        </>
-      )}
-      {extras && (
-        <>
-      <div className="grid grid-cols-2 gap-3">
-        <NumberInput label="HRV (ms)" value={v.hrv} onChange={set('hrv')} />
-        <NumberInput label="Resting HR (bpm)" value={v.rhr} onChange={set('rhr')} />
-        <div className="grid grid-cols-2 gap-2">
-          <NumberInput label="Sleep (h)" value={v.sleepH} onChange={set('sleepH')} />
-          <NumberInput label="(min)" value={v.sleepM} onChange={set('sleepM')} />
-        </div>
-        <NumberInput label="Sleep score" value={v.score} onChange={set('score')} />
-      </div>
-      {sleepStages}
-      {charge}
-      <p className="mt-3 mb-1 text-xs font-semibold text-muted">Lumen level (optional)</p>
-      <Segmented label="Lumen level" options={[1, 2, 3, 4, 5]} value={lumen} onChange={(n) => setLumen(n === lumen ? undefined : n)} />
-      <p className="mt-3 mb-1 text-xs font-semibold text-muted">Symptoms</p>
-      <div className="flex flex-wrap gap-2">
-        {SYMPTOMS.map((x) => (
-          <Chip key={x.key} on={symptoms.includes(x.key)} onClick={() => setSymptoms((all) => (all.includes(x.key) ? all.filter((k) => k !== x.key) : [...all, x.key]))}>{x.label}</Chip>
-        ))}
-      </div>
-
-      {composition && (
-        <>
-      <div className="mt-5 mb-2 flex items-center gap-1.5 border-t border-line pt-4">
-        <h3 className="text-sm font-bold uppercase">Clean Scan</h3>
-        <InfoButton topic="cleanScan" />
-      </div>
-      <Segmented label="Scan device" options={[{ value: 'Hume', label: 'Hume Pod (daily)' }, { value: 'BioAge', label: 'BioAge (periodic)' }]} value={device} onChange={onDevice} />
-      <div className="my-2">
-        <Toggle label="Post-First Void" checked={body.postVoid} onChange={(x) => setBody({ postVoid: x })} />
-        <Toggle label="Pre-Fluid (Dry Scan)" checked={body.preFluid} onChange={(x) => setBody({ preFluid: x })} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <NumberInput label="Weight (kg)" value={body.weight} onChange={(weight) => setBody({ weight })} />
-        <NumberInput label="Body fat (%)" value={body.bf} onChange={(bf) => setBody({ bf })} />
-        <NumberInput label="Lean mass (kg)" value={body.lean} onChange={(lean) => setBody({ lean })} />
-        <NumberInput label="Body water (%)" value={body.water} onChange={(water) => setBody({ water })} />
-        <NumberInput label="Visceral fat" value={body.visceral} onChange={(visceral) => setBody({ visceral })} />
-        {moreBody}
-      </div>
-        </>
+        </section>
       )}
       {distortion && <div className="mt-3"><Banner tone="info" title="Intracellular Dehydration Distortion"><p>Do not panic; rehydrate and re-check after refeed.</p></Banner></div>}
-      <Button variant="primary" className="mt-4 w-full" onClick={submit}>{composition ? 'Save check-in and scan' : 'Save check-in'}</Button>
+      <Button variant="primary" className="mt-4 w-full" onClick={submit}>Save</Button>
       {save.ui}
-        </>
-      )}
     </Card>
   );
 }

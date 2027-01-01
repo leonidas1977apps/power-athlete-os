@@ -76,9 +76,9 @@ export function DevTools() {
   const demo = !!demoPattern();
   return (
     <section data-find="dev" className="card rounded-3xl border border-line bg-surface">
-      <button type="button" aria-expanded={open} aria-controls="dev-tools" onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left">
-        <span><span className="block text-sm font-bold">Dev tools</span><span className="block text-xs text-muted">{demo ? 'Demo mode is on' : simulating ? `The app is ${simulating} day${simulating === 1 ? '' : 's'} ahead` : 'For testing: simulate days, demo records and resets'}</span></span>
-        <Icon name="chevron" className={`h-5 w-5 text-muted ${open ? 'rotate-180' : ''}`} />
+      <button type="button" aria-expanded={open} aria-controls="dev-tools" onClick={() => setOpen(!open)} className="flex min-h-14 w-full flex-col items-center p-4 pb-2 text-left">
+        <span className="w-full"><span className="block text-sm font-bold">Dev tools</span><span className="block text-xs text-muted">{demo ? 'Demo mode is on' : simulating ? `The app is ${simulating} day${simulating === 1 ? '' : 's'} ahead` : 'For testing: simulate days, demo records and resets'}</span></span>
+        <Icon name="chevron" className={`mt-2 h-5 w-5 text-muted ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && <div id="dev-tools" className="border-t border-line p-4"><TestTools /></div>}
     </section>

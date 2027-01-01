@@ -8,8 +8,8 @@ import { Sheet } from './Info';
 import { Button } from './ui';
 
 const LONGEST = 40;
-/** A narrated animation, about two minutes, made by Fastic. */
-const VIDEO = '8AMr0hA2zEY';
+/** A narrated animation, under three minutes, by the education channel Tender Intellects. */
+const VIDEO = 'oYXM8bDCQqQ';
 
 /** Nothing is asked of YouTube until play is tapped. */
 function CleanUpVideo({ playing, onPlay }: { playing: boolean; onPlay: () => void }) {
@@ -17,17 +17,17 @@ function CleanUpVideo({ playing, onPlay }: { playing: boolean; onPlay: () => voi
   return (
     <div className="mt-3 space-y-2">
       {playing ? (
-        <iframe className="aspect-video w-full rounded-xl border-0 bg-bg" title="What is autophagy? An animation by Fastic" src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&playsinline=1&rel=0&cc_load_policy=1`}
+        <iframe className="aspect-video w-full rounded-xl border-0 bg-bg" title="What is autophagy? An animation by Tender Intellects" src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&playsinline=1&rel=0&cc_load_policy=1`}
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       ) : (
         <button type="button" onClick={() => (navigator.onLine ? onPlay() : setOffline(true))} className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-line bg-bg">
           <span aria-hidden className="fab flex h-14 w-14 items-center justify-center rounded-full text-xl text-on-volt">▶</span>
           <span className="text-sm font-bold">Watch: what is autophagy?</span>
-          <span className="text-xs text-muted">2 minute animation, plays from YouTube</span>
+          <span className="text-xs text-muted">3 minute animation, plays from YouTube</span>
         </button>
       )}
       {offline && !playing && <p role="status" className="text-sm font-semibold text-warn">The video needs a connection.</p>}
-      <p className="text-xs text-muted">Made by Fastic, a fasting app, and may show adverts. It says clean-up starts after about 16 hours and can lengthen life. Neither has been shown in people.</p>
+      <p className="text-xs text-muted">A school biology animation by Tender Intellects, and YouTube may show adverts. It does not say how long you would need to fast: that is not known in people.</p>
     </div>
   );
 }

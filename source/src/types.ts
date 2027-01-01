@@ -4,7 +4,7 @@ import type { SleepHabits } from './engine/sleepHabits';
 
 export interface LegacyRow { period: string; weight: string; bodyFat: string; visceral: string; note: string }
 export type Athlete = Omit<typeof athlete, 'insights' | 'legacy' | 'failureAudit'> & { insights: { title: string; text: string }[]; legacy: LegacyRow[]; failureAudit: string[] };
-export interface Trait { id: string; category: string; title: string; result: string; genes: string[]; rule: string }
+export interface Trait { id: string; category: string; title: string; result: string; genes: string[]; rule: string; about?: string }
 export interface Genetics { source: string; sample: string; traits: Trait[] }
 export type FoodDb = Omit<typeof foods, 'foods'> & { foods: Food[] };
 export interface Food { name: string; uml: number; group: string; note?: string; aliases?: string[] }
@@ -185,6 +185,8 @@ export interface Scan {
   icwL?: number;
   postVoid: boolean;
   preFluid: boolean;
+  /** Clock time of the weigh-in, when it was entered by hand. */
+  time?: string;
 }
 
 export interface LabMarker { name: string; value: number; unit: string; status?: string; min?: number; max?: number; manualMarkers?: number[]; rangeLabel?: string }

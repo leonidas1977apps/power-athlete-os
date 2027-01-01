@@ -3,6 +3,15 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 61, date: '2027-01-01', title: 'Easier to get around', items: [
+    'Your account opens as a sheet over the screen you were on: close it and you are back where you were',
+    'Morning check-in is split into Sleep and Weight, and a weight can be entered for any date and time',
+    'Cards that open all use the same arrow at the bottom, in place of the links in the corner',
+    'Today: Eating today sits under the eating window, and training and readiness come before weight',
+    'Biology: tap the i on a DNA result to read what the gene does. The cut short notice can be dismissed',
+    'Your journey: a tidier countdown, with Modify progress pace and Completed training sessions',
+    'A different autophagy animation, with no app advert at the end',
+  ] },
   { build: 60, date: '2027-01-01', title: 'A simpler training week', items: ['In setup, training days all show a dumbbell, with a one line key: weights and/or cardio, or rest and recovery'] },
   { build: 59, date: '2027-01-01', title: 'Weight then height', items: ['In setup, the weight and height boxes are now in the same order as the units above them'] },
   { build: 58, date: '2027-01-01', title: 'Watch cell clean-up', items: ['Inside your fast: a 2 minute animation explains autophagy. It plays from YouTube, only when you tap it, and needs a connection'] },

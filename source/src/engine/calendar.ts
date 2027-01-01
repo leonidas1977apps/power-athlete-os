@@ -51,7 +51,7 @@ export function dietPhase(date: string, state: AppState, protocol: Protocol): Di
   }
 }
 
-/** The first Clean Scan replaces the seeded anchor weight. */
+/** The first weigh-in replaces the seeded anchor weight. */
 export function baselineWeight(scans: Scan[], anchorKg: number): number {
   const first = scans
     .filter((s) => s.weightKg != null && s.postVoid && s.preFluid)

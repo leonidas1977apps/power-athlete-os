@@ -12,7 +12,7 @@ import Rolled from './Rolled';
 import StepSlider from './StepSlider';
 import SyncHealth from './SyncHealth';
 import { Hero, Tiles, WeekRings, useSimple } from './Simple';
-import { Button, Card } from './ui';
+import { Button, Card, Expander } from './ui';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-GB');
 const bar = 'mt-2 flex h-3 overflow-hidden rounded-full bg-raised';
@@ -27,10 +27,11 @@ export function StepsCard() {
   const steps = daily.find((d) => d.date === today)?.steps;
   const goal = state.stepGoal ?? STEPS.suggested;
   const [editing, setEditing] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
   const simple = useSimple();
   const walked = lastWeek(daily, today, (d) => d.steps);
   return (
-    <Card title="Steps" info="steps" right={<button type="button" onClick={() => setEditing(goal)} className="-my-3 min-h-11 text-xs font-semibold text-muted">{state.stepGoal ? 'Change goal' : 'Set my goal'} ›</button>}>
+    <Card title="Steps" info="steps">
       {simple ? (
         <>
           <Hero figure={n(steps ?? 0)} of={n(goal)} note={steps == null ? 'Nothing synced for today yet.' : stepsLine(steps, goal)} share={(steps ?? 0) / goal} colour="var(--color-accent2)" />
@@ -48,6 +49,12 @@ export function StepsCard() {
         </>
       )}
       <SyncHealth />
+      {open && (
+        <div id="steps-detail" className="mt-3 border-t border-line py-3">
+          <Button className="w-full" onClick={() => setEditing(goal)}>{state.stepGoal ? 'Change my step goal' : 'Set my step goal'}</Button>
+        </div>
+      )}
+      <div className="mt-2 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="steps-detail" label="step goal options" /></div>
       {editing != null && (
         <Sheet title="Daily step goal" onClose={() => setEditing(null)} actions={<><Button onClick={() => setEditing(null)}>Cancel</Button><Button variant="primary" onClick={() => { void patchState({ stepGoal: editing }); setEditing(null); }}>Save goal</Button></>}>
           <StepSlider value={editing} onChange={setEditing} />

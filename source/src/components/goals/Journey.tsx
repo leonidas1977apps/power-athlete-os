@@ -23,7 +23,7 @@ const STATUS: Record<Status, [label: string, tone: string, line: string]> = {
 };
 const PACE_NAMES: Record<number, string> = { 0.25: 'Gentle', 0.5: 'Steady', 0.75: 'Brisk' };
 
-/** This week's sessions against the plan: the part of any goal that is in your hands today. */
+/** Sessions completed this week against the plan: the part of any goal that is in your hands today. */
 function Week() {
   const { daily, state, today } = useApp();
   const planned = state.profile?.sessions ?? 3;
@@ -31,7 +31,7 @@ function Week() {
   const done = daily.filter((d) => d.date >= monday && d.date <= today).reduce((n, d) => n + attendance(d), 0);
   return (
     <div>
-      <p className="flex justify-between gap-2 text-sm"><span className="font-bold">This week's sessions</span><span className="tabular-nums">{done} of {planned}</span></p>
+      <p className="flex justify-between gap-2 text-sm"><span className="font-bold">Completed training sessions</span><span className="tabular-nums">{done} of {planned}</span></p>
       <div aria-hidden className="mt-1.5 flex gap-1">{Array.from({ length: Math.max(planned, 1) }, (_, i) => <span key={i} className={`h-2.5 flex-1 rounded-full ${i < done ? 'fab' : 'bg-raised'}`} />)}</div>
       <p className="mt-1 text-xs text-muted">{done >= planned ? 'Week complete. Rest counts too.' : `${planned - done} to go by ${fmtDate(addDays(monday, 6), { weekday: 'long' })}.`}</p>
     </div>
@@ -69,14 +69,15 @@ function TargetRoad({ road, pace, setPace }: { road: Road; pace: number | undefi
   const question = `My goal is ${road.targetKg} kg and I am ${road.nowKg} kg now. What should I fine tune to get there by ${fmtDate(road.eta)}?`;
   return (
     <>
-      <div className="flex items-end justify-between gap-3">
-        <p>
-          <span className="block text-6xl leading-none font-black tracking-tight tabular-nums">{road.status === 'there' ? '✓' : road.daysLeft}</span>
-          <span className="text-sm text-muted">{road.status === 'there' ? 'you are there' : `days to ${road.targetKg} kg`}</span>
-        </p>
-        <p className="text-right"><span className={`block text-sm font-bold ${tone}`}>{label}</span><span className="text-sm text-muted tabular-nums">{Math.round(road.share * 100)}% of the way</span></p>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-6xl leading-none font-black tracking-tight tabular-nums">{road.status === 'there' ? '✓' : road.daysLeft}</span>
+        <span className="text-base font-semibold text-muted">{road.status === 'there' ? 'you are there' : `days to ${road.targetKg} kg`}</span>
+      </p>
+      <div>
+        <p className={`mb-1.5 text-sm font-bold ${tone}`}>{label}</p>
+        <div aria-hidden className="h-3 overflow-hidden rounded-full bg-raised"><div className="fab h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${Math.max(2, road.share * 100)}%` }} /></div>
+        <p className="mt-1.5 text-sm text-muted tabular-nums">{Math.round(road.share * 100)}% of the way</p>
       </div>
-      <div aria-hidden className="h-3 overflow-hidden rounded-full bg-raised"><div className="fab h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${Math.max(2, road.share * 100)}%` }} /></div>
       <p className="text-sm">{line}</p>
       <Trajectory road={road} today={today} mark={road.marks.indexOf(shown)} onMark={setMark} />
       <ol aria-label="Milestones" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" data-no-pull>
@@ -95,7 +96,7 @@ function TargetRoad({ road, pace, setPace }: { road: Road; pace: number | undefi
       </div>
       {road.losing && road.status !== 'there' && (
         <div>
-          <p className="mb-1 text-sm font-bold">Try a pace</p>
+          <p className="mb-1 text-sm font-bold">Modify progress pace</p>
           <Segmented label="Weekly pace" options={PACES.map((v) => ({ value: v, label: PACE_NAMES[v] }))} value={(pace ?? p.pace) as (typeof PACES)[number]} onChange={(v) => setPace(v === p.pace ? undefined : v)} />
           <p className="mt-1 text-xs text-muted">{road.perWeek.toFixed(2)} kg a week, reaching your target about {fmtDate(road.eta)}.{road.actualPerWeek != null && ` Your last four weeks: ${road.actualPerWeek > 0 ? road.actualPerWeek.toFixed(2) : '0'} kg a week.`}</p>
           {pace != null && <Button variant="primary" className="mt-2 w-full" onClick={() => { void patchState({ profile: { ...p, pace } }); setPace(undefined); }}>Use this pace</Button>}

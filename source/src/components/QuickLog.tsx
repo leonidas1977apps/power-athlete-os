@@ -36,7 +36,7 @@ function LogSheet({ onClose, initial }: { onClose: () => void; initial: Kind | n
   const [device, setDevice] = useState<Device>('Hume');
   // A workout can be saved to an earlier day, which the tracker then shows.
   const [workDate, setWorkDate] = useState(today);
-  const title = kind === 'body' && hidesNumbers(state.profile) ? 'Sleep' : CHOICES.find((c) => c[0] === kind)?.[2] ?? 'What are you logging?';
+  const title = kind === 'body' ? (hidesNumbers(state.profile) ? 'Sleep' : 'Morning check-in') : CHOICES.find((c) => c[0] === kind)?.[2] ?? 'What are you logging?';
   // A form pushes in over the list of choices; going back pulls the list in again.
   const slide = useSlide(kind ? 1 : 0);
   return (

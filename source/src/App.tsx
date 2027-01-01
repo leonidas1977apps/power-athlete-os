@@ -12,6 +12,7 @@ import Onboarding from './screens/Onboarding';
 import { saveConfig, seedConfig } from './db';
 import { exportJson } from './backup';
 import { Button } from './components/ui';
+import { Sheet } from './components/Info';
 import QuickLog from './components/QuickLog';
 import Tour from './components/Tour';
 import Intro from './screens/Intro';
@@ -147,16 +148,29 @@ class Failsafe extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 export default function App() {
   const [tab, setTab] = useState(tabFromHash);
+  // The account opens over whichever screen you were on, and closing it leaves you there.
+  const under = useRef(tab === 'account' ? 'today' : tab);
+  const inApp = useRef(false);
+  if (tab !== 'account') under.current = tab;
   useEffect(() => {
-    const onHash = () => { setTab(tabFromHash()); window.scrollTo(0, 0); };
+    const onHash = () => {
+      const next = tabFromHash();
+      setTab(next);
+      if (next === 'account') inApp.current = true;
+      else if (next !== under.current) window.scrollTo(0, 0);
+    };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
-  const Screen = (ROUTES.find((t) => t.id === tab) ?? ROUTES[0]).screen;
+  const shown = tab === 'account' ? under.current : tab;
+  const Screen = (ROUTES.find((t) => t.id === shown) ?? ROUTES[0]).screen;
+  const closeAccount = () => {
+    if (inApp.current) { inApp.current = false; history.back(); } else location.hash = `#${under.current}`;
+  };
   // Tabs fade through once you start moving between them; the first screen is simply there, so the tour can measure it.
   const [firstTab] = useState(tab);
   const moved = useRef(false);
-  moved.current ||= tab !== firstTab;
+  moved.current ||= shown !== firstTab;
 
   return (
     <>
@@ -164,14 +178,19 @@ export default function App() {
       <Failsafe><DataProvider fallback={<p className="p-6 text-muted">Loading your local data…</p>}>
         <LockGate><Gate tab={tab}>
         <TopBar tab={tab} />
-        <main key={tab} className={`${moved.current ? 'enter-fade ' : ''}mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]`}>
-          <Recovery key={tab}>
+        <main key={shown} className={`${moved.current ? 'enter-fade ' : ''}mx-auto max-w-xl space-y-4 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+10rem)]`}>
+          <Recovery key={shown}>
             <Screen />
           </Recovery>
         </main>
-          <Nav tab={tab} />
+          {tab === 'account' && (
+            <Sheet title="Your account" tall onClose={closeAccount}>
+              <div className="space-y-4 text-base"><Recovery><Settings /></Recovery></div>
+            </Sheet>
+          )}
+          <Nav tab={shown} />
           <QuickLog />
-          <TopButton key={`top-${tab}`} />
+          <TopButton key={`top-${shown}`} />
         </Gate></LockGate>
       </DataProvider></Failsafe>
       <UpdateBanner />

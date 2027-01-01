@@ -6,10 +6,12 @@ import { useState } from 'react';
 import { useApp } from '../data';
 import { db } from '../db';
 import { Badge, Button, Card, Chip, Field, Modal, NumberInput, Segmented, num } from '../components/ui';
-import InfoButton from '../components/Info';
+import InfoButton, { Sheet } from '../components/Info';
+import { explain } from '../content/genes';
+import { prefs } from '../lib/prefs';
 import DocImport from '../components/DocImport';
 import { fmtDate } from '../engine/dates';
-import type { Food, LabMarker, LabPanel } from '../types';
+import type { Food, LabMarker, LabPanel, Trait } from '../types';
 
 export default function Biology() {
   const [view, setView] = useState<'dna' | 'food' | 'labs'>('food');
@@ -31,6 +33,9 @@ function Dna() {
   const { genetics } = useApp();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
+  const [about, setAbout] = useState<Trait | null>(null);
+  const [seen, setSeen] = useState(prefs.cutSeen);
+  const cut = genetics.traits.filter(isCut).length;
   const cats = [...new Set(genetics.traits.map((t) => t.category))];
   const needle = q.trim().toLowerCase();
   const found = genetics.traits.filter((t) => (!cat || t.category === cat) && (!needle || [t.title, t.result, t.rule, t.category, ...t.genes].join(' ').toLowerCase().includes(needle)));
@@ -40,17 +45,18 @@ function Dna() {
         <p className="text-xs text-muted">{genetics.source} sample {genetics.sample}</p>
         <InfoButton topic="notes" />
       </div>
-      {genetics.traits.some(isCut) && (
+      {cut > seen && (
         <Card title="Some notes were cut short">
           <p className="text-sm">A fault in APEX, now fixed, kept only the first part of long notes when your document was read. The app does not keep your file, so choose it again under "Add from a document" above and the whole notes will replace these.</p>
           <p className="mt-2 text-xs text-muted">Cut notes are marked below. Until they are replaced, reports do not quote them.</p>
+          <Button className="mt-2 w-full" onClick={() => { prefs.setCutSeen(cut); setSeen(cut); }}>Got it, hide this</Button>
         </Card>
       )}
       <Effects />
       <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
       {found.map((t) => (
-        <Card key={genetics.traits.indexOf(t)} title={t.title}>
+        <Card key={genetics.traits.indexOf(t)} title={t.title} right={<button type="button" aria-label={`More about ${t.title}`} onClick={() => setAbout(t)} className="-my-3 -mr-3 flex h-11 w-11 items-center justify-center"><span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full border border-volt text-xs font-bold text-volt italic">i</span></button>}>
           <p className="mb-1 font-bold text-volt">{t.result}</p>
           <p className="text-sm">{t.rule}</p>
           {isCut(t) && <p className="mt-1 text-xs font-semibold text-warn">▲ Cut short when it was read. Add the document again.</p>}
@@ -58,7 +64,23 @@ function Dna() {
         </Card>
       ))}
       {!found.length && <p className="text-sm text-muted">No genotype or rule matches “{q}”.</p>}
+      {about && <About trait={about} onClose={() => setAbout(null)} />}
     </>
+  );
+}
+
+/** The fuller story of one result: what the gene does, and what the report said about it. */
+function About({ trait: t, onClose }: { trait: Trait; onClose: () => void }) {
+  const known = explain(t.genes);
+  return (
+    <Sheet title={t.title} onClose={onClose} actions={<Button variant="primary" onClick={onClose}>Got it</Button>}>
+      <p className="font-bold text-volt">{t.result}</p>
+      {known.map((g) => <p key={g.gene}><strong className="block">What {g.gene} does</strong>{g.text}</p>)}
+      {t.about && <p className="whitespace-pre-line"><strong className="block">What your report says</strong>{t.about}</p>}
+      {t.rule && <p><strong className="block">Its advice</strong>{t.rule}</p>}
+      {!t.about && <p className="text-muted">For your report’s own explanation, choose the document again under “Add from a document”.</p>}
+      <p className="text-xs text-muted">General descriptions of genes are not a reading of your result, and one gene rarely decides anything on its own. Not medical advice.</p>
+    </Sheet>
   );
 }
 

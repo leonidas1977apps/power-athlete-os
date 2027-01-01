@@ -32,10 +32,7 @@ import type { DayMode, DietBreakEvent, Exercise, Nutrition, Protocol, Slot, Supp
 export default function Settings() {
   return (
     <>
-      <header>
-        <h1 className="text-2xl font-black">Your account</h1>
-        <p className="text-sm text-muted">Your login, your plan and how the app behaves.</p>
-      </header>
+      <p className="text-sm text-muted">Your login, your plan and how the app behaves.</p>
       <AccountCard />
       <header className="pt-4">
         <h2 className="text-2xl font-black">Your plan</h2>
@@ -460,7 +457,7 @@ function Profile() {
       <p className="text-sm text-muted">0 means not set.</p>
       <Grid>
         <Text label="Name" value={athlete.name} onCommit={(v) => edit((a) => { a.name = v; })} />
-        <SettingNumber label="Anchor weight until first Clean Scan (kg)" value={athlete.baselineWeightKg} onCommit={(n) => edit((a) => { a.baselineWeightKg = n; })} />
+        <SettingNumber label="Anchor weight until your first weigh-in (kg)" value={athlete.baselineWeightKg} onCommit={(n) => edit((a) => { a.baselineWeightKg = n; })} />
         <SettingNumber label="Phase target (kg)" value={athlete.phaseTargetKg} onCommit={(n) => edit((a) => { a.phaseTargetKg = n; })} />
         <SettingNumber label="Ultimate weight (kg)" value={athlete.target.weightKg} onCommit={(n) => edit((a) => { a.target.weightKg = n; })} />
         <SettingNumber label="Goal body fat (%)" value={athlete.target.bodyFatPct} onCommit={(n) => edit((a) => { a.target.bodyFatPct = n; })} />

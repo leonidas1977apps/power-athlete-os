@@ -26,6 +26,9 @@ export const prefs = {
   celebrated: (): string[] => JSON.parse(read('celebrated') || '[]'),
   setCelebrated: (keys: string[]) => write('celebrated', JSON.stringify(keys)),
   /** The last version whose changes were shown, such as "0.27.0". */
+  /** How many cut-short notes had been acknowledged. The notice returns only if there are more. */
+  cutSeen: () => Number(read('cut-notes-seen') ?? 0),
+  setCutSeen: (n: number) => write('cut-notes-seen', String(n)),
   seenVersion: () => read('seen-version') ?? '',
   setSeenVersion: (v: string) => write('seen-version', v),
   introSeen: () => read('intro-seen') === '1',

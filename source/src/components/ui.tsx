@@ -161,7 +161,7 @@ export function Modal({ title, children, actions }: { title: string; children: R
   );
 }
 
-/** The one way a card on Today opens and closes: a chevron centred at its foot. */
+/** The one way an expandable card opens and closes: a chevron centred at its foot. */
 export function Expander({ open, onToggle, controls, label }: { open: boolean; onToggle: () => void; controls: string; label: string }) {
   return (
     <button type="button" aria-expanded={open} aria-controls={controls} aria-label={`${open ? 'Hide' : 'Show'} ${label}`} onClick={onToggle} className={`flex min-h-11 w-full items-center justify-center text-muted ${open ? 'border-t border-line' : ''}`}>
@@ -176,7 +176,7 @@ export function Collapsible({ title, summary, info, children }: { title: string;
   const [open, setOpen] = useState(false);
   return (
     <section className="card rounded-3xl border border-line bg-surface">
-      <div className="relative flex min-h-14 items-center justify-between gap-3 p-4">
+      <div className="relative min-h-14 p-4">
         <button type="button" aria-label={title} aria-expanded={open} onClick={() => setOpen(!open)} className="absolute inset-0 rounded-2xl" />
         <div className="min-w-0">
           <div>
@@ -184,9 +184,9 @@ export function Collapsible({ title, summary, info, children }: { title: string;
           </div>
           {summary && <span className="block text-xs text-muted">{summary}</span>}
         </div>
-        <span aria-hidden className="text-muted">{open ? '▲' : '▼'}</span>
       </div>
-      {open && <div className="space-y-3 border-t border-line p-4">{children}</div>}
+      {open && <div id={`more-${info}`} className="space-y-3 border-t border-line p-4">{children}</div>}
+      <div className="-mt-3"><Expander open={open} onToggle={() => setOpen(!open)} controls={`more-${info}`} label={title} /></div>
     </section>
   );
 }

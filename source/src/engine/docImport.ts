@@ -8,7 +8,7 @@ export interface Found {
   date: string | null;
   markers: LabMarker[];
   foods: { name: string; value: number | null; level: 'allergy' | 'intolerance' | 'sensitivity' | 'fine' }[];
-  genes: { category: string; title: string; result: string; genes: string[]; rule: string }[];
+  genes: { category: string; title: string; result: string; genes: string[]; rule: string; about?: string }[];
 }
 
 const text = (x: unknown, max = 200) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
@@ -37,7 +37,7 @@ export function parseFound(reply: string): Found {
       return text(m.name) && value != null ? [JSON.parse(JSON.stringify({ name: text(m.name), value, unit: text(m.unit, 20), min: number(m.min), max: number(m.max) }))] : [];
     }),
     foods: list(r.foods).flatMap((f) => (text(f.name) ? [{ name: text(f.name, 60), value: number(f.value) ?? null, level: (['allergy', 'intolerance', 'sensitivity'].includes(f.level as string) ? f.level : 'fine') as Found['foods'][number]['level'] }] : [])),
-    genes: list(r.genes).flatMap((g) => (text(g.title) && text(g.result) ? [{ category: text(g.category, 60) || 'Imported', title: text(g.title), result: text(g.result), genes: list(g.genes).map((x) => text(x, 30)).filter(Boolean), rule: passage(g.advice) }] : [])),
+    genes: list(r.genes).flatMap((g) => (text(g.title) && text(g.result) ? [{ category: text(g.category, 60) || 'Imported', title: text(g.title), result: text(g.result), genes: list(g.genes).map((x) => text(x, 30)).filter(Boolean), rule: passage(g.advice), ...(text(g.about) ? { about: passage(g.about) } : {}) }] : [])),
   };
 }
 

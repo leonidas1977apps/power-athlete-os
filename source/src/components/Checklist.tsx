@@ -8,7 +8,7 @@ import { hasLock } from '../lib/lock';
 import { prefs } from '../lib/prefs';
 import { loadReminders } from '../lib/reminders';
 import Icon, { type IconName } from './Icons';
-import { Button } from './ui';
+import { Button, Expander } from './ui';
 
 const ICONS: Record<keyof Facts, IconName> = { hasGoal: 'weight', hasStepGoal: 'steps', food: 'food', synced: 'sync', reminders: 'bell', lock: 'lock', chimes: 'sound', photo: 'camera', backup: 'save' };
 const FIRST = 3;
@@ -56,10 +56,9 @@ export default function Checklist() {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-3 text-left">
         <span aria-hidden className="fab flex h-11 w-11 flex-none items-center justify-center rounded-full text-sm font-black text-on-volt">{done}/{list.length}</span>
         <span className="min-w-0 flex-1 text-sm font-bold">More you can set up<span className="block text-xs font-normal text-muted">{done} of {list.length} done</span></span>
-        <Icon name="chevron" className={`h-5 w-5 text-muted ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <>
+        <div id="checklist">
           <ul className="mt-2 divide-y divide-line border-t border-line">
             {(all ? left : left.slice(0, FIRST)).map((i) => (
               <li key={i.id}>
@@ -73,8 +72,9 @@ export default function Checklist() {
           </ul>
           {left.length > FIRST && <button type="button" onClick={() => setAll(!all)} className="min-h-11 text-sm link">{all ? 'Show fewer' : `Show ${left.length - FIRST} more`}</button>}
           <Button className="mt-2 w-full" onClick={() => { prefs.dismissChecklist(prefs.opens()); setDismissed(prefs.opens()); }}>Dismiss</Button>
-        </>
+        </div>
       )}
+      <div className="mt-1 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="checklist" label="the set-up list" /></div>
     </section>
   );
 }

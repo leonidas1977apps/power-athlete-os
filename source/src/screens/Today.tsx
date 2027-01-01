@@ -4,7 +4,7 @@ import { SyncNudge } from '../components/AutoSync';
 import { WeekReady } from '../components/Report';
 import { useState } from 'react';
 import { useApp, useNow } from '../data';
-import { Badge, Banner, Card, Chip } from '../components/ui';
+import { Badge, Banner, Card, Chip, Expander } from '../components/ui';
 import InfoButton from '../components/Info';
 import PhaseTracks from '../components/PhaseTracks';
 import { activeInjuries, areaLabel } from '../engine/journal';
@@ -58,16 +58,16 @@ export default function Today() {
       <WaterCard />
       <div data-tour="food"><GoalCard date={today} /></div>
       <div data-tour="training"><TrainingCard plan={plan} /></div>
+      <PhaseTracks plan={plan} />
+      <ReadinessCard ready={ready} />
       <WeightCard />
       {!hidesNumbers(state.profile) && <GoalsGlance />}
       <Checklist />
       {/* Up top, so what to do about eating right now is the first thing seen. */}
       {plan.nutrition !== 'open' && <FastingCard plan={plan} />}
+      <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
       <WeekReady />
       <Ahead />
-      <PhaseTracks plan={plan} />
-      <ReadinessCard ready={ready} />
-      <div data-tour="eating"><ModeBanner plan={plan} maintenance={protocol.dietBreak.maintenanceKcal} /></div>
       <More>
         {state.extras !== false && <MealCard plan={plan} />}
         <CaffeineClock />
@@ -205,7 +205,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
   const exercises = short ? [...plan.exercises.filter((e) => e.prehab).slice(0, 2), ...plan.exercises.filter((e) => !e.prehab).slice(0, 2)] : plan.exercises;
   const yesterdayHigh = daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H';
   return (
-    <Card title="Training" info="training" right={<button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 -my-3 text-xs font-semibold text-muted">{open ? 'Hide ▴' : 'Details ›'}</button>}>
+    <Card title="Training" info="training">
       <button type="button" onClick={() => setOpen(!open)} className="block w-full text-left">
         <span className="block text-2xl font-bold tracking-tight">{plan.session.title}</span>
         <span className="block text-sm text-muted">
@@ -214,7 +214,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
         {!open && plan.dna.length > 0 && <span className="mt-1 block text-xs font-semibold text-volt">{plan.dna.length === 1 ? '1 note' : `${plan.dna.length} notes`} from your DNA report</span>}
       </button>
       {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}
-      {open && <div className="mt-3 border-t border-line pt-3">
+      {open && <div id="training-detail" className="mt-3 border-t border-line py-3">
       <p className="mb-3 text-sm text-muted">{plan.session.summary}</p>
       <TrainingAdvice />
       {plan.slot.session !== 'rest' && <div className="mt-2"><Chip on={short} onClick={() => setShort(!short)}>Only 20 minutes?</Chip></div>}
@@ -246,6 +246,7 @@ function TrainingCard({ plan }: { plan: DayPlan }) {
       <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Track this workout</a>
       <p className="mt-3 text-sm"><a href="#log" className="link">Something sore? Tell the app under Log</a></p>
       </div>}
+      <div className="mt-2 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="training-detail" label="today’s session" /></div>
     </Card>
   );
 }
