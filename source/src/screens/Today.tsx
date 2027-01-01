@@ -147,7 +147,7 @@ function ModeBanner({ plan, maintenance }: { plan: DayPlan; maintenance: number 
 
 const LIGHTS = {
   green: { label: 'GREEN', text: 'Proceed as planned.', ring: 'bg-good' },
-  amber: { label: 'AMBER', text: 'Auto-regulate: RIR 2 to 3, no HIIT, Zone 2 instead.', ring: 'bg-warn' },
+  amber: { label: 'AMBER', text: 'Auto-regulate: stop each set 2 to 3 reps short, no HIIT, Zone 2 instead.', ring: 'bg-warn' },
   red: { label: 'RED', text: 'CNS protection: Active Recovery / Zone 2 walk and Sleep Rescue.', ring: 'bg-critical' },
   pending: { label: 'CHECK IN', text: 'Optional: log last night\'s sleep to see whether to push or take it easy.', ring: 'border-2 border-dashed border-muted/50 bg-raised' },
 };

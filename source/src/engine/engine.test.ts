@@ -177,3 +177,10 @@ describe('settings shape guard', () => {
     expect(shapeError(protocol, { ...protocol, sessions: { ...protocol.sessions, D: {} } }, 'protocol')).toContain('sessions.D');
   });
 });
+
+describe('session length', () => {
+  it('is worked out from the sets and any cardio, to the nearest five minutes', async () => {
+    const { sessionMinutes } = await import('./plan');
+    expect([sessionMinutes(19, 20), sessionMinutes(12, 20), sessionMinutes(12)]).toEqual([85, 65, 45]);
+  });
+});

@@ -90,11 +90,22 @@ const entries = {
     what: `The time after which to have no more caffeine today: ${p.caffeineCutoff}.`,
     why: 'Caffeine can still disturb sleep hours later, and sleep drives tomorrow\'s readiness. In pregnancy the usual daily limit is 200 mg.',
   }),
+  rir: () => ({
+    title: 'RIR, reps in reserve',
+    what: 'How many more good reps you could have done when you stopped a set.',
+    how: [
+      'RIR 1 to 2: stop when you could manage only one or two more with good form.',
+      'RIR 3 or more: comfortably hard, with plenty left. Used on easier weeks.',
+      'Not sure? Stop when the next rep would slow right down or your form would slip.',
+    ],
+  }),
   training: () => ({
     title: 'Training and prehab',
     what: 'Today\'s session. Prehab means small exercises that strengthen tendons and joints before they start complaining.',
     how: [
       '3 × 8 to 10 means three sets of eight to ten reps.',
+      'Lifting days end with easy steady cardio, at a pace where you can still talk.',
+      'The time shown is an estimate from the sets planned.',
       'RIR is "reps in reserve": how many more good reps you could have done.',
       'Low, Med and High describe how hard the day is.',
       'Sore somewhere? Use the buttons at the bottom to swap in kinder exercises.',

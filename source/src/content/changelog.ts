@@ -3,6 +3,12 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 65, date: '2027-01-01', title: 'Cardio, clearer effort and timings', items: [
+    'Lifting days now end with 20 minutes of easy steady cardio',
+    'The training card estimates how long the session takes from its sets, not the longest you said you have',
+    'RIR is explained: tap the i beside the session notes',
+    'Documents: press and hold to pick several at once, in setup too',
+  ] },
   { build: 64, date: '2027-01-01', title: 'A calmer training card', items: ['Today: the session name on the Training card is smaller, to match the Readiness card'] },
   { build: 63, date: '2027-01-01', title: 'Several DNA reports', items: [
     'Adding another report keeps what earlier ones gave you: it no longer replaces your DNA notes',

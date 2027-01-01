@@ -6,9 +6,9 @@ import { clip, DEMOS, demoFor, still } from '../content/demos';
 import { adapt, soreOf } from '../engine/joints';
 import { addDays } from '../engine/dates';
 import { filled, lastTime, matches, tidy } from '../engine/workout';
-import type { DayPlan, PlannedExercise } from '../engine/plan';
+import { sessionMinutes, type DayPlan, type PlannedExercise } from '../engine/plan';
 import type { Daily, WorkoutExercise, WorkoutSet } from '../types';
-import { Sheet } from './Info';
+import InfoButton, { Sheet } from './Info';
 import TrainingAdvice from './TrainingAdvice';
 import { Figure, RestBar } from './WorkoutTracker';
 import { Badge, Banner, Button, Card, Chip, Expander } from './ui';
@@ -167,17 +167,23 @@ export default function TrainingCard({ plan }: { plan: DayPlan }) {
     <Card title="Training" info="training">
       <p className="text-lg font-black">{plan.session.title}</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        {[plan.session.kind !== 'rest' && `${short ? 20 : state.profile?.minutes ?? 45} min`, moves.length > 0 && `${moves.length} exercise${moves.length === 1 ? '' : 's'}`, `${LOAD[plan.intensity]} effort`].filter(Boolean).map((c) => <span key={String(c)} className="rounded-full bg-raised px-3 py-1 text-sm font-semibold">{c}</span>)}
+        {[short ? '20 min' : moves.length > 0 && `about ${sessionMinutes(moves.reduce((n, m) => n + m.plannedSets, 0), plan.cardio)} min`, moves.length > 0 && `${moves.length} exercise${moves.length === 1 ? '' : 's'}`, `${LOAD[plan.intensity]} effort`].filter(Boolean).map((c) => <span key={String(c)} className="rounded-full bg-raised px-3 py-1 text-sm font-semibold">{c}</span>)}
       </div>
       {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}
       {!moves.length && <p className="mt-3 text-sm text-muted">{plan.session.summary}</p>}
       {moves.length > 0 && <ul className="mt-3 divide-y divide-line">{(open ? moves : moves.slice(0, SHOWN)).map((m, i) => <Row key={m.name} move={m} onOpen={() => setAt(i)} />)}</ul>}
       {!open && more > 0 && <p className="py-1 text-center text-sm text-muted">and {more} more</p>}
+      {plan.cardio && !short && moves.length > 0 && (
+        <div className="mt-2 rounded-xl bg-raised p-3">
+          <p className="text-sm font-bold">Then {plan.cardio} minutes of steady cardio</p>
+          <p className="text-xs text-muted">Incline walk, bike or rower, easy enough to hold a conversation. Add it under Log when you have done it.</p>
+        </div>
+      )}
       {moves.length > 0 && <Button variant="primary" className="mt-3 w-full" onClick={() => setAt(Math.max(0, left))}>{!started ? 'Start workout' : left < 0 ? 'Review workout' : 'Continue workout'}</Button>}
       {!open && plan.dna.length > 0 && <p className="mt-2 text-center text-xs font-semibold text-volt">{plan.dna.length === 1 ? '1 note' : `${plan.dna.length} notes`} from your DNA report</p>}
       {open && <div id="training-detail" className="mt-3 border-t border-line py-3">
         {muscles.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{muscles.map(([m, n]) => <span key={m} className="rounded-xl bg-raised px-3 py-2 text-sm"><span className="block font-bold">{m}</span><span className="block text-xs text-muted">{n} sets</span></span>)}</div>}
-        {moves.length > 0 && <p className="mb-3 text-sm text-muted">{plan.session.summary}</p>}
+        {moves.length > 0 && <p className="mb-3 text-sm text-muted">{plan.session.summary}{plan.session.summary.includes('RIR') && <span className="ml-4 inline-block align-middle"><InfoButton topic="rir" /></span>}</p>}
         <TrainingAdvice />
         {plan.slot.session !== 'rest' && <div className="mt-2"><Chip on={short} onClick={() => setShort(!short)}>Only 20 minutes?</Chip></div>}
         {short && <p className="mt-2 text-sm">{plan.exercises.length ? 'Short version: warm up for three minutes, do these, stop at 20.' : 'Do the first 20 minutes at an easy, steady effort. That counts.'}</p>}

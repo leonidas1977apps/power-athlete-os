@@ -17,36 +17,52 @@ export default function ReportUpload({ onUse, warnFigures }: { onUse: (keys: str
   const [asking, setAsking] = useState<'key' | 'consent'>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [found, setFound] = useState<Found>();
+  const [found, setFound] = useState<Found[]>();
   const [off, setOff] = useState<string[]>([]);
   const [keepRest, setKeepRest] = useState(true);
 
-  const named = found ? watchList({ allergens: [] } as unknown as Profile, found.foods) : [];
-  const measured = found?.foods.filter((f) => f.value != null).length ?? 0;
+  const all = { markers: found?.flatMap((f) => f.markers) ?? [], foods: found?.flatMap((f) => f.foods) ?? [], genes: found?.flatMap((f) => f.genes) ?? [] };
+  const named = found ? watchList({ allergens: [] } as unknown as Profile, all.foods) : [];
+  const measured = all.foods.filter((f) => f.value != null).length;
   const count = (n: number, one: string) => n > 0 && `${n} ${one}${n === 1 ? '' : 's'}`;
-  const rest = found ? [count(found.markers.length, 'test result'), count(measured, 'food score'), count(found.genes.length, 'genetic note')].filter(Boolean).join(', ') : '';
+  const rest = found ? [count(all.markers.length, 'test result'), count(measured, 'food score'), count(all.genes.length, 'genetic note')].filter(Boolean).join(', ') : '';
 
   const start = () => { setMessage(''); setAsking(getKey() ? 'consent' : 'key'); };
-  const read = async (file: File) => {
+  const read = async (files: File[]) => {
     setBusy(true);
+    const done: Found[] = [];
+    const failed: string[] = [];
     try {
       const { readDocument } = await import('../lib/readDocument');
-      setFound(await readDocument(file));
-      setOff([]);
+      for (const file of files) {
+        try {
+          done.push(await readDocument(file));
+        } catch (e) {
+          failed.push(files.length > 1 ? `${file.name}: ${(e as Error).message}` : (e as Error).message);
+        }
+      }
     } catch (e) {
-      setMessage((e as Error).message);
+      failed.push((e as Error).message);
     } finally {
       setBusy(false);
+      if (done.length) { setFound(done); setOff([]); }
+      setMessage(failed.join(' '));
     }
   };
   const use = async () => {
     const keys = named.filter((k) => !off.includes(k));
     try {
       if (keepRest && rest) {
-        const date = found!.date ?? today;
-        if (found!.markers.length) await db.labs.add({ id: crypto.randomUUID(), lab: found!.lab || 'Imported results', date, markers: found!.markers });
-        await saveConfig('foods', addFoods(foods, found!.foods, date));
-        await saveConfig('genetics', addGenes(genetics, found!.genes, date));
+        let guide = foods;
+        let notes = genetics;
+        for (const f of found!) {
+          const date = f.date ?? today;
+          if (f.markers.length) await db.labs.add({ id: crypto.randomUUID(), lab: f.lab || 'Imported results', date, markers: f.markers });
+          guide = addFoods(guide, f.foods, date);
+          notes = addGenes(notes, f.genes, date);
+        }
+        await saveConfig('foods', guide);
+        await saveConfig('genetics', notes);
       }
       onUse(keys);
       setFound(undefined);
@@ -60,11 +76,11 @@ export default function ReportUpload({ onUse, warnFigures }: { onUse: (keys: str
     <div className="space-y-3 rounded-2xl border border-line bg-raised p-3 text-sm">
       <div>
         <p className="font-bold">Have an allergy report or blood results?</p>
-        <p className="text-muted">Upload a PDF or photo and we will pick out what to watch for. Optional.</p>
+        <p className="text-muted">Upload a PDF or photo and we will pick out what to watch for. To choose several, press and hold the first. Optional.</p>
         {warnFigures && <p className="text-muted">Reports can include weight and other body figures. Upload only if you are happy to see them.</p>}
       </div>
       {!found && <Button variant="primary" className="w-full" disabled={busy} onClick={start}>{busy ? 'Reading your report…' : 'Upload a report'}</Button>}
-      <input ref={picker} type="file" accept=".pdf,.csv,.txt,.tsv,application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
+      <input ref={picker} type="file" multiple accept=".pdf,.csv,.txt,.tsv,application/pdf,image/*" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) void read(f); }} />
       {asking === 'key' && !found && (
         <div className="space-y-2 border-t border-line pt-3">
           <p>Reading a report needs your own AI key. Add one here, or carry on and upload it later under Biology.</p>

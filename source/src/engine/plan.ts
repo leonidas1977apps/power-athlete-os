@@ -9,6 +9,12 @@ import { activeInjuries, injuryJoints, injurySide, muscleRest } from './journal'
 import { dnaPlan, type Effect } from './dnaPlan';
 
 export interface PlannedExercise extends Exercise { swappedFor?: string; caution?: string; plannedSets: number }
+/** Every lifting day ends with some easy steady cardio. */
+export const CARDIO_MINUTES = 20;
+
+/** A working estimate from what is planned: warm-up, about three minutes a set with its rest, then any cardio. */
+export const sessionMinutes = (sets: number, cardio = 0) => Math.round((8 + sets * 3 + cardio) / 5) * 5;
+
 export interface DayPlan {
   date: string;
   meso: Meso;
@@ -23,6 +29,8 @@ export interface DayPlan {
   trainingDay: boolean;
   protein: number[] | null;
   notes: string[];
+  /** Minutes of easy steady cardio that follow the lifting. */
+  cardio?: number;
   /** What the DNA report adds to this day, each with the finding it came from. */
   dna: Effect[];
 }
@@ -145,11 +153,13 @@ export function dayPlan(date: string, { state, protocol, today = date, level, ge
   if (starter) notes.unshift(STARTER_NOTES[starter]);
   if (starter && session.kind === 'lift') notes.push(STARTER_EFFORT);
   if (!starter && session.kind === 'lift') {
-    notes.push(`Working effort: RIR ${rir ?? (meso.isDeload ? '3 or more' : '1 to 2')}.`);
+    const left = rir ?? (meso.isDeload ? '3 or more' : '1 to 2');
+    notes.push(`Working effort: RIR ${left}, so finish each set with ${left} good reps still in you.`);
     if (meso.isDeload) notes.push(`Deload: working sets cut by about ${protocol.mesocycle.deloadSetCutPct}%.`);
   }
   if (lower || upper) notes.push(`Protect mode is on.${reminders.length ? ` Recovery: ${reminders.join('; ')}.` : ''}`);
 
+  const cardio = !starter && session.kind === 'lift' ? CARDIO_MINUTES : undefined;
   const mode: DayMode = nutrition === 'fast' ? 'fast' : nutrition === 'refeed' ? 'refeed' : meso.isDeload ? 'deload' : nutrition === 'omad' ? 'omad' : 'fed';
   const trainingDay = session.kind !== 'rest' && level !== 'red';
   if (trainingDay) {
@@ -164,7 +174,7 @@ export function dayPlan(date: string, { state, protocol, today = date, level, ge
 
   const protein = nutrition === 'fast' ? null : trainingDay && nutrition !== 'omad' && nutrition !== 'refeed' ? protocol.protein.training : protocol.protein.rest;
 
-  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises, trainingDay, protein, notes, dna };
+  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises, trainingDay, protein, notes, cardio, dna };
 }
 
 export const planRange = (from: string, days: number, input: PlanInput) =>

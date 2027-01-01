@@ -147,7 +147,7 @@ export default function DocImport() {
   const next = () => setQueue((q) => q.slice(1));
   return (
     <Card title="Add from a document" info="documents">
-      <p className="mb-3 text-sm text-muted">Blood results, allergy or sensitivity reports, DNA reports: a PDF, photo, screenshot or CSV. You can choose several at once, and each adds to what is already here.</p>
+      <p className="mb-3 text-sm text-muted">Blood results, allergy or sensitivity reports, DNA reports: a PDF, photo, screenshot or CSV. You can choose several at once (press and hold the first, then tap the others), and each adds to what is already here.</p>
       {hidesNumbers(state.profile) && <p className="mb-3 text-sm text-muted">Reports can include weight and other body figures. Upload only if you are happy to see them.</p>}
       <Button variant="primary" className="w-full" disabled={!!busy} onClick={start}>{busy || 'Choose documents'}</Button>
       <input ref={picker} type="file" multiple accept=".pdf,.csv,.txt,.tsv,application/pdf,image/*" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) void read(f); }} />
