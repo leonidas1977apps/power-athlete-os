@@ -1,0 +1,3 @@
+Exercise animations from https://github.com/webmatehq/free-exercise-3d, released as CC0 1.0 (public domain).
+cable-external-rotation was made for this app with the same kit, and is released under CC0 too.
+No trainer has reviewed these movements.

@@ -1,6 +1,6 @@
 // Offline app-shell cache. The build fills in VERSION and FILES (see vite.config.ts).
-const VERSION = 'f8738e53e263';
-const FILES = ["./","./assets/ai-Bv_nr4DZ.js","./assets/chat-BaLmIA-N.js","./assets/claude-BIbf6fXj.js","./assets/esm-C5bvE22S.js","./assets/index-BIos54wE.css","./assets/index-ByuHEDrU.js","./assets/node.browser-BfYMigVK.js","./assets/node.browser-Don-G7pA.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-2fyCs6_l.js","./assets/readDocument-CVzsjHvI.js","./assets/sdk-JwJjZegN.js","./assets/watchImport-BrV19qEk.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
+const VERSION = '244085e7bd45';
+const FILES = ["./","./assets/ai-rhZaOvQz.js","./assets/chat-Bn2QsFqQ.js","./assets/claude-CQkNsHhe.js","./assets/esm-C5bvE22S.js","./assets/index-BeguCPVR.css","./assets/index-C5XA0KQ5.js","./assets/node.browser-BGUd_XET.js","./assets/node.browser-DCcslwsU.js","./assets/node.browser-xeDuzJSh.js","./assets/photoEstimate-GmKMshNr.js","./assets/readDocument-BMgQkAX-.js","./assets/sdk-CUfXhd7S.js","./assets/watchImport-BN2IfKrE.js","./ex/LICENSE.txt","./ex/SOURCE.txt","./ex/band-pull-apart-540.mp4","./ex/band-pull-apart.webp","./ex/barbell-hip-thrust-540.mp4","./ex/barbell-hip-thrust.webp","./ex/barbell-romanian-deadlift-540.mp4","./ex/barbell-romanian-deadlift.webp","./ex/bodyweight-squat-540.mp4","./ex/bodyweight-squat.webp","./ex/cable-crossover-540.mp4","./ex/cable-crossover.webp","./ex/cable-external-rotation-540.mp4","./ex/cable-external-rotation.webp","./ex/cable-lateral-raise-540.mp4","./ex/cable-lateral-raise.webp","./ex/cable-rear-delt-fly-540.mp4","./ex/cable-rear-delt-fly.webp","./ex/dead-bug-540.mp4","./ex/dead-bug.webp","./ex/dumbbell-reverse-lunge-540.mp4","./ex/dumbbell-reverse-lunge.webp","./ex/glute-bridge-540.mp4","./ex/glute-bridge.webp","./ex/goblet-squat-540.mp4","./ex/goblet-squat.webp","./ex/hip-adduction-machine-540.mp4","./ex/hip-adduction-machine.webp","./ex/incline-dumbbell-press-540.mp4","./ex/incline-dumbbell-press.webp","./ex/incline-dumbbell-row-540.mp4","./ex/incline-dumbbell-row.webp","./ex/leg-extension-540.mp4","./ex/leg-extension.webp","./ex/leg-press-540.mp4","./ex/leg-press.webp","./ex/machine-chest-press-540.mp4","./ex/machine-chest-press.webp","./ex/pallof-press-540.mp4","./ex/pallof-press.webp","./ex/plank-540.mp4","./ex/plank.webp","./ex/push-up-540.mp4","./ex/push-up.webp","./ex/seated-cable-row-540.mp4","./ex/seated-cable-row.webp","./ex/seated-calf-raise-540.mp4","./ex/seated-calf-raise.webp","./ex/seated-dumbbell-shoulder-press-540.mp4","./ex/seated-dumbbell-shoulder-press.webp","./ex/seated-leg-curl-540.mp4","./ex/seated-leg-curl.webp","./ex/standing-calf-raise-machine-540.mp4","./ex/standing-calf-raise-machine.webp","./ex/v-bar-lat-pulldown-540.mp4","./ex/v-bar-lat-pulldown.webp","./ex/wide-grip-lat-pulldown-540.mp4","./ex/wide-grip-lat-pulldown.webp","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.json"];
 const CACHE = `athlete-os-${VERSION}`;
 
 self.addEventListener('install', (event) => {
@@ -28,6 +28,16 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('./'))));
 });
 
+// Video players ask for a slice of a file, which the cache only holds whole.
+async function part(hit, range) {
+  const data = await hit.arrayBuffer();
+  const [, from, to] = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const start = from ? Number(from) : Math.max(0, data.byteLength - Number(to));
+  const end = from && to ? Math.min(Number(to), data.byteLength - 1) : data.byteLength - 1;
+  return new Response(data.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': hit.headers.get('Content-Type') || 'video/mp4', 'Content-Range': `bytes ${start}-${end}/${data.byteLength}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+
 // Cache first: the app never needs the network once installed.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -36,7 +46,7 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE).then(async (cache) => {
       // ignoreVary: module scripts send an Origin header the precache request did not, and `Vary: Origin` would miss offline.
       const hit = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
-      if (hit) return hit;
+      if (hit) return request.headers.has('range') ? part(hit, request.headers.get('range')) : hit;
       if (request.mode === 'navigate') {
         const shell = await cache.match('./index.html');
         if (shell) return shell;
