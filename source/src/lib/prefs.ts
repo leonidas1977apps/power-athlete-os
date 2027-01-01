@@ -6,8 +6,14 @@ const read = (k: string) => localStorage.getItem(PREFIX + k);
 const write = (k: string, v: string | null) => (v == null ? localStorage.removeItem(PREFIX + k) : localStorage.setItem(PREFIX + k, v));
 
 export type GuideName = 'maya' | 'theo';
+/** Which kind of coach: the drawn buddies, or the AI ones. Empty until chosen, which behaves as Classic. */
+export type Journey = 'classic' | 'enhanced';
 
 export const prefs = {
+  journey: (): Journey | '' => (read('journey') as Journey | null) ?? '',
+  setJourney: (j: Journey) => write('journey', j),
+  aiCoach: () => read('ai-coach') ?? '',
+  setAiCoach: (id: string) => write('ai-coach', id),
   guide: (): GuideName => (read('guide') === 'theo' ? 'theo' : 'maya'),
   setGuide: (g: GuideName) => write('guide', g),
   /** The buddy's skin shade as a hex colour; empty until one is picked. */

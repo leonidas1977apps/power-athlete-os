@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 // Alpha numbering: 0.<build>.<fix>. Raise it in package.json with every release.
@@ -30,9 +30,28 @@ function offline(): Plugin {
   };
 }
 
+/* The AI coach's moving intro. Off unless VITE_COACH_INTRO=1, so a normal build (and publish.sh) never
+   carries it: the Enhanced journey then shows a still portrait with the same voice. The video is
+   rendered by pilot/render.sh and relies on models that are not cleared for commercial use. */
+const coachOn = process.env.VITE_COACH_INTRO === '1';
+function coachIntro(): Plugin {
+  return {
+    name: 'coach-intro',
+    apply: 'build',
+    generateBundle() {
+      if (!coachOn) return;
+      for (const name of ['coach-intro.mp4', 'poster.jpg']) {
+        const file = join(import.meta.dirname, 'pilot/out/intro', name);
+        if (!existsSync(file)) this.error(`Missing ${file}. Run: sh pilot/render.sh`);
+        this.emitFile({ type: 'asset', fileName: `coach/${name}`, source: readFileSync(file) });
+      }
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   base: './',
-  define: { __VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
-  plugins: [react(), tailwindcss(), offline()],
+  define: { __COACH_INTRO__: JSON.stringify(coachOn), __VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
+  plugins: [react(), tailwindcss(), coachIntro(), offline()],
   build: { chunkSizeWarningLimit: 1200 },
 }));

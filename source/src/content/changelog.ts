@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 69, date: '2027-01-01', title: 'Classic or Enhanced', items: ['A first screen to choose Classic, with Maya or Theo, or Enhanced, with an AI coach', 'Enhanced: Mia introduces the app and you keep her or pick one of eight coaches', 'Choose again at any time from your account; nothing you have recorded changes'] },
   { build: 68, date: '2027-01-02', title: 'Report a bug', items: ['Your account has a Found a bug? box: type or speak what went wrong, up to 900 characters, and send it', 'Inside your fast: Cell clean-up looks like the row above it, pulses when you reach it, and scrolls up to the video when opened'] },
   { build: 67, date: '2027-01-02', title: 'A smoother jump to today', items: ['Tapping today’s plus now scrolls until the weekdays sit at the top, as the list opens gently'] },
   { build: 66, date: '2027-01-02', title: 'Tap today to get started', items: [

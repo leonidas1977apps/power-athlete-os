@@ -19,6 +19,8 @@ import { getKey, provider } from '../lib/aiSettings';
 import { CHAT_LIMIT_MS } from '../lib/aiLimits';
 import type { Turn } from '../lib/chat';
 import { prefs } from '../lib/prefs';
+import { face } from '../content/coaches';
+import { aiCoach } from '../lib/coach';
 import { coachName } from '../lib/coachName';
 import { waterGoal } from '../lib/waterGoal';
 import { sleepGoalFor } from '../lib/sleepGoal';
@@ -103,9 +105,12 @@ function useSystem() {
   };
 }
 
-const Avatar = ({ className = 'h-9 w-9' }: { className?: string }) => (
-  <span aria-hidden className={`fab flex flex-none items-center justify-center rounded-full text-on-volt ${className}`}><Icon name="coach" className="h-1/2 w-1/2" /></span>
-);
+function Avatar({ className = 'h-9 w-9' }: { className?: string }) {
+  const ai = aiCoach();
+  return ai
+    ? <img src={face(ai)} alt="" className={`flex-none rounded-full object-cover ${className}`} />
+    : <span aria-hidden className={`fab flex flex-none items-center justify-center rounded-full text-on-volt ${className}`}><Icon name="coach" className="h-1/2 w-1/2" /></span>;
+}
 
 function CoachSheet({ question, onClose }: { question: string; onClose: () => void }) {
   const system = useSystem();
@@ -195,7 +200,7 @@ export default function CoachButton() {
   return (
     <>
       <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label={`Ask ${coachName()}, your AI Virtual Coach`} onClick={() => setQuestion('')} className="flex h-11 min-w-11 flex-none items-center justify-center gap-1 rounded-full border border-line px-2 text-[0.6875rem] font-bold whitespace-nowrap text-volt @max-[20.25rem]:px-0">
-        <Icon name="coach" className="h-5 w-5" />
+        {aiCoach() ? <Avatar className="h-7 w-7" /> : <Icon name="coach" className="h-5 w-5" />}
         {/* Narrow phones and larger text leave no room beside the name, so the picture stands alone. */}
         <span className="text-ink @max-[20.25rem]:hidden">Ask {coachName()}</span>
       </button>

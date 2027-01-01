@@ -1,4 +1,6 @@
 // Our two guides: athletes drawn in flat colour. Original characters.
+import { portrait } from '../../content/coaches';
+import { aiCoach } from '../../lib/coach';
 import { prefs, type GuideName } from '../../lib/prefs';
 
 export const GUIDES: Record<GuideName, { name: string; skin: string; hair: string; top: string; bottom: string; accent: string }> = {
@@ -127,6 +129,9 @@ export function GuideBody({ who, pose = 'rest', skin }: { who: GuideName; pose?:
 
 /** Your buddy wears the shade you picked. A silhouette is shown before one is picked. */
 export default function Guide({ who, pose, className = 'h-32 w-24', skin = prefs.skin(), silhouette = false }: { who: GuideName; pose?: Pose; className?: string; skin?: string; silhouette?: boolean }) {
+  // In the Enhanced journey the AI coach's picture stands wherever the drawn buddy would.
+  const ai = aiCoach();
+  if (ai) return <img src={portrait(ai)} alt={ai.name} className={`flex-none rounded-2xl object-cover ${className}`} />;
   return (
     <svg viewBox="0 0 120 160" role="img" aria-label={GUIDES[who].name} className={`flex-none ${silhouette ? 'silhouette text-muted' : ''} ${className}`}>
       <GuideBody who={who} pose={pose} skin={skin} />
@@ -140,7 +145,7 @@ export function GuideSays({ who, pose, children }: { who: GuideName; pose?: Pose
     <div className="flex items-end gap-2">
       <Guide who={who} pose={pose} className="h-32 w-24" />
       <div className="art-pop mb-3 flex-1 rounded-2xl rounded-bl-none bg-raised p-3 text-sm" role="status">
-        <p className="text-xs font-bold text-volt">{GUIDES[who].name}</p>
+        <p className="text-xs font-bold text-volt">{aiCoach()?.name ?? GUIDES[who].name}</p>
         {children}
       </div>
     </div>

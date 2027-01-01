@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { GUIDES, GuideBody } from './art/Guide';
+import { face } from '../content/coaches';
+import { aiCoach } from '../lib/coach';
 import { NewPassword, PasswordInput } from './Password';
 import { CreateForm, logOut } from './Lock';
 import { Button, Modal, Toggle } from './ui';
@@ -92,13 +94,16 @@ export function AccountCard() {
   );
 }
 
-/** Your training buddy's face, top right, opens your account. */
+/** Your coach's or buddy's face, top right, opens your account. */
 export default function AccountButton({ current }: { current?: boolean }) {
   const who = prefs.guide();
+  const ai = aiCoach();
   return (
     <a href="#account" data-tour="account" aria-label="Your account" aria-current={current ? 'page' : undefined} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full border-2 border-volt bg-raised">
       {/* A wider view than the face alone, so there is space around it inside the circle. */}
-      <svg viewBox="40 1 40 40" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
+      {ai ? <img src={face(ai)} alt="" data-guide={ai.name} className="h-full w-full object-cover" /> : (
+        <svg viewBox="40 1 40 40" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
+      )}
     </a>
   );
 }

@@ -4,6 +4,8 @@ import { CLEAN_UP, STAGES, fuels, stageAt } from '../content/fasting';
 import { guard } from '../engine/targets';
 import { prefs } from '../lib/prefs';
 import { GuideBody } from './art/Guide';
+import { face } from '../content/coaches';
+import { aiCoach } from '../lib/coach';
 import { Sheet } from './Info';
 import { Button } from './ui';
 
@@ -94,6 +96,7 @@ function Explorer({ now }: { now?: number }) {
   const [hours, setHours] = useState(() => Math.min(LONGEST, Math.floor(now ?? 0)));
   const stage = stageAt(hours);
   const level = fuels(hours);
+  const ai = aiCoach();
   const live = now == null ? null : stageAt(now);
   return (
     <div className="space-y-3">
@@ -108,7 +111,9 @@ function Explorer({ now }: { now?: number }) {
       </div>
       <svg viewBox="0 0 320 160" role="img" aria-label={`Illustration of fuel use about ${hours} hours after eating`} className="card w-full rounded-3xl border border-line bg-bg">
         <ellipse cx="66" cy="80" rx="58" ry="66" fill="var(--color-body)" opacity="0.12" />
-        <g transform="translate(6 2) scale(0.98)"><GuideBody who={prefs.guide()} pose={stage.pose} skin={prefs.skin()} /></g>
+        {ai
+          ? <image href={face(ai)} x="14" y="28" width="104" height="104" style={{ clipPath: 'circle(50%)' }} />
+          : <g transform="translate(6 2) scale(0.98)"><GuideBody who={prefs.guide()} pose={stage.pose} skin={prefs.skin()} /></g>}
         <Tube x={140} level={level.meal} colour="var(--color-food)" label="Meal" />
         <Tube x={198} level={level.liver} colour="var(--color-accent2)" label="Liver store" />
         <Tube x={256} level={level.fat} colour="var(--color-body)" label="Fat" />

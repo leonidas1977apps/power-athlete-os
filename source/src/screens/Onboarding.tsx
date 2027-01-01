@@ -9,6 +9,8 @@ import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { soreOf } from '../engine/joints';
 import Icon from '../components/Icons';
 import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/Guide';
+import CoachGrid from '../components/CoachFaces';
+import { aiCoach } from '../lib/coach';
 import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
 import { useSlide } from '../lib/motion';
@@ -149,7 +151,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     return '';
   };
   const buddy = who ?? prefs.guide();
-  const problemWithBuddy = !who ? 'Choose your training buddy.' : !skin ? 'Pick a shade for your buddy.' : '';
+  // The Enhanced journey already has its coach; there is no drawn buddy or shade to pick.
+  const [aiId, setAiId] = useState(() => aiCoach()?.id);
+  const problemWithBuddy = aiId ? '' : !who ? 'Choose your training buddy.' : !skin ? 'Pick a shade for your buddy.' : '';
   const next = () => { if (id === 'welcome' && problemWithBuddy) return setError(problemWithBuddy); const p = problem(); if (p) setError(p); else { setError(''); setStep(step + 1); } };
   const skip = () => { if (!old) prefs.setTourDue(true); void patchState({ profile: state.profile ?? null }); onDone(); };
   const finish = async () => {
@@ -216,6 +220,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 {PRINCIPLES.map(([title, text, icon, tone]) => <li key={title} className="card rounded-3xl border border-line bg-surface p-3"><Icon name={icon} className={`h-5 w-5 ${tone}`} /><p className={`mt-2 text-sm font-black ${tone}`}>{title}</p><p className="mt-1 text-xs text-muted">{text}</p></li>)}
               </ul>
             )}
+            {aiId && (
+              <div>
+                <p className="mb-2 text-sm font-bold">Your coach</p>
+                <CoachGrid chosen={aiId} onPick={(id) => { prefs.setAiCoach(id); setAiId(id); }} />
+              </div>
+            )}
+            {!aiId && (
             <div>
               <p className="mb-2 text-sm font-bold">Who would you like alongside you?</p>
               <div role="radiogroup" aria-label="Your guide" className="grid grid-cols-2 gap-2">
@@ -238,6 +249,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 </div>
               )}
             </div>
+            )}
             <p className="text-xs text-muted">About two minutes. We only ask what changes your plan. Figures are estimates for guidance, not medical advice.</p>
             <Field label="What should we call you? (optional)"><input autoComplete="given-name" value={d.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
             {!old && (

@@ -16,6 +16,8 @@ import { Sheet } from './components/Info';
 import QuickLog from './components/QuickLog';
 import Tour from './components/Tour';
 import Intro from './screens/Intro';
+import EnhancedIntro from './screens/EnhancedIntro';
+import ChooseJourney from './screens/ChooseJourney';
 import { prefs } from './lib/prefs';
 import { WhatsNew, type AfterUpdate } from './components/ChangeLog';
 import { unseen } from './content/changelog';
@@ -46,7 +48,7 @@ const ROUTES = [...TABS, { id: 'account', screen: Settings }];
 const tabFromHash = () => {
   // Plan now lives in the account, so old links still land there.
   const hash = location.hash === '#plan' ? 'account' : location.hash.slice(1);
-  return ['setup', 'intro'].includes(hash) || ROUTES.some((t) => t.id === hash) ? hash : 'today';
+  return ['setup', 'intro', 'start'].includes(hash) || ROUTES.some((t) => t.id === hash) ? hash : 'today';
 };
 
 /** A first visit sees the intro, then setup, until setup has been completed or skipped. */
@@ -55,6 +57,7 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
   const [introDue, setIntroDue] = useState(() => !prefs.introSeen());
   const [touring, setTouring] = useState(false);
   const restarting = useRef(false);
+  const [journey, setJourney] = useState(prefs.journey);
   const [lockOffered, setLockOffered] = useState(() => prefs.lockAsked() || hasLock());
   // Not asked where the browser cannot notify at all, such as an iPhone before the app is on the home screen.
   const [remindersOffered, setRemindersOffered] = useState(() => prefs.remindersAsked() || permission() === 'unsupported');
@@ -66,28 +69,40 @@ function Gate({ tab, children }: { tab: string; children: ReactNode }) {
   // Someone brand new has nothing to catch up on.
   useEffect(() => { if (first) markSeen(); }, [first]);
 
+  // The whole first run again: intro, setup, lock, reminders and tour. Nothing recorded is touched.
+  const startOver = () => {
+    restarting.current = true;
+    prefs.setTourDue(true);
+    setLockOffered(hasLock());
+    setRemindersOffered(permission() === 'unsupported');
+  };
+
   const afterUpdate = (choice: AfterUpdate) => {
     markSeen();
     if (choice === 'carry-on') return home();
-    if (choice === 'fresh') {
-      // The whole first run again: intro, setup, lock, reminders and tour. Nothing recorded is touched.
-      restarting.current = true;
-      prefs.setTourDue(true);
-      setLockOffered(hasLock());
-      setRemindersOffered(permission() === 'unsupported');
-    }
-    location.hash = choice === 'fresh' ? '#intro' : '#setup';
+    location.hash = choice === 'fresh' ? '#start' : '#setup';
     window.scrollTo(0, 0);
   };
 
   useEffect(() => { if (ready && lockOffered && remindersOffered && prefs.tourDue()) setTouring(true); }, [ready, lockOffered, remindersOffered]);
 
-  if (!first && tab !== 'setup' && tab !== 'intro' && seen !== __VERSION__) {
+  if (!first && tab !== 'setup' && tab !== 'intro' && tab !== 'start' && seen !== __VERSION__) {
     const build = (v: string) => Number(v.split('.')[1]);
     return <WhatsNew releases={unseen(build(__VERSION__), seen ? build(seen) : undefined)} onChoose={afterUpdate} />;
   }
+  if (tab === 'start' || (first && !journey && tab !== 'setup')) {
+    return <ChooseJourney onChoose={(chosen) => {
+      prefs.setJourney(chosen);
+      setJourney(chosen);
+      setIntroDue(true);
+      if (!first) startOver();
+      location.hash = '#intro';
+      window.scrollTo(0, 0);
+    }} />;
+  }
   if (tab === 'intro' || (first && introDue)) {
-    return <Intro onDone={() => {
+    const Welcome = journey === 'enhanced' ? EnhancedIntro : Intro;
+    return <Welcome onDone={() => {
       prefs.setIntroSeen();
       setIntroDue(false);
       if (tab !== 'intro') return;

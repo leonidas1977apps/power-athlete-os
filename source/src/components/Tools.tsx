@@ -22,6 +22,7 @@ export function TestTools() {
       <div className="grid grid-cols-2 gap-2">
         <Button variant="primary" onClick={() => prefs.setDayOffset(offset + 1)}>Simulate next day</Button>
         <Button disabled={!offset} onClick={() => prefs.setDayOffset(0)}>Back to real date</Button>
+        <Button className="col-span-2" onClick={() => go('#start')}>Choose Classic or Enhanced again</Button>
         <Button onClick={() => go('#intro')}>Replay intro</Button>
         <Button onClick={() => { prefs.setTourDue(true); location.hash = '#today'; location.reload(); }}>Replay coach marks</Button>
         <Button className="col-span-2" onClick={() => go('#setup')}>Run setup again</Button>
