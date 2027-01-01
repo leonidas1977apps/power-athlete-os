@@ -133,8 +133,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       if (a == null || a > 100) return 'Enter your age.';
       if (a < 13) return 'This app is for people aged 13 and over.';
       if (noBody) return '';
-      if (!d.heightCm || d.heightCm < 120 || d.heightCm > 230) return 'Enter a height between 120 and 230 cm.';
       if (!d.weightKg || d.weightKg < 30 || d.weightKg > 300) return 'Enter a weight between 30 and 300 kg.';
+      if (!d.heightCm || d.heightCm < 120 || d.heightCm > 230) return 'Enter a height between 120 and 230 cm.';
     }
     if (id === 'goal') {
       if (!d.goal) return 'Pick the goal that matters most right now.';
@@ -261,8 +261,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             {!noBody && (
               <>
             <Segmented label="Units" options={[{ value: 1, label: 'kg and cm' }, { value: 0, label: 'st, lb and ft' }]} value={metric ? 1 : 0} onChange={(v) => setMetric(v === 1)} />
-            <Measure key={`h${metric}`} label="Height" metric={metric} value={d.heightCm} onChange={(heightCm) => set({ heightCm })} />
             <Measure key={`w${metric}`} label="Weight" metric={metric} value={d.weightKg} onChange={(weightKg) => set({ weightKg })} />
+            <Measure key={`h${metric}`} label="Height" metric={metric} value={d.heightCm} onChange={(heightCm) => set({ heightCm })} />
               </>
             )}
             </Group>
