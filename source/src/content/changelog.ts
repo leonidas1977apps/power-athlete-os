@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 60, date: '2027-01-01', title: 'A simpler training week', items: ['In setup, training days all show a dumbbell, with a one line key: weights and/or cardio, or rest and recovery'] },
   { build: 59, date: '2027-01-01', title: 'Weight then height', items: ['In setup, the weight and height boxes are now in the same order as the units above them'] },
   { build: 58, date: '2027-01-01', title: 'Watch cell clean-up', items: ['Inside your fast: a 2 minute animation explains autophagy. It plays from YouTube, only when you tap it, and needs a connection'] },
   { build: 57, date: '2027-01-01', title: 'Kinder setup, late nights and oats', items: ['After an eating disorder history, setup no longer asks for height or weight, and progress photos are hidden', 'The health question now comes first in setup', 'After a very late meal, the eating window never opens more than 4 hours late', 'Oats, porridge, oat milk, granola and muesli now raise a gluten warning, unless labelled gluten free'] },
