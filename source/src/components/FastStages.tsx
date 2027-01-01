@@ -8,6 +8,29 @@ import { Sheet } from './Info';
 import { Button } from './ui';
 
 const LONGEST = 40;
+/** A narrated animation, about two minutes, made by Fastic. */
+const VIDEO = '8AMr0hA2zEY';
+
+/** Nothing is asked of YouTube until play is tapped. */
+function CleanUpVideo({ playing, onPlay }: { playing: boolean; onPlay: () => void }) {
+  const [offline, setOffline] = useState(false);
+  return (
+    <div className="mt-3 space-y-2">
+      {playing ? (
+        <iframe className="aspect-video w-full rounded-xl border-0 bg-bg" title="What is autophagy? An animation by Fastic" src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&playsinline=1&rel=0&cc_load_policy=1`}
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      ) : (
+        <button type="button" onClick={() => (navigator.onLine ? onPlay() : setOffline(true))} className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-line bg-bg">
+          <span aria-hidden className="fab flex h-14 w-14 items-center justify-center rounded-full text-xl text-on-volt">▶</span>
+          <span className="text-sm font-bold">Watch: what is autophagy?</span>
+          <span className="text-xs text-muted">2 minute animation, plays from YouTube</span>
+        </button>
+      )}
+      {offline && !playing && <p role="status" className="text-sm font-semibold text-warn">The video needs a connection.</p>}
+      <p className="text-xs text-muted">Made by Fastic, a fasting app, and may show adverts. It says clean-up starts after about 16 hours and can lengthen life. Neither has been shown in people.</p>
+    </div>
+  );
+}
 
 /** One fuel as a tube that fills and empties. */
 function Tube({ x, level, colour, label }: { x: number; level: number; colour: string; label: string }) {
@@ -28,6 +51,8 @@ function Explorer({ now }: { now?: number }) {
   const stage = stageAt(hours);
   const level = fuels(hours);
   const live = now == null ? null : stageAt(now);
+  // Closing the section takes the player away, so it does not carry on unseen.
+  const [playing, setPlaying] = useState(false);
   return (
     <div className="space-y-3">
       <div role="radiogroup" aria-label="Stage of the fast" className="grid grid-cols-5 gap-1">
@@ -57,9 +82,10 @@ function Explorer({ now }: { now?: number }) {
         <p><strong>What helps:</strong> {stage.helps}</p>
       </section>
       {now != null && stage !== live && <Button className="w-full" onClick={() => setHours(Math.min(LONGEST, Math.floor(now)))}>Back to now</Button>}
-      <details className="rounded-2xl bg-raised p-3">
+      <details className="rounded-2xl bg-raised p-3" onToggle={(e) => { if (!e.currentTarget.open) setPlaying(false); }}>
         <summary className="min-h-8 cursor-pointer font-bold">Cell clean-up (autophagy)</summary>
         <p className="mt-1">{CLEAN_UP}</p>
+        <CleanUpVideo playing={playing} onPlay={() => setPlaying(true)} />
       </details>
       <p className="text-warn">▲ Faint, confused or heart racing? End the fast, eat and get medical advice.</p>
       <p className="text-xs text-muted">Timings are typical and yours will differ with your last meal, activity and body. The picture shows the direction of travel, not your own levels. Not medical advice.</p>
