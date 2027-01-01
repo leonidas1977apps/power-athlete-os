@@ -14,6 +14,9 @@ export const prefs = {
   setJourney: (j: Journey) => write('journey', j),
   aiCoach: () => read('ai-coach') ?? '',
   setAiCoach: (id: string) => write('ai-coach', id),
+  /** Your own picture in Enhanced: a small photo as a data address, or 'female' or 'male' for a silhouette. */
+  me: () => read('me') ?? '',
+  setMe: (me: string) => write('me', me || null),
   guide: (): GuideName => (read('guide') === 'theo' ? 'theo' : 'maya'),
   setGuide: (g: GuideName) => write('guide', g),
   /** The buddy's skin shade as a hex colour; empty until one is picked. */

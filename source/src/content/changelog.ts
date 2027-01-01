@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 71, date: '2027-01-01', title: 'Your own picture', items: ['In Enhanced, setup asks for a photo of you, or a silhouette with your initial, shown top right', 'Change it at any time in your account, under Your picture', 'The Ask button shows your coach’s name without the picture; the face stays in the chat'] },
   { build: 70, date: '2027-01-01', title: 'Mia moves', items: ['In Enhanced, Mia’s introduction is now a talking video'] },
   { build: 69, date: '2027-01-01', title: 'Classic or Enhanced', items: ['A first screen to choose Classic, with Maya or Theo, or Enhanced, with an AI coach', 'Enhanced: Mia introduces the app and you keep her or pick one of eight coaches', 'Choose again at any time from your account; nothing you have recorded changes'] },
   { build: 68, date: '2027-01-02', title: 'Report a bug', items: ['Your account has a Found a bug? box: type or speak what went wrong, up to 900 characters, and send it', 'Inside your fast: Cell clean-up looks like the row above it, pulses when you reach it, and scrolls up to the video when opened'] },

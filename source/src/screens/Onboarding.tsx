@@ -10,6 +10,7 @@ import { soreOf } from '../engine/joints';
 import Icon from '../components/Icons';
 import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/Guide';
 import CoachGrid from '../components/CoachFaces';
+import MePicker from '../components/Me';
 import { aiCoach } from '../lib/coach';
 import Brand from '../components/Brand';
 import { fanfare } from '../lib/jingle';
@@ -31,7 +32,7 @@ import InfoButton from '../components/Info';
 import { dietShares } from '../engine/dnaPlan';
 import type { Profile } from '../types';
 
-const STEPS = ['welcome', 'health', 'about', 'goal', 'activity', 'eating', 'routine', 'plan'] as const;
+const ALL_STEPS = ['welcome', 'you', 'health', 'about', 'goal', 'activity', 'eating', 'routine', 'plan'] as const;
 
 const HEALTH = [
   ['pregnant', 'Pregnant or breastfeeding'],
@@ -87,6 +88,8 @@ function Measure({ label, metric, value, onChange }: { label: 'Weight' | 'Height
 export default function Onboarding({ onDone }: { onDone: () => void }) {
   const { state, daily, scans, protocol, genetics } = useApp();
   const old = state.profile ?? undefined;
+  // Only the Enhanced journey asks for a picture of you: in Classic your buddy stands top right.
+  const [STEPS] = useState(() => ALL_STEPS.filter((s) => s !== 'you' || aiCoach()));
   const [step, setStep] = useState(0);
   const slide = useSlide(step);
   const [metric, setMetric] = useState(true);
@@ -189,7 +192,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
   const name = d.name?.trim();
   // What the guide says on each screen, reacting to the answers as they arrive.
-  const says: Record<Exclude<(typeof STEPS)[number], 'welcome'>, [Pose, string]> = {
+  const says: Record<Exclude<(typeof ALL_STEPS)[number], 'welcome'>, [Pose, string]> = {
+    you: ['point', `Now one of you${name ? `, ${name}` : ''}, so it is easy to tell us apart.`],
     health: ['care', d.health!.length ? 'Noted. That changes what is safe to suggest, and I will stick to it.' : `Good to have you${name ? `, ${name}` : ''}. Safety sets the limits, so we start there.`],
     about: ['point', 'Now a little about you, not a template.'],
     goal: ['cheer', d.goal ? `"${GOALS[d.goal].label}". Good. We will pace it so it lasts.` : 'Pick the one that matters now. You can change it when life does.'],
@@ -258,6 +262,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
               </label>
             )}
+          </>
+        )}
+
+        {id === 'you' && (
+          <>
+            {heading('Your picture', 'It sits top right, so you can see at a glance that this is yours.')}
+            <MePicker name={name} />
           </>
         )}
 

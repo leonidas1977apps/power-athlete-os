@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { GUIDES, GuideBody } from './art/Guide';
-import { face } from '../content/coaches';
+import MePicker, { MeAvatar } from './Me';
+import { useApp } from '../data';
+import { useMe } from '../lib/me';
 import { aiCoach } from '../lib/coach';
 import { NewPassword, PasswordInput } from './Password';
 import { CreateForm, logOut } from './Lock';
@@ -62,8 +64,16 @@ export function AccountCard() {
   const [message, setMessage] = useState('');
   useEffect(() => { void biometricsAvailable().then(setAble); }, []);
   const lock = loadLock();
+  const name = useApp().state.profile?.name;
   const done = (m: string) => { setMessage(m); setPanel('none'); refresh((n) => n + 1); };
   return (
+    <>
+    {aiCoach() && (
+      <section aria-label="Your picture" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
+        <h2 className="text-base font-bold">Your picture</h2>
+        <MePicker name={name} />
+      </section>
+    )}
     <section aria-label="Login and security" data-find="login" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
       {lock ? (
         <>
@@ -91,17 +101,21 @@ export function AccountCard() {
       </div>
       {panel === 'delete' && <Delete onClose={() => setPanel('none')} />}
     </section>
+    </>
   );
 }
 
-/** Your coach's or buddy's face, top right, opens your account. */
+/** Top right, opens your account: your own picture in Enhanced, your buddy's face in Classic. */
 export default function AccountButton({ current }: { current?: boolean }) {
   const who = prefs.guide();
   const ai = aiCoach();
+  const me = useMe();
+  const profile = useApp().state.profile;
+  const figure = profile?.sex === 'female' || profile?.sex === 'male' ? profile.sex : undefined;
   return (
     <a href="#account" data-tour="account" aria-label="Your account" aria-current={current ? 'page' : undefined} className="avatar h-11 w-11 flex-none overflow-hidden rounded-full border-2 border-volt bg-raised">
       {/* A wider view than the face alone, so there is space around it inside the circle. */}
-      {ai ? <img src={face(ai)} alt="" data-guide={ai.name} className="h-full w-full object-cover" /> : (
+      {ai ? <MeAvatar me={me} name={profile?.name} figure={figure} /> : (
         <svg viewBox="40 1 40 40" aria-hidden className="h-full w-full" data-guide={GUIDES[who].name}><GuideBody who={who} skin={prefs.skin()} /></svg>
       )}
     </a>

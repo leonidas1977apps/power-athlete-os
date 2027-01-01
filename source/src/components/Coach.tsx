@@ -200,9 +200,16 @@ export default function CoachButton() {
   return (
     <>
       <button type="button" data-tour="coach" aria-haspopup="dialog" aria-label={`Ask ${coachName()}, your AI Virtual Coach`} onClick={() => setQuestion('')} className="flex h-11 min-w-11 flex-none items-center justify-center gap-1 rounded-full border border-line px-2 text-[0.6875rem] font-bold whitespace-nowrap text-volt @max-[20.25rem]:px-0">
-        {aiCoach() ? <Avatar className="h-7 w-7" /> : <Icon name="coach" className="h-5 w-5" />}
-        {/* Narrow phones and larger text leave no room beside the name, so the picture stands alone. */}
-        <span className="text-ink @max-[20.25rem]:hidden">Ask {coachName()}</span>
+        {aiCoach() ? (
+          // No picture here: the coach's face is in the chat itself. Narrow screens keep just the name.
+          <span className="px-1.5 text-ink"><span className="@max-[20.25rem]:hidden">Ask </span>{coachName()}</span>
+        ) : (
+          <>
+            <Icon name="coach" className="h-5 w-5" />
+            {/* Narrow phones and larger text leave no room beside the name, so the picture stands alone. */}
+            <span className="text-ink @max-[20.25rem]:hidden">Ask {coachName()}</span>
+          </>
+        )}
       </button>
       {question != null && <CoachSheet question={question} onClose={() => setQuestion(null)} />}
     </>
