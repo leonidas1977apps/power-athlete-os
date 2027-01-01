@@ -1,3 +1,4 @@
+import BugReport from '../components/BugReport';
 import { AccountCard } from '../components/Account';
 import SleepTarget from '../components/SleepTarget';
 import { sleepGoalFor } from '../lib/sleepGoal';
@@ -64,6 +65,7 @@ export default function Settings() {
       <PhotoSettings />
       <div data-find="backup"><Backups /></div>
       <Advanced />
+      <div data-find="bug"><BugReport /></div>
       <ChangeLog />
       <DevTools />
     </>

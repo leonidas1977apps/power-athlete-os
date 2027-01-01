@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 68, date: '2027-01-02', title: 'Report a bug', items: ['Your account has a Found a bug? box: type or speak what went wrong, up to 900 characters, and send it'] },
   { build: 67, date: '2027-01-02', title: 'A smoother jump to today', items: ['Tapping today’s plus now scrolls until the weekdays sit at the top, as the list opens gently'] },
   { build: 66, date: '2027-01-02', title: 'Tap today to get started', items: [
     'Streaks on Today: the current day is a dashed circle with a plus, and its letter stays green, in place of the box',

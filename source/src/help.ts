@@ -90,6 +90,11 @@ const entries = {
     what: `The time after which to have no more caffeine today: ${p.caffeineCutoff}.`,
     why: 'Caffeine can still disturb sleep hours later, and sleep drives tomorrow\'s readiness. In pregnancy the usual daily limit is 200 mg.',
   }),
+  bug: () => ({
+    title: 'Report a bug',
+    what: 'Tell us what went wrong. Say which screen you were on and what you tapped.',
+    how: ['You can type, or speak where your browser can turn speech into text.', 'What you write is kept here until it is sent.'],
+  }),
   rir: () => ({
     title: 'RIR, reps in reserve',
     what: 'How many more good reps you could have done when you stopped a set.',
