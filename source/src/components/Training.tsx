@@ -165,7 +165,7 @@ export default function TrainingCard({ plan }: { plan: DayPlan }) {
 
   return (
     <Card title="Training" info="training">
-      <p className="text-3xl font-black tracking-tight">{plan.session.title}</p>
+      <p className="text-lg font-black">{plan.session.title}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {[plan.session.kind !== 'rest' && `${short ? 20 : state.profile?.minutes ?? 45} min`, moves.length > 0 && `${moves.length} exercise${moves.length === 1 ? '' : 's'}`, `${LOAD[plan.intensity]} effort`].filter(Boolean).map((c) => <span key={String(c)} className="rounded-full bg-raised px-3 py-1 text-sm font-semibold">{c}</span>)}
       </div>

@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 64, date: '2027-01-01', title: 'A calmer training card', items: ['Today: the session name on the Training card is smaller, to match the Readiness card'] },
   { build: 63, date: '2027-01-01', title: 'Several DNA reports', items: [
     'Adding another report keeps what earlier ones gave you: it no longer replaces your DNA notes',
     'You can choose several documents at once and check them one at a time',
