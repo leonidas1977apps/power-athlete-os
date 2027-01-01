@@ -3,6 +3,11 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 62, date: '2027-01-01', title: 'A training card you can follow', items: [
+    'Training on Today shows your exercises with a picture, sets and reps, and last weight, and one button to start',
+    'Each exercise has a looping 3D animation and a short cue, and you log sets as you go with a rest timer',
+    'Swap an exercise for another that works the same muscle and avoids anything you have marked as sore',
+  ] },
   { build: 61, date: '2027-01-01', title: 'Easier to get around', items: [
     'Your account opens as a sheet over the screen you were on: close it and you are back where you were',
     'Morning check-in is split into Sleep and Weight, and a weight can be entered for any date and time',

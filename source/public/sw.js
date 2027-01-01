@@ -28,6 +28,16 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('./'))));
 });
 
+// Video players ask for a slice of a file, which the cache only holds whole.
+async function part(hit, range) {
+  const data = await hit.arrayBuffer();
+  const [, from, to] = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const start = from ? Number(from) : Math.max(0, data.byteLength - Number(to));
+  const end = from && to ? Math.min(Number(to), data.byteLength - 1) : data.byteLength - 1;
+  return new Response(data.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': hit.headers.get('Content-Type') || 'video/mp4', 'Content-Range': `bytes ${start}-${end}/${data.byteLength}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+
 // Cache first: the app never needs the network once installed.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -36,7 +46,7 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE).then(async (cache) => {
       // ignoreVary: module scripts send an Origin header the precache request did not, and `Vary: Origin` would miss offline.
       const hit = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
-      if (hit) return hit;
+      if (hit) return request.headers.has('range') ? part(hit, request.headers.get('range')) : hit;
       if (request.mode === 'navigate') {
         const shell = await cache.match('./index.html');
         if (shell) return shell;

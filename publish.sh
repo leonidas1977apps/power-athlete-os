@@ -8,7 +8,7 @@ msg="${1:?Say what changed, e.g. sh publish.sh \"Build 2: new session\"}"
 command -v npm >/dev/null || { echo "Node.js is needed to build: install the LTS version from nodejs.org, then run this again."; exit 1; }
 
 ( cd source && { [ -d node_modules ] || npm ci; } && npm test && npm run build )
-rm -rf assets icons index.html manifest.json sw.js
+rm -rf assets ex icons index.html manifest.json sw.js
 cp -R source/dist/. .
 touch .nojekyll
 

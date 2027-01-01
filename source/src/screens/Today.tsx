@@ -1,3 +1,4 @@
+import TrainingCard from '../components/Training';
 import Streak from '../components/Streak';
 import Warnings from '../components/Warnings';
 import { SyncNudge } from '../components/AutoSync';
@@ -19,7 +20,6 @@ import FastingCard from '../components/Fasting';
 import { GoalCard, useGoal } from '../components/GoalMeter';
 import { caffeineLeft, hidesNumbers } from '../engine/targets';
 import { waterGoal } from '../lib/waterGoal';
-import TrainingAdvice from '../components/TrainingAdvice';
 import { dayPlan, type DayPlan } from '../engine/plan';
 import { readiness, type Readiness } from '../engine/readiness';
 import { hydrationDistortion } from '../engine/trends';
@@ -193,60 +193,6 @@ function CaffeineClock() {
       <p className="text-lg font-bold tabular-nums">{left > 0 ? `${fmtDuration(left)} until ${cut.time}` : `No more caffeine today (after ${cut.time}).`}</p>
       <p className="text-xs text-muted">Later caffeine can cost you sleep. {limit}</p>
       {cut.from && <p className="mt-1 text-xs font-semibold text-volt">Earlier because of your DNA report ({cut.from}).</p>}
-    </Card>
-  );
-}
-
-function TrainingCard({ plan }: { plan: DayPlan }) {
-  const { daily, today, state } = useApp();
-  const [short, setShort] = useState(false);
-  const [open, setOpen] = useState(false);
-  // Joint-care work is kept; the rest is trimmed to the first few lifts.
-  const exercises = short ? [...plan.exercises.filter((e) => e.prehab).slice(0, 2), ...plan.exercises.filter((e) => !e.prehab).slice(0, 2)] : plan.exercises;
-  const yesterdayHigh = daily.find((d) => d.date === addDays(today, -1))?.intensity === 'H';
-  return (
-    <Card title="Training" info="training">
-      <button type="button" onClick={() => setOpen(!open)} className="block w-full text-left">
-        <span className="block text-2xl font-bold tracking-tight">{plan.session.title}</span>
-        <span className="block text-sm text-muted">
-          {[plan.session.kind !== 'rest' && `${short ? 20 : state.profile?.minutes ?? 45} min`, exercises.length > 0 && `${exercises.length} exercise${exercises.length === 1 ? '' : 's'}`, `${LOAD[plan.intensity].toLowerCase()} effort`].filter(Boolean).join(' · ')}
-        </span>
-        {!open && plan.dna.length > 0 && <span className="mt-1 block text-xs font-semibold text-volt">{plan.dna.length === 1 ? '1 note' : `${plan.dna.length} notes`} from your DNA report</span>}
-      </button>
-      {yesterdayHigh && plan.slot.intensity === 'H' && <div className="mt-2"><Banner tone="warn" title="Two High days back-to-back"><p>Hard sessions need 48 h between them. Today has been eased.</p></Banner></div>}
-      {open && <div id="training-detail" className="mt-3 border-t border-line py-3">
-      <p className="mb-3 text-sm text-muted">{plan.session.summary}</p>
-      <TrainingAdvice />
-      {plan.slot.session !== 'rest' && <div className="mt-2"><Chip on={short} onClick={() => setShort(!short)}>Only 20 minutes?</Chip></div>}
-      {short && <p className="mt-2 text-sm">{plan.exercises.length ? 'Short version: warm up for three minutes, do these, stop at 20.' : 'Do the first 20 minutes at an easy, steady effort. That counts.'}</p>}
-      {exercises.length > 0 && (
-        <ul className="mt-3 divide-y divide-line">
-          {exercises.map((e) => (
-            <li key={e.name} className="flex items-start justify-between gap-3 py-2 text-sm">
-              <span>
-                <span className="font-semibold">{e.swappedFor ?? e.name}</span>
-                {e.swappedFor && <span className="block text-xs text-muted">Swapped from {e.name}</span>}
-                {e.prehab && <span className="mt-2.5 mb-1 block"><Badge tone="volt">Joint care</Badge></span>}
-                {e.caution && <span className="block text-xs font-semibold text-warn">▲ {e.caution}</span>}
-              </span>
-              <span className="text-right whitespace-nowrap tabular-nums">{e.plannedSets ? `${e.plannedSets} × ${e.reps}` : 'Rest'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {plan.notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-      {plan.dna.length > 0 && (
-        <div className="mt-3 rounded-xl bg-raised p-3">
-          <h3 className="text-xs font-bold text-volt">From your DNA report</h3>
-          <ul className="mt-1 space-y-2 text-sm">
-            {plan.dna.map((e) => <li key={e.text}>{e.text}<span className="block text-xs text-muted">{e.from}</span></li>)}
-          </ul>
-        </div>
-      )}
-      <a href="#log" className="mt-3 inline-block rounded-xl bg-volt px-4 py-2 text-sm font-bold text-on-volt">Track this workout</a>
-      <p className="mt-3 text-sm"><a href="#log" className="link">Something sore? Tell the app under Log</a></p>
-      </div>}
-      <div className="mt-2 -mb-3"><Expander open={open} onToggle={() => setOpen(!open)} controls="training-detail" label="today’s session" /></div>
     </Card>
   );
 }

@@ -24,7 +24,7 @@ function fresh(name: string, kind: Kind, before?: WorkoutExercise): WorkoutExerc
 }
 
 /** A small figure box that keeps what is being typed, such as "22.", while saving the number. */
-function Figure({ label, value, placeholder, onChange }: { label: string; value?: number; placeholder?: string; onChange: (n: number | undefined) => void }) {
+export function Figure({ label, value, placeholder, onChange }: { label: string; value?: number; placeholder?: string; onChange: (n: number | undefined) => void }) {
   const [text, setText] = useState(str(value));
   useEffect(() => { setText((t) => (num(t) === value ? t : str(value))); }, [value]);
   return (
@@ -33,7 +33,7 @@ function Figure({ label, value, placeholder, onChange }: { label: string; value?
   );
 }
 
-function RestBar({ until, onAdd, onEnd }: { until: number; onAdd: () => void; onEnd: () => void }) {
+export function RestBar({ until, onAdd, onEnd }: { until: number; onAdd: () => void; onEnd: () => void }) {
   const left = Math.max(0, Math.ceil((until - useNow(250).getTime()) / 1000));
   useEffect(() => { if (left === 0) navigator.vibrate?.(300); }, [left]);
   return (
