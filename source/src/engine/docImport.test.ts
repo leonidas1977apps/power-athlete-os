@@ -34,3 +34,16 @@ it('never reuses an id when a second document is read the same day', async () =>
   expect(twice.traits.map((t) => t.title).sort()).toEqual(['A', 'B', 'C']);
   expect(new Set(twice.traits.map((t) => t.id)).size).toBe(3);
 });
+
+it('adds one DNA report to another, and groups the notes by area', async () => {
+  const { addGenes, areaOf } = await import('./docImport');
+  const note = (title: string, result: string, area?: string) => ({ category: 'c', title, result, genes: [], rule: '', area });
+  const one = addGenes({ source: '', sample: '', traits: [] }, [note('Recovery', 'Slow', 'Fitness and recovery')], '2027-01-01');
+  const two = addGenes(one, [note('Recovery', 'Low', 'Stress'), note('Salt', 'Raised', 'Nutrition')], '2027-01-01');
+  expect(two.traits.map((t) => `${t.area}: ${t.title}`)).toEqual(['Fitness and recovery: Recovery', 'Stress: Recovery', 'Nutrition: Salt']);
+  // Reading a report again replaces its own notes rather than doubling them.
+  expect(addGenes(two, [note('Salt', 'High', 'Nutrition')], '2027-01-01').traits.map((t) => t.result)).toEqual(['Slow', 'Low', 'High']);
+  expect(areaOf({ category: 'Nutrition', title: 'Recovery' })).toBe('Nutrition');
+  expect(areaOf({ category: 'Imported', title: 'Tendon injury' })).toBe('Fitness and recovery');
+  expect(areaOf({ category: 'Imported', title: 'Something else' })).toBe('Other');
+});

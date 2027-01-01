@@ -1,10 +1,10 @@
 import { allergenLabel, resolveKey } from '../engine/allergens';
 import { dnaCautions, dnaCutoff } from '../engine/dna';
 import { dnaEffects, unusedNotes } from '../engine/dnaPlan';
-import { isCut } from '../engine/docImport';
-import { useState } from 'react';
+import { AREAS, areaOf, isCut, type Area } from '../engine/docImport';
+import { Fragment, useState } from 'react';
 import { useApp } from '../data';
-import { db } from '../db';
+import { db, saveConfig } from '../db';
 import { Badge, Button, Card, Chip, Field, Modal, NumberInput, Segmented, num } from '../components/ui';
 import InfoButton, { Sheet } from '../components/Info';
 import { explain } from '../content/genes';
@@ -32,13 +32,14 @@ export default function Biology() {
 function Dna() {
   const { genetics } = useApp();
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState<string | null>(null);
+  const [area, setArea] = useState<Area | null>(null);
+  const [clear, setClear] = useState<Area | null>(null);
   const [about, setAbout] = useState<Trait | null>(null);
   const [seen, setSeen] = useState(prefs.cutSeen);
   const cut = genetics.traits.filter(isCut).length;
-  const cats = [...new Set(genetics.traits.map((t) => t.category))];
+  const areas = AREAS.filter((a) => genetics.traits.some((t) => areaOf(t) === a));
   const needle = q.trim().toLowerCase();
-  const found = genetics.traits.filter((t) => (!cat || t.category === cat) && (!needle || [t.title, t.result, t.rule, t.category, ...t.genes].join(' ').toLowerCase().includes(needle)));
+  const found = genetics.traits.filter((t) => (!area || areaOf(t) === area) && (!needle || [t.title, t.result, t.rule, t.category, areaOf(t), ...t.genes].join(' ').toLowerCase().includes(needle)));
   return (
     <>
       <div className="flex items-center gap-1.5">
@@ -54,17 +55,34 @@ function Dna() {
       )}
       <Effects />
       <input type="search" aria-label="Search genes and rules" placeholder="Search gene, genotype or rule (e.g. salt)" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="flex flex-wrap gap-2">{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? null : c)}>{c}</Chip>)}</div>
-      {found.map((t) => (
-        <Card key={genetics.traits.indexOf(t)} title={t.title} right={<button type="button" aria-label={`More about ${t.title}`} onClick={() => setAbout(t)} className="-my-3 -mr-3 flex h-11 w-11 items-center justify-center"><span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full border border-volt text-xs font-bold text-volt italic">i</span></button>}>
-          <p className="mb-1 font-bold text-volt">{t.result}</p>
-          <p className="text-sm">{t.rule}</p>
-          {isCut(t) && <p className="mt-1 text-xs font-semibold text-warn">▲ Cut short when it was read. Add the document again.</p>}
-          {t.genes.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{t.genes.map((g, i) => <Badge key={i}>{g}</Badge>)}</div>}
-        </Card>
-      ))}
+      <div className="flex flex-wrap gap-2">{areas.map((a) => <Chip key={a} on={area === a} onClick={() => setArea(area === a ? null : a)}>{a} {genetics.traits.filter((t) => areaOf(t) === a).length}</Chip>)}</div>
+      {areas.map((a) => {
+        const notes = found.filter((t) => areaOf(t) === a);
+        if (!notes.length) return null;
+        return (
+          <Fragment key={a}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-black">{a}</h2>
+              <button type="button" aria-label={`Delete ${a} notes`} className="min-h-11 text-xs link" onClick={() => setClear(a)}>Delete</button>
+            </div>
+            {notes.map((t) => (
+              <Card key={genetics.traits.indexOf(t)} title={t.title} right={<button type="button" aria-label={`More about ${t.title}`} onClick={() => setAbout(t)} className="-my-3 -mr-3 flex h-11 w-11 items-center justify-center"><span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full border border-volt text-xs font-bold text-volt italic">i</span></button>}>
+                <p className="mb-1 font-bold text-volt">{t.result}</p>
+                <p className="text-sm">{t.rule}</p>
+                {isCut(t) && <p className="mt-1 text-xs font-semibold text-warn">▲ Cut short when it was read. Add the document again.</p>}
+                {t.genes.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{t.genes.map((g, i) => <Badge key={i}>{g}</Badge>)}</div>}
+              </Card>
+            ))}
+          </Fragment>
+        );
+      })}
       {!found.length && <p className="text-sm text-muted">No genotype or rule matches “{q}”.</p>}
       {about && <About trait={about} onClose={() => setAbout(null)} />}
+      {clear && (
+        <Modal title={`Delete ${clear} notes?`} actions={<><Button onClick={() => setClear(null)}>Keep</Button><Button variant="danger" onClick={() => { void saveConfig('genetics', { ...genetics, traits: genetics.traits.filter((t) => areaOf(t) !== clear) }); setClear(null); setArea(null); }}>Delete</Button></>}>
+          <p>{genetics.traits.filter((t) => areaOf(t) === clear).length} notes under this heading will be removed from this device. You can add the report again to bring them back.</p>
+        </Modal>
+      )}
     </>
   );
 }

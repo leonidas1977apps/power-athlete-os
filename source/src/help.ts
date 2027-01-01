@@ -189,7 +189,7 @@ const entries = {
   documents: () => ({
     title: 'Add from a document',
     what: 'Reads a report you already have and copies its results into Biology, after you have checked them.',
-    how: ['The file is sent to the AI service you chose in your account, using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
+    how: ['The file is sent to the AI service you chose in your account, using your own API key, which is billed to you. Nothing else in the app is sent with it.', 'Reports add up: a new one never removes what an earlier one gave you. DNA notes are grouped under headings such as Nutrition and Stress.', 'Allergies and intolerances are added to your watch list. Foods with a measured value go into the food guide.', 'Check every figure against the original. This is a record, not medical advice.'],
   }),
   workout: () => ({
     title: 'Workout tracker',

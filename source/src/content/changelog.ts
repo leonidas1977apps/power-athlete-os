@@ -3,6 +3,11 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 63, date: '2027-01-01', title: 'Several DNA reports', items: [
+    'Adding another report keeps what earlier ones gave you: it no longer replaces your DNA notes',
+    'You can choose several documents at once and check them one at a time',
+    'Biology: DNA notes are grouped under Fitness and recovery, Nutrition, Health, Wellbeing and Stress',
+  ] },
   { build: 62, date: '2027-01-01', title: 'A training card you can follow', items: [
     'Training on Today shows your exercises with a picture, sets and reps, and last weight, and one button to start',
     'Each exercise has a looping 3D animation and a short cue, and you log sets as you go with a rest timer',
