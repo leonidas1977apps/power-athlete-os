@@ -4,7 +4,7 @@ import Icon from '../components/Icons';
 import { COACHES, HOST, portrait } from '../content/coaches';
 import { prefs } from '../lib/prefs';
 
-/* The moving picture is only in builds made with VITE_COACH_INTRO=1. Without it, a still portrait speaks. */
+/* Builds made with VITE_COACH_INTRO=0 leave the moving picture out, and a still portrait speaks. */
 const SRC = __COACH_INTRO__ ? './coach/coach-intro.mp4' : './coach/intro.m4a';
 const POSTER = __COACH_INTRO__ ? './coach/poster.jpg' : portrait(HOST);
 const CTA = 'min-h-13 w-full rounded-full bg-linear-to-br from-[#c8f135] to-[#3fe0b6] text-base font-black text-[#0a0d12]';

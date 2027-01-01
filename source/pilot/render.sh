@@ -30,7 +30,8 @@ mkdir -p "$work" "$out"
   -map "[v]" -map 2:a -c:v libx264 -crf 23 -preset slow -c:a aac -b:a 96k -shortest -movflags +faststart "$out/coach-intro.mp4"
 cp "$here/out/voice-$voice.vtt" "$out/coach-intro.vtt"
 "$ff" -v error -y -i "$portrait" -vf scale=720:-2 -q:v 3 "$out/poster.jpg"
-# The voice and captions the app uses in every build.
+# What the app uses.
+cp "$out/coach-intro.mp4" "$out/poster.jpg" "$here/../public/coach/"
 "$ff" -v error -y -i "$here/out/voice-$voice.wav" -c:a aac -b:a 64k -movflags +faststart "$here/../public/coach/intro.m4a"
 cp "$here/out/voice-$voice.vtt" "$here/../public/coach/intro.vtt"
 echo "Done: $out/coach-intro.mp4"

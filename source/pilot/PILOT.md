@@ -1,7 +1,8 @@
 # Pilot: AI coach intro video
 
-A pre-rendered talking head introduces APEX. **Private prototype only: do not publish the video.**
-Parts of the face animation are not cleared for commercial use (see Licences).
+A pre-rendered talking head introduces APEX. **Alpha testing only, never for a commercial release.**
+Parts of the face animation are not cleared for commercial use (see Licences). The owner chose to
+include it in the published alpha from Build 70.
 
 ## Run it
 
@@ -22,11 +23,7 @@ Rebuild the video after changing anything (about 20 minutes on an M1 Pro, 16 GB)
 
 Output is in `out/intro/`: `coach-intro.mp4`, `coach-intro.vtt`, `poster.jpg`.
 
-See it in the app (the flag is off in normal builds, so `publish.sh` never includes the video):
-
-    cd .. && VITE_COACH_INTRO=1 npm run build && npm run preview
-
-Then open the app at `#intro`.
+See it in the app: `cd .. && npm run build && npm run preview`, then open `#intro` in Enhanced.
 
 ## What was used, and licences
 
@@ -56,8 +53,7 @@ $5 minimum when checked; prices change).
 
 The first screen offers Classic (Maya or Theo) or Enhanced (eight AI coaches). In Enhanced, Mia
 introduces the app and you keep her or pick another; the chosen face and name then replace the buddy.
-Every build has Mia's still portrait, voice and captions. Only `VITE_COACH_INTRO=1` adds the moving
-video. "Choose Classic or Enhanced again" sits in the account under the testing tools; it changes no records.
+Builds include the moving video; `VITE_COACH_INTRO=0` uses Mia's still portrait with the same voice. "Choose Classic or Enhanced again" sits in the account under the testing tools; it changes no records.
 
 Not checked: a real phone (iPhone especially), offline playback, or lip-sync and sound by ear.
 
