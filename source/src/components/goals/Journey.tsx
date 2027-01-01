@@ -70,7 +70,7 @@ function TargetRoad({ road, pace, setPace }: { road: Road; pace: number | undefi
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-6xl leading-none font-black tracking-tight tabular-nums">{road.status === 'there' ? '✓' : road.daysLeft}</span>
+        <span className="-ml-[0.05em] text-6xl leading-none font-black tracking-tight">{road.status === 'there' ? '✓' : road.daysLeft}</span>
         <span className="text-base font-semibold text-muted">{road.status === 'there' ? 'you are there' : `days to ${road.targetKg} kg`}</span>
       </p>
       <div>

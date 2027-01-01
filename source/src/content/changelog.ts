@@ -8,6 +8,7 @@ export const RELEASES: Release[] = [
     'The training card estimates how long the session takes from its sets, not the longest you said you have',
     'RIR is explained: tap the i beside the session notes',
     'Documents: press and hold to pick several at once, in setup too',
+    'Your journey: the days to target number now lines up with the rest of the card',
   ] },
   { build: 64, date: '2027-01-01', title: 'A calmer training card', items: ['Today: the session name on the Training card is smaller, to match the Readiness card'] },
   { build: 63, date: '2027-01-01', title: 'Several DNA reports', items: [
