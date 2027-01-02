@@ -56,55 +56,60 @@ function Delete({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Who you are in the app: for now your picture, which only the Enhanced journey shows. */
-export function AccountDetails() {
-  const name = useApp().state.profile?.name;
-  if (!aiCoach()) return null;
-  return (
-    <Collapsible info="accountDetails" title="Account details" summary="Your picture">
-      <h3 className="text-sm font-bold">Your picture</h3>
-      <MePicker name={name} />
-    </Collapsible>
-  );
-}
-
-/** The login, at the top of the account page. */
+/** The top of the account page: signing in or out, then everything else about you, folded away under Account details. */
 export function AccountCard() {
   const [, refresh] = useState(0);
   const [panel, setPanel] = useState<'none' | 'create' | 'password' | 'delete'>('none');
   const [able, setAble] = useState(false);
   const [message, setMessage] = useState('');
+  const name = useApp().state.profile?.name;
   useEffect(() => { void biometricsAvailable().then(setAble); }, []);
   const lock = loadLock();
+  const picture = !!aiCoach();
   const done = (m: string) => { setMessage(m); setPanel('none'); refresh((n) => n + 1); };
   return (
-    <section aria-label="Login and security" data-find="login" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
-      {lock ? (
-        <>
-          <p>Signed in as <strong>{lock.user}</strong>.</p>
-          <Button variant="primary" className="w-full" onClick={logOut}>Log out</Button>
-          <Toggle label="Stay signed in on this device" hint="Off: you sign in each time you open the app, or after two minutes away." checked={staysSignedIn()} onChange={(v) => { setStaySignedIn(v); refresh((n) => n + 1); }} />
-          {lock.passkey
-            ? <Button className="w-full" onClick={() => { removeBiometrics(); done('Face ID or fingerprint turned off.'); }}>Turn off Face ID or fingerprint</Button>
-            : able
-              ? <Button className="w-full" onClick={() => void addBiometrics().then(() => done('Face ID or fingerprint turned on.'), () => done('That did not complete.'))}>Turn on Face ID or fingerprint</Button>
-              : <p className="text-muted">This device does not offer Face ID or fingerprint to the app.</p>}
-          <Button className="w-full" onClick={() => setPanel(panel === 'password' ? 'none' : 'password')} >Change password</Button>
-          {panel === 'password' && <ChangePassword onDone={done} />}
-          <Button className="w-full" onClick={() => { removeLock(); done('The lock is off. Your records are unchanged.'); }}>Remove login, keep my records</Button>
-        </>
-      ) : (
-        <>
-          <p>No login yet, so anyone holding this device can open the app.</p>
-          {panel === 'create' ? <CreateForm onCreated={() => done('Login created.')} /> : <Button variant="primary" className="w-full" onClick={() => setPanel('create')}>Set up a login</Button>}
-        </>
-      )}
-      {message && <p role="status" className="font-semibold text-volt">{message}</p>}
-      <div className="border-t border-line pt-3">
-        <Button variant="danger" className="w-full" onClick={() => setPanel('delete')}>Delete account and all data</Button>
-      </div>
+    <>
+      <section aria-label="Login" data-find="login" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
+        {lock ? (
+          <>
+            <p>Signed in as <strong>{lock.user}</strong>.</p>
+            <Button variant="primary" className="w-full" onClick={logOut}>Log out</Button>
+          </>
+        ) : (
+          <>
+            <p>No login yet, so anyone holding this device can open the app.</p>
+            {panel === 'create' ? <CreateForm onCreated={() => done('Login created.')} /> : <Button variant="primary" className="w-full" onClick={() => setPanel('create')}>Set up a login</Button>}
+          </>
+        )}
+        {message && <p role="status" className="font-semibold text-volt">{message}</p>}
+      </section>
+      <Collapsible info="accountDetails" title="Account details" summary={`${picture ? 'Your picture, sign-in' : 'Sign-in'} and deleting your account`}>
+        {picture && (
+          <>
+            <h3 className="text-sm font-bold">Your picture</h3>
+            <MePicker name={name} />
+          </>
+        )}
+        {lock && (
+          <div className={`space-y-3 text-sm ${picture ? 'border-t border-line pt-3' : ''}`}>
+            <h3 className="font-bold">Sign-in and security</h3>
+            <Toggle label="Stay signed in on this device" hint="Off: you sign in each time you open the app, or after two minutes away." checked={staysSignedIn()} onChange={(v) => { setStaySignedIn(v); refresh((n) => n + 1); }} />
+            {lock.passkey
+              ? <Button className="w-full" onClick={() => { removeBiometrics(); done('Face ID or fingerprint turned off.'); }}>Turn off Face ID or fingerprint</Button>
+              : able
+                ? <Button className="w-full" onClick={() => void addBiometrics().then(() => done('Face ID or fingerprint turned on.'), () => done('That did not complete.'))}>Turn on Face ID or fingerprint</Button>
+                : <p className="text-muted">This device does not offer Face ID or fingerprint to the app.</p>}
+            <Button className="w-full" onClick={() => setPanel(panel === 'password' ? 'none' : 'password')} >Change password</Button>
+            {panel === 'password' && <ChangePassword onDone={done} />}
+            <Button className="w-full" onClick={() => { removeLock(); done('The lock is off. Your records are unchanged.'); }}>Remove login, keep my records</Button>
+          </div>
+        )}
+        <div className={picture || lock ? 'border-t border-line pt-3' : ''}>
+          <Button variant="danger" className="w-full" onClick={() => setPanel('delete')}>Delete account and all data</Button>
+        </div>
+      </Collapsible>
       {panel === 'delete' && <Delete onClose={() => setPanel('none')} />}
-    </section>
+    </>
   );
 }
 

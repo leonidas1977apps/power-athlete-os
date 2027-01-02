@@ -136,8 +136,8 @@ const entries = {
   }),
   accountDetails: () => ({
     title: 'Account details',
-    what: 'The things that are about you rather than your plan. Your picture sits top right.',
-    why: 'Seeing yourself there shows at a glance that this is your account.',
+    what: 'The things about you and your account: your sign-in settings, deleting your account and, with an AI coach, your picture.',
+    why: 'Logging out stays one tap away at the top, and the rest is kept out of the way until you want it.',
   }),
   energyBurned: () => ({
     title: 'Energy burned',
