@@ -51,9 +51,9 @@ $5 minimum when checked; prices change).
 
 ## In the app
 
-The first screen offers Classic (Maya or Theo) or Enhanced (eight AI coaches). In Enhanced, Mia
+The first screen offers Classic (Maya or Theo) or Enhanced (eight AI coaches). In Enhanced, Zara
 introduces the app and you keep her or pick another; the chosen face and name then replace the buddy.
-Builds include the moving video; `VITE_COACH_INTRO=0` uses Mia's still portrait with the same voice. "Choose Classic or Enhanced again" sits in the account under the testing tools; it changes no records.
+Builds include the moving video; `VITE_COACH_INTRO=0` uses Zara's still portrait with the same voice. "Choose Classic or Enhanced again" sits in the account under the testing tools; it changes no records.
 
 Not checked: a real phone (iPhone especially), offline playback, or lip-sync and sound by ear.
 

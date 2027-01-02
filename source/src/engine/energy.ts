@@ -1,6 +1,9 @@
 // Calories burned by the workouts recorded on a day.
 import type { Intensity, Profile, WorkoutExercise } from '../types';
-import { sessionKcal } from './targets';
+import { sessionKcal, targets } from './targets';
+import { dayPlan, type PlanInput } from './plan';
+import { movingAverage } from './trends';
+import type { Daily, Scan } from '../types';
 import { filled, performed } from './workout';
 
 export interface Burn { kcal: number; from: 'recorded' | 'estimated' }
@@ -25,4 +28,15 @@ export function workoutBurn(list: WorkoutExercise[] = [], p: Profile, kg: number
     estimated = true;
   }
   return kcal > 0 ? { kcal: Math.round(kcal), from: estimated ? 'estimated' : 'recorded' } : undefined;
+}
+
+/** What the plan expects to be burned on a day: rest and daily life, plus that day's planned session unless it was marked as rest. */
+export function plannedBurn(date: string, input: PlanInput & { daily: Daily[]; scans: Scan[] }): number | undefined {
+  const p = input.state.profile;
+  if (!p) return undefined;
+  const plan = dayPlan(date, input);
+  const weights = input.scans.filter((s) => s.device === 'Hume' && s.weightKg != null).map((s) => ({ date: s.date, value: s.weightKg! }));
+  const log = input.daily.find((d) => d.date === date);
+  const resting = !plan.trainingDay || (!!log?.rested && !log.workout?.length);
+  return targets(p, { kg: movingAverage(weights, date) ?? p.weightKg, trained: resting ? 'none' : plan.intensity }).burn;
 }

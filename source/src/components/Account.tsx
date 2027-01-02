@@ -6,7 +6,7 @@ import { useMe } from '../lib/me';
 import { aiCoach } from '../lib/coach';
 import { NewPassword, PasswordInput } from './Password';
 import { CreateForm, logOut } from './Lock';
-import { Button, Modal, Toggle } from './ui';
+import { Button, Collapsible, Modal, Toggle } from './ui';
 import { strongEnough } from '../engine/password';
 import { addBiometrics, biometricsAvailable, changePassword, loadLock, removeBiometrics, removeLock, setStaySignedIn, staysSignedIn } from '../lib/lock';
 import { eraseAll } from '../lib/eraseAll';
@@ -56,6 +56,18 @@ function Delete({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Who you are in the app: for now your picture, which only the Enhanced journey shows. */
+export function AccountDetails() {
+  const name = useApp().state.profile?.name;
+  if (!aiCoach()) return null;
+  return (
+    <Collapsible info="accountDetails" title="Account details" summary="Your picture">
+      <h3 className="text-sm font-bold">Your picture</h3>
+      <MePicker name={name} />
+    </Collapsible>
+  );
+}
+
 /** The login, at the top of the account page. */
 export function AccountCard() {
   const [, refresh] = useState(0);
@@ -64,16 +76,8 @@ export function AccountCard() {
   const [message, setMessage] = useState('');
   useEffect(() => { void biometricsAvailable().then(setAble); }, []);
   const lock = loadLock();
-  const name = useApp().state.profile?.name;
   const done = (m: string) => { setMessage(m); setPanel('none'); refresh((n) => n + 1); };
   return (
-    <>
-    {aiCoach() && (
-      <section aria-label="Your picture" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
-        <h2 className="text-base font-bold">Your picture</h2>
-        <MePicker name={name} />
-      </section>
-    )}
     <section aria-label="Login and security" data-find="login" className="card space-y-3 rounded-3xl border border-line bg-surface p-4 text-sm">
       {lock ? (
         <>
@@ -101,7 +105,6 @@ export function AccountCard() {
       </div>
       {panel === 'delete' && <Delete onClose={() => setPanel('none')} />}
     </section>
-    </>
   );
 }
 

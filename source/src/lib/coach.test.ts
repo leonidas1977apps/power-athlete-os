@@ -19,7 +19,7 @@ describe('the two journeys', () => {
   it('uses the AI coach in Enhanced, and gives the buddy back in Classic', () => {
     prefs.setGuide('theo');
     prefs.setJourney('enhanced');
-    expect(coachName()).toBe('Mia');
+    expect(coachName()).toBe('Zara');
     prefs.setAiCoach('kai');
     expect(coachName()).toBe('Kai');
     prefs.setJourney('classic');

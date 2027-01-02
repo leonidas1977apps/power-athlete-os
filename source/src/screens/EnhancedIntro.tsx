@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import CoachGrid from '../components/CoachFaces';
+import CoachLane from '../components/CoachFaces';
 import Icon from '../components/Icons';
 import { COACHES, HOST, portrait } from '../content/coaches';
 import { prefs } from '../lib/prefs';
@@ -9,7 +9,7 @@ const SRC = __COACH_INTRO__ ? './coach/coach-intro.mp4' : './coach/intro.m4a';
 const POSTER = __COACH_INTRO__ ? './coach/poster.jpg' : portrait(HOST);
 const CTA = 'min-h-13 w-full rounded-full bg-linear-to-br from-[#c8f135] to-[#3fe0b6] text-base font-black text-[#0a0d12]';
 
-/** The Enhanced journey's welcome: Mia introduces the app, then the person keeps her or picks another. Nothing plays until tapped. */
+/** The Enhanced journey's welcome: Zara introduces the app, then the person keeps her or picks another. Nothing plays until tapped. */
 export default function EnhancedIntro({ onDone }: { onDone: () => void }) {
   const [choosing, setChoosing] = useState(false);
   const [chosen, setChosen] = useState(() => prefs.aiCoach() || HOST.id);
@@ -49,7 +49,7 @@ export default function EnhancedIntro({ onDone }: { onDone: () => void }) {
         <div className="mx-auto max-w-xl space-y-3 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
           <div className="flex min-h-11 items-center justify-between gap-2">{badge}{skip}</div>
           <div><h1 className="text-3xl font-black tracking-tight">Pick your coach</h1><p className="text-sm text-white/75">The one you will see each day.</p></div>
-          <CoachGrid chosen={chosen} onPick={setChosen} />
+          <CoachLane chosen={chosen} onPick={setChosen} />
           <div className="sticky bottom-0 bg-[#1a1c21] pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             <button type="button" onClick={() => keep(chosen)} className={CTA}>Train with {name}</button>
           </div>

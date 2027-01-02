@@ -8,6 +8,7 @@ import Spark from './Spark';
 import type { Daily } from '../types';
 import { Sheet } from './Info';
 import MiniWeek from './MiniWeek';
+import { plannedBurn } from '../engine/energy';
 import Rolled from './Rolled';
 import StepSlider from './StepSlider';
 import SyncHealth from './SyncHealth';
@@ -65,8 +66,9 @@ export function StepsCard() {
 }
 
 export function BurnCard() {
-  const { daily, state, today } = useApp();
+  const { daily, state, today, protocol, scans } = useApp();
   const simple = useSimple();
+  const planned = (date: string) => plannedBurn(date, { state, protocol, today, daily, scans });
   // Calorie figures stay hidden from anyone they are hidden from elsewhere.
   if (state.profile && guard(state.profile).hideNumbers) return null;
   const d = daily.find((x) => x.date === today);
@@ -86,7 +88,8 @@ export function BurnCard() {
         <>
           <Hero figure={n(total)} note={total ? 'kcal so far · ring shows the active share' : 'Nothing synced for today yet.'} share={total ? active / total : 0} colour="var(--color-train)" />
           <Tiles items={[{ label: 'Resting', figure: n(resting), colour: 'var(--color-body)' }, { label: 'Active', figure: n(active), colour: 'var(--color-train)' }]} />
-          <WeekRings label="Energy burned" pick={(x) => x.burnKcal} colour="var(--color-train)" />
+          <WeekRings label="Energy burned" pick={(x) => x.burnKcal} goal={planned} colour="var(--color-train)" />
+          <p className="text-xs text-muted">Each ring fills towards that day’s planned burn.</p>
         </>
       ) : (
         <>
@@ -103,7 +106,7 @@ export function BurnCard() {
             {row('Active', active, 'bg-train')}
           </dl>
           {!total && <p className="mt-1 text-sm text-muted">Nothing synced for today yet.</p>}
-          <MiniWeek label="Energy burned" pick={(x) => x.burnKcal} colour="bg-train" />
+          <MiniWeek label="Energy burned" pick={(x) => x.burnKcal} goal={planned} colour="bg-train" />
         </>
       )}
       <SyncHealth />

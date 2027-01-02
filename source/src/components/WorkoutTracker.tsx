@@ -319,6 +319,7 @@ export function ImportSheet({ found, note, onClose, onDone }: { found: Imported[
 export default function WorkoutTracker({ date, onDate }: { date: string; onDate: (date: string) => void }) {
   const { daily, state, protocol, today } = useApp();
   const list = daily.find((d) => d.date === date)?.workout ?? [];
+  const rested = !list.length && !!daily.find((d) => d.date === date)?.rested;
   const [view, setView] = useState<'day' | 'history'>('day');
   const [picking, setPicking] = useState(false);
   const [form, setForm] = useState<Draft | null>(null);
@@ -421,6 +422,9 @@ export default function WorkoutTracker({ date, onDate }: { date: string; onDate:
             </div>
           ) : <p className="mt-3 text-sm text-muted">Nothing logged for {date === today ? 'today' : shortDay(date)} yet.</p>}
           <Button variant="primary" className="mt-3 w-full" onClick={() => setPicking(true)}>Log activity</Button>
+          {!list.length && (rested ? (
+            <p role="status" className="flex min-h-11 items-center justify-center gap-3 text-sm"><span className="font-semibold">✓ Marked as a rest day</span><button type="button" className="min-h-11 link" onClick={() => void saveDaily(date, { rested: undefined })}>Undo</button></p>
+          ) : <button type="button" className="min-h-11 w-full text-sm font-semibold text-muted" onClick={() => void saveDaily(date, { rested: true })}>Skip / Rest day</button>)}
           <div className="mt-3 grid gap-1 border-t border-line pt-3">
             <Button data-find="health-sync" onClick={() => setSyncing(true)}>Sync Google Health data</Button>
             <button type="button" className="min-h-11 text-sm font-semibold text-muted" disabled={busy} onClick={() => file.current!.click()}>{busy ? 'Working…' : 'Import a file instead'}</button>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { workoutBurn } from './energy';
+import { plannedBurn, workoutBurn } from './energy';
+import { seedConfig } from '../db';
 import { targets } from './targets';
 import type { Profile, WorkoutExercise } from '../types';
 
@@ -31,5 +32,26 @@ describe('calories burned by workouts', () => {
     const trained = targets(p, { trained: 'none', workoutKcal: 500 });
     expect(trained.burn - rest.burn).toBe(500);
     expect(trained.kcal - rest.kcal).toBeGreaterThan(400);
+  });
+});
+
+describe('the burn the plan expects', () => {
+  const { protocol, state } = seedConfig();
+  const input = (daily: { date: string; rested?: boolean }[] = []) => ({ protocol, state: { ...state, profile: p }, today: '2026-03-02', daily, scans: [] });
+  const week = Array.from({ length: 7 }, (_, i) => `2026-03-0${i + 2}`);
+
+  it('is higher on a training day than on a rest day', () => {
+    const burns = week.map((d) => plannedBurn(d, input())!);
+    expect(Math.max(...burns)).toBeGreaterThan(Math.min(...burns));
+  });
+
+  it('drops to rest level on a day marked as rest', () => {
+    const burns = week.map((d) => plannedBurn(d, input())!);
+    const busiest = week[burns.indexOf(Math.max(...burns))];
+    expect(plannedBurn(busiest, input([{ date: busiest, rested: true }]))).toBe(Math.min(...burns));
+  });
+
+  it('is unknown without a profile', () => {
+    expect(plannedBurn(week[0], { ...input(), state })).toBeUndefined();
   });
 });

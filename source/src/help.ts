@@ -134,6 +134,11 @@ const entries = {
     why: 'Everyday walking adds up to more than most people expect, and it is kind to recovery.',
     how: ['A 2025 review in The Lancet Public Health found clear benefits around 7,000 steps a day. It is a research finding, not an official target.', 'Sync again later in the day to bring the figure up to date.'],
   }),
+  accountDetails: () => ({
+    title: 'Account details',
+    what: 'The things that are about you rather than your plan. Your picture sits top right.',
+    why: 'Seeing yourself there shows at a glance that this is your account.',
+  }),
   energyBurned: () => ({
     title: 'Energy burned',
     what: 'Everything you have burned today, as measured by your watch. Resting is the basal metabolic energy your body uses just staying alive; active is what moving adds.',

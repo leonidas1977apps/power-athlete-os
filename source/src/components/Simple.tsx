@@ -52,18 +52,19 @@ export function Tiles({ items }: { items: { label: string; figure: string; of?: 
 }
 
 /** The last seven days as seven small rings: full when the goal (or the best day) was reached. */
-export function WeekRings({ label, pick, goal, colour }: { label: string; pick: (d: Daily) => number | undefined; goal?: number; colour: string }) {
+export function WeekRings({ label, pick, goal, colour }: { label: string; pick: (d: Daily) => number | undefined; goal?: number | ((date: string) => number | undefined); colour: string }) {
   const { daily, today } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((date) => {
     const d = daily.find((x) => x.date === date);
     return { date, value: (d && pick(d)) || 0 };
   });
-  const top = goal ?? Math.max(1, ...days.map((d) => d.value));
+  const most = Math.max(1, ...days.map((d) => d.value));
+  const top = (date: string) => (typeof goal === 'function' ? goal(date) : goal) ?? most;
   return (
     <ul aria-label={`${label}, last 7 days`} className="mt-3 flex justify-between">
       {days.map((d) => (
         <li key={d.date} aria-label={`${fmtDate(d.date, { weekday: 'long' })}: ${d.value.toLocaleString('en-GB')}`} className="flex flex-col items-center gap-1">
-          <Ring share={d.value / top} colour={colour} size="h-8 w-8" width={14} />
+          <Ring share={d.value / top(d.date)} colour={colour} size="h-8 w-8" width={14} />
           <span aria-hidden className={`text-xs ${d.date === today ? 'font-bold text-ink' : 'text-muted'}`}>{fmtDate(d.date, { weekday: 'narrow' })}</span>
         </li>
       ))}

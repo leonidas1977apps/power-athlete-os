@@ -9,7 +9,7 @@ import { AllergyPicker, JointPicker } from '../components/Pickers';
 import { soreOf } from '../engine/joints';
 import Icon from '../components/Icons';
 import Guide, { GUIDES, GuideSays, SHADES, type Pose } from '../components/art/Guide';
-import CoachGrid from '../components/CoachFaces';
+import CoachLane from '../components/CoachFaces';
 import MePicker from '../components/Me';
 import { aiCoach } from '../lib/coach';
 import Brand from '../components/Brand';
@@ -227,7 +227,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             {aiId && (
               <div>
                 <p className="mb-2 text-sm font-bold">Your coach</p>
-                <CoachGrid chosen={aiId} onPick={(id) => { prefs.setAiCoach(id); setAiId(id); }} />
+                <CoachLane chosen={aiId} onPick={(id) => { prefs.setAiCoach(id); setAiId(id); }} />
               </div>
             )}
             {!aiId && (

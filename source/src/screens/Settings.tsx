@@ -1,5 +1,5 @@
 import BugReport from '../components/BugReport';
-import { AccountCard } from '../components/Account';
+import { AccountCard, AccountDetails } from '../components/Account';
 import SleepTarget from '../components/SleepTarget';
 import { sleepGoalFor } from '../lib/sleepGoal';
 import SleepQuestions from '../components/SleepQuestions';
@@ -35,6 +35,7 @@ export default function Settings() {
     <>
       <p className="text-sm text-muted">Your login, your plan and how the app behaves.</p>
       <AccountCard />
+      <AccountDetails />
       <header className="pt-4">
         <h2 className="text-2xl font-black">Your plan</h2>
         <p className="text-sm text-muted">Your goal, your week and what shapes them.</p>

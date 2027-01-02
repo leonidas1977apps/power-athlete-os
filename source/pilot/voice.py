@@ -27,10 +27,22 @@ HERE = Path(__file__).parent
 RATE = 24000
 
 
+PAUSE = 0.9  # seconds of quiet where script.txt has a blank line
+
+
 def speak(pipeline, text, voice, speed=1.0):
     """The audio, and each word as (text, start, end) in seconds."""
     parts, words, offset = [], [], 0.0
-    for result in pipeline(text, voice=voice, speed=speed, split_pattern=r"\n+"):
+    results = []
+    for n, passage in enumerate(text.split("\n\n")):
+        if n:
+            results.append(None)
+        results += pipeline(passage, voice=voice, speed=speed, split_pattern=r"\n+")
+    for result in results:
+        if result is None:
+            parts.append(np.zeros(int(PAUSE * RATE), dtype=np.float32))
+            offset += PAUSE
+            continue
         tokens = result.tokens or []
         unknown = [t.text for t in tokens if t.phonemes is None or "❓" in t.phonemes]
         if unknown:

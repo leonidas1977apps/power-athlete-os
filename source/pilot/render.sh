@@ -18,16 +18,14 @@ sh "$here/voices.sh" "$voice"
 work="$here/out/work"
 out="$here/out/intro"
 mkdir -p "$work" "$out"
+rm -f "$work/raw.mp4"  # the face tool will not write over the last run
 ( cd "$T/SadTalker" && PATH="$T/venv-face/bin:$PATH" PYTORCH_ENABLE_MPS_FALLBACK=1 "$T/venv-face/bin/python" inference.py \
     --driven_audio "$here/out/voice-$voice.wav" --source_image "$portrait" \
     --preprocess full --still --size "${SIZE:-256}" --batch_size 1 \
     --result_dir "$work" --result_name raw.mp4 )
 
-# The face box can reach into the top-left corner, so the still picture's corner goes back on top:
-# it keeps the logo and tagline crisp.
-"$ff" -v error -y -i "$work/raw.mp4" -i "$portrait" -i "$here/out/voice-$voice.wav" -filter_complex \
-  "[1:v][0:v]scale2ref[still][video];[still]crop=iw*0.36:ih*0.2:0:0[corner];[video][corner]overlay=0:0,scale=720:-2,format=yuv420p[v]" \
-  -map "[v]" -map 2:a -c:v libx264 -crf 23 -preset slow -c:a aac -b:a 96k -shortest -movflags +faststart "$out/coach-intro.mp4"
+"$ff" -v error -y -i "$work/raw.mp4" -i "$here/out/voice-$voice.wav" -filter_complex "[0:v]scale=720:-2,format=yuv420p[v]" \
+  -map "[v]" -map 1:a -c:v libx264 -crf 23 -preset slow -c:a aac -b:a 96k -shortest -movflags +faststart "$out/coach-intro.mp4"
 cp "$here/out/voice-$voice.vtt" "$out/coach-intro.vtt"
 "$ff" -v error -y -i "$portrait" -vf scale=720:-2 -q:v 3 "$out/poster.jpg"
 # What the app uses.
