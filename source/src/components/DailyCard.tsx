@@ -3,6 +3,7 @@ import { useApp } from '../data';
 import { TIPS, daily } from '../content/daily';
 import { prefs } from '../lib/prefs';
 import Guide from './art/Guide';
+import { aiCoach } from '../lib/coach';
 import { Button } from './ui';
 import Icon from './Icons';
 
@@ -23,7 +24,8 @@ export default function DailyCard() {
     );
   }
   return (
-    <section className="art-pop card flex items-end gap-3 rounded-3xl border border-line bg-surface p-4">
+    // The drawn buddy stands on the bottom edge; a coach's picture lines up with the first line of text.
+    <section className={`art-pop card flex gap-3 rounded-3xl border border-line bg-surface p-4 ${aiCoach() ? 'items-start' : 'items-end'}`}>
       <Guide who={who} pose="wave" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold text-volt">Hey, {name || 'there'}</p>
