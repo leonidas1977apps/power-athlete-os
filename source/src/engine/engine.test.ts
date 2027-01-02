@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import protocolSeed from '../seed/protocol.json';
+import { seedConfig } from '../db';
 import type { AppState, Daily, Protocol, Scan, Supplements } from '../types';
 import { addDays, mondayOf } from './dates';
 import { mergeDefaults } from './merge';
@@ -182,5 +183,18 @@ describe('session length', () => {
   it('is worked out from the sets and any cardio, to the nearest five minutes', async () => {
     const { sessionMinutes } = await import('./plan');
     expect([sessionMinutes(19, 20), sessionMinutes(12, 20), sessionMinutes(12)]).toEqual([85, 65, 45]);
+  });
+});
+
+describe('stand-ins for a sore lower back', () => {
+  const { protocol, state } = seedConfig();
+  const input = { protocol, state: { ...state, sore: ['lowerBack'] }, today: '2026-03-02' };
+  const lower = Array.from({ length: 14 }, (_, i) => dayPlan(addDays('2026-03-02', i), input)).find((p) => p.sessionKey === 'B')!;
+
+  it('never lists the same movement twice', () => {
+    const names = lower.exercises.map((e) => e.swappedFor ?? e.name);
+    expect(names.filter((n) => n.startsWith('Supported leg press'))).toHaveLength(1);
+    expect(names.some((n) => n.startsWith('Leg extension and hamstring curl'))).toBe(false);
+    expect(lower.notes.join(' ')).toContain('Leg Press');
   });
 });

@@ -3,6 +3,7 @@
 export interface Release { build: number; date: string; title: string; items: string[] }
 
 export const RELEASES: Release[] = [
+  { build: 74, date: '2027-01-02', title: 'Check-in camera and clearer sessions', items: ['Progress photos have a camera with a front or side outline, your last photo to line up with, and a timer', 'Ask AI to compare is on the Progress photos card', 'Seven more exercise demonstrations, and stand-ins for a sore joint are no longer listed twice', 'The Energy burned explanation has moved behind its info button'] },
   { build: 73, date: '2027-01-02', title: 'A tidier tip', items: ['In Enhanced, your coach’s picture on the daily tip lines up with the top of the text', 'Sign-in settings, password and deleting your account are now inside Account details'] },
   { build: 72, date: '2027-01-01', title: 'Meet your coaches', items: ['Zara now gives the Enhanced introduction', 'Choose your coach from a swipeable row, each with a short made-up background and hobbies', 'Your picture has moved to Account details in your account', 'Energy burned marks what your plan expects you to burn each day', 'Workout tracker has Skip / Rest day under Log activity'] },
   { build: 71, date: '2027-01-01', title: 'Your own picture', items: ['In Enhanced, setup asks for a photo of you, or a silhouette with your initial, shown top right', 'Change it at any time in your account, under Your picture', 'The Ask button shows your coach’s name without the picture; the face stays in the chat'] },

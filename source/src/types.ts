@@ -193,7 +193,7 @@ export interface LabMarker { name: string; value: number; unit: string; status?:
 export interface LabPanel { id: string; lab: string; date: string; dateLabel?: string; markers: LabMarker[] }
 
 /** A progress photo. Kept in the local database only, and left out of backups. */
-export interface Photo { id: string; date: string; image: Blob }
+export interface Photo { id: string; date: string; image: Blob; pose?: 'front' | 'side' }
 
 export interface Injury { id: string; area: string; severity: 'niggle' | 'strain' | 'tear'; start: string; end?: string; notes?: string }
 export interface PlannedEvent { id: string; date: string; name: string; size: 'small' | 'medium' | 'big' }

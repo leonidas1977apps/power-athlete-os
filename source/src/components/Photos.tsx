@@ -8,6 +8,7 @@ import { getKey, provider } from '../lib/aiSettings';
 import { base64, toJpeg } from '../lib/image';
 import { Sheet } from './Info';
 import Icon from './Icons';
+import PhotoCamera from './PhotoCamera';
 import { Button, Card, Field, Modal } from './ui';
 import type { Photo } from '../types';
 
@@ -22,10 +23,11 @@ Say first what looks different for the better, being specific and honest: postur
 Do not estimate body fat, weight or health, do not judge attractiveness, and do not suggest eating less than usual. If the photos are not of a person, or the person may be under 18, say you cannot comment.`;
 
 /** Feedback is opt-in every time, and never offered where comments on a body could do harm. */
-function Feedback({ before, after }: { before: Photo; after: Photo }) {
+function Feedback({ before, after, start }: { before: Photo; after: Photo; start?: boolean }) {
   const { state } = useApp();
   const p = state.profile;
-  const [ask, setAsk] = useState(false);
+  // Coming from "Ask AI to compare", the question of sending is put straight away. Nothing leaves without a yes.
+  const [ask, setAsk] = useState(!!start);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   if (p && (p.age < 18 || p.health.includes('eating'))) return <p className="text-xs text-muted">AI comments on photos are switched off, based on your answers during setup.</p>;
@@ -46,21 +48,23 @@ function Feedback({ before, after }: { before: Photo; after: Photo }) {
   };
   return (
     <div className="space-y-2">
-      <Button variant="primary" className="w-full" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'Looking…' : 'Ask for AI feedback'}</Button>
+      <Button variant="primary" className="w-full" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'Looking…' : 'Ask for AI summary'}</Button>
       {text && <p role="status" className="rounded-xl bg-raised p-3 text-sm whitespace-pre-line">{text}</p>}
       {ask && (
         <Modal title="Send these two photos?" actions={<><Button onClick={() => setAsk(false)}>Not now</Button><Button variant="primary" onClick={run}>Send</Button></>}>
           <p>The two photos you picked will leave this device and go to {provider().company}, using your API key, to be commented on. Your name is not sent.</p>
-          <p className="text-muted">The comment is not saved.</p>
+          <p className="text-muted">The summary is not saved.</p>
         </Modal>
       )}
     </div>
   );
 }
 
-function Compare({ photos, onClose }: { photos: Photo[]; onClose: () => void }) {
-  const [a, setA] = useState(photos[0].id);
-  const [b, setB] = useState(photos[photos.length - 1].id);
+function Compare({ photos, ai, onClose }: { photos: Photo[]; ai?: boolean; onClose: () => void }) {
+  // The latest photo against the first one taken the same way, where there is one.
+  const latest = photos[photos.length - 1];
+  const [a, setA] = useState((photos.find((p) => p.pose === latest.pose && p.id !== latest.id) ?? photos[0]).id);
+  const [b, setB] = useState(latest.id);
   const before = photos.find((p) => p.id === a) ?? photos[0];
   const after = photos.find((p) => p.id === b) ?? photos[photos.length - 1];
   const options = photos.map((p, i) => <option key={p.id} value={p.id}>{fmtDate(p.date, { day: 'numeric', month: 'short', year: 'numeric' })}{i === 0 ? ' (baseline)' : ''}</option>);
@@ -74,7 +78,7 @@ function Compare({ photos, onClose }: { photos: Photo[]; onClose: () => void }) 
           </div>
         ))}
       </div>
-      {before.id === after.id ? <p className="text-muted">Pick two different photos to compare.</p> : <Feedback key={`${a}${b}`} before={before} after={after} />}
+      {before.id === after.id ? <p className="text-muted">Pick two different photos to compare.</p> : <Feedback key={`${a}${b}`} before={before} after={after} start={ai} />}
     </Sheet>
   );
 }
@@ -84,14 +88,15 @@ export default function Photos({ date }: { date: string }) {
   const photos = useLiveQuery(() => db.photos.orderBy('date').toArray(), []) ?? [];
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
-  const [comparing, setComparing] = useState(false);
+  const [shooting, setShooting] = useState(false);
+  const [comparing, setComparing] = useState<'look' | 'ai' | null>(null);
   const [viewing, setViewing] = useState<Photo | null>(null);
   const [removing, setRemoving] = useState<Photo | null>(null);
   const [error, setError] = useState('');
-  const add = async (file: File) => {
+  const add = async (file: Blob, pose?: Photo['pose']) => {
     setError('');
     try {
-      await db.photos.add({ id: crypto.randomUUID(), date, image: await toJpeg(file) });
+      await db.photos.add({ id: crypto.randomUUID(), date, image: await toJpeg(file), ...(pose && { pose }) });
     } catch (e) {
       setError(`Not saved: ${(e as Error).message}`);
     }
@@ -101,12 +106,13 @@ export default function Photos({ date }: { date: string }) {
   return (
     <Card title="Progress photos" info="photos">
       <div className="grid grid-cols-2 gap-2">
-        <Button className="flex items-center justify-center gap-2 whitespace-nowrap" onClick={() => camera.current!.click()}><Icon name="camera" className="h-5 w-5" />Photo</Button>
+        <Button className="flex items-center justify-center gap-2 whitespace-nowrap" onClick={() => setShooting(true)}><Icon name="camera" className="h-5 w-5" />Camera</Button>
         <Button className="flex items-center justify-center gap-2 whitespace-nowrap" onClick={() => picker.current!.click()}><Icon name="upload" className="h-5 w-5" />Upload</Button>
       </div>
       {[camera, picker].map((ref) => (
         <input key={ref === camera ? 'camera' : 'library'} ref={ref} type="file" accept="image/*" capture={ref === camera ? 'environment' : undefined} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void add(f); }} />
       ))}
+      {shooting && <PhotoCamera photos={photos} onClose={() => setShooting(false)} onUsePhone={() => { setShooting(false); camera.current!.click(); }} onPhoto={(image, pose) => { setShooting(false); void add(image, pose); }} />}
       {error && <p role="alert" className="mt-2 text-sm text-critical">■ {error}</p>}
       {!photos.length ? <p className="mt-3 text-sm text-muted">Your first photo becomes your baseline. Take it in good light, and use the same spot each time.</p> : (
         <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
@@ -118,8 +124,14 @@ export default function Photos({ date }: { date: string }) {
           ))}
         </ul>
       )}
-      {photos.length > 1 && <Button className="mt-2 w-full" onClick={() => setComparing(true)}>Compare two photos</Button>}
-      {comparing && photos.length > 1 && <Compare photos={photos} onClose={() => setComparing(false)} />}
+      {photos.length > 1 && (
+        <div className="mt-2 grid gap-2">
+          <Button variant="primary" className="w-full" onClick={() => setComparing('ai')}>Ask AI to compare</Button>
+          <Button className="w-full" onClick={() => setComparing('look')}>Compare two photos</Button>
+        </div>
+      )}
+      {photos.length === 1 && <p className="mt-2 text-xs text-muted">Add a second photo to compare them, yourself or with AI.</p>}
+      {comparing && photos.length > 1 && <Compare photos={photos} ai={comparing === 'ai'} onClose={() => setComparing(null)} />}
       {viewing && (
         <Sheet title={fmtDate(viewing.date, { day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setViewing(null)} actions={<Button onClick={() => setRemoving(viewing)}>Delete this photo</Button>}>
           <Picture photo={viewing} label={`Photo from ${fmtDate(viewing.date)}`} />

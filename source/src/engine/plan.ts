@@ -1,4 +1,5 @@
 import type { AppState, DayMode, Daily, Exercise, Genetics, Intensity, Nutrition, Protocol, Session, SessionKey, Slot } from '../types';
+import { demoFor } from '../content/demos';
 import { dietPhase, mesoInfo, type DietPhase, type Meso } from './calendar';
 import { addDays, diffDays, localDate } from './dates';
 import type { Level } from './readiness';
@@ -150,6 +151,19 @@ export function dayPlan(date: string, { state, protocol, today = date, level, ge
     // Starter exercises are never swapped for heavier gym alternatives.
     return { ...e, plannedSets: rest ? 0 : sets[i], ...(starter && change.swappedFor ? { caution: 'Go easy, and skip it if it hurts.' } : change) };
   });
+  // A stand-in for a sore joint can repeat work already in the session. It is left out rather than listed twice.
+  const movement = (name: string) => demoFor(name)?.id ?? name.split(',')[0].trim().toLowerCase();
+  const listed = new Set(exercises.filter((e) => !e.swappedFor).map((e) => movement(e.name)));
+  const repeated: string[] = [];
+  const kept = exercises.filter((e) => {
+    if (!e.swappedFor) return true;
+    const parts = e.swappedFor.split(',')[0].split(' and ').map(movement);
+    const repeat = parts.every((part) => listed.has(part));
+    if (repeat) repeated.push(e.name);
+    else parts.forEach((part) => listed.add(part));
+    return !repeat;
+  });
+  if (repeated.length) notes.push(`Left out for your sore joints: ${repeated.join(', ')}. The stand-in is already in today’s list.`);
   if (starter) notes.unshift(STARTER_NOTES[starter]);
   if (starter && session.kind === 'lift') notes.push(STARTER_EFFORT);
   if (!starter && session.kind === 'lift') {
@@ -174,7 +188,7 @@ export function dayPlan(date: string, { state, protocol, today = date, level, ge
 
   const protein = nutrition === 'fast' ? null : trainingDay && nutrition !== 'omad' && nutrition !== 'refeed' ? protocol.protein.training : protocol.protein.rest;
 
-  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises, trainingDay, protein, notes, cardio, dna };
+  return { date, meso, diet, slot, nutrition, mode, sessionKey, session, intensity, exercises: kept, trainingDay, protein, notes, cardio, dna };
 }
 
 export const planRange = (from: string, days: number, input: PlanInput) =>

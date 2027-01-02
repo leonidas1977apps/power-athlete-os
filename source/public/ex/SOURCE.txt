@@ -1,3 +1,5 @@
 Exercise animations from https://github.com/webmatehq/free-exercise-3d, released as CC0 1.0 (public domain).
 cable-external-rotation was made for this app with the same kit, and is released under CC0 too.
 No trainer has reviewed these movements.
+cable-pull-through, straight-arm-pulldown, pec-deck-fly, reverse-machine-fly, lever-shoulder-press,
+lever-seated-row and incline-push-up were rendered for this app from the same kit's exercise files.

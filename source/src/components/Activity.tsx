@@ -89,7 +89,6 @@ export function BurnCard() {
           <Hero figure={n(total)} note={total ? 'kcal so far · ring shows the active share' : 'Nothing synced for today yet.'} share={total ? active / total : 0} colour="var(--color-train)" />
           <Tiles items={[{ label: 'Resting', figure: n(resting), colour: 'var(--color-body)' }, { label: 'Active', figure: n(active), colour: 'var(--color-train)' }]} />
           <WeekRings label="Energy burned" pick={(x) => x.burnKcal} goal={planned} colour="var(--color-train)" />
-          <p className="text-xs text-muted">Each ring fills towards that day’s planned burn.</p>
         </>
       ) : (
         <>

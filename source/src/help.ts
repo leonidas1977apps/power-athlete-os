@@ -143,7 +143,7 @@ const entries = {
     title: 'Energy burned',
     what: 'Everything you have burned today, as measured by your watch. Resting is the basal metabolic energy your body uses just staying alive; active is what moving adds.',
     why: 'It shows how much of your burn comes from moving about.',
-    how: ['Resting is worked out as the total less the active figure.', 'Your food target is not changed by these figures.', 'It starts from nothing each day, and updates when you sync.'],
+    how: ['Dashed marks on the graph (or a full ring, in the simple view) are what your plan expects you to burn each day. Training days are higher than rest days.', '“Goal reached on” counts the days shown that met their own mark.', 'Resting is worked out as the total less the active figure.', 'Your food target is not changed by these figures.', 'It starts from nothing each day, and updates when you sync.'],
   }),
   sleepStages: () => ({
     title: 'Sleep stages',
@@ -245,7 +245,7 @@ const entries = {
   photos: () => ({
     title: 'Progress photos',
     what: 'Photos of you over time, to compare side by side. They are stored only on this device.',
-    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'AI feedback is optional. Only if you ask, the two photos you picked are sent to the AI service you chose in your account, using your own API key.'],
+    how: ['Same place, same light, same pose and time of day makes changes far easier to see.', 'Photos are not included in the backup file, so deleting the app or clearing its data removes them for good.', 'Camera shows a front or side outline, your last photo of that pose faintly over it, and a timer. Prop the phone at the same height and spot each time: it cannot measure how far away you are.', 'The AI summary is optional and not a measurement: light and pose can look like change. Only if you ask, the two photos you picked are sent to the AI service you chose in your account, using your own API key.'],
   }),
   foodDiary: () => ({
     title: 'Food Entry',

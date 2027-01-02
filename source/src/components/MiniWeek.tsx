@@ -52,7 +52,6 @@ export default function MiniWeek({ pick, goal, colour, label }: { pick: (d: Dail
         })}
       </div>
       <p className="mt-1 text-xs text-muted">{counted.length ? `Average ${Math.round(counted.reduce((n, d) => n + d.value, 0) / counted.length).toLocaleString('en-GB')} a day${goal != null ? ` · goal reached on ${counted.filter((d) => d.goal != null && d.value >= d.goal).length}` : ''}` : 'Nothing recorded in these days.'}</p>
-      {typeof goal === 'function' && <p className="text-xs text-muted">Dashed marks: what your plan expects you to burn each day.</p>}
       <Pips count={count} at={at} onPick={show} name={range} />
       {count > 1 && <p aria-live="polite" className="text-center text-xs"><span className="font-bold">{range(Math.min(at, count - 1))}</span> <span className="text-muted">· swipe for {at === count - 1 ? 'earlier weeks' : 'more'}</span></p>}
     </div>
